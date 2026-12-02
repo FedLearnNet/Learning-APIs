@@ -103,6 +103,7 @@ public class FederatedAppVersionBO extends BaseBo<FederatedAppVersionDTO, Federa
         existingVersionEntity.setVersionPublishStatus(PublishStatus.PUBLISHED);
         existingVersionEntity.setChangelog(publishDTO.getChangelog());
         existingVersionEntity.setNeedsInternetAccess(publishDTO.getNeedsInternetAccess());
+        existingVersionEntity.setNeedsHostAccess(publishDTO.getNeedsHostAccess());
         existingVersionEntity.setPublishHash(HashUtil.sha256(mapper.entityToDto(existingVersionEntity)));
         ao.persist(existingVersionEntity);
         Log.infof("Published image %s for app %d with version id %d", existingVersionEntity.getImageName(), appVersionId, existingVersionEntity.getId());
