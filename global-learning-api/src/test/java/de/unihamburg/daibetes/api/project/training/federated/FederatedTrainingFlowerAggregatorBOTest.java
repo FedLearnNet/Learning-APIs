@@ -4,6 +4,7 @@ import bio.cosy.feddb.core.api.app.CommunicationEngine;
 import bio.cosy.feddb.core.execution.event.ExecutionEventPublisher;
 import bio.cosy.feddb.core.execution.run.dto.FederatedRunConfigDTO;
 import bio.cosy.feddb.core.execution.run.dto.StartRunDTO;
+import bio.cosy.feddb.core.services.orch.dto.StartWorkflowNodeDTO;
 import de.unihamburg.daibetes.config.FLNetConfig;
 import de.unihamburg.daibetes.execution.attempt.ExecutionAttemptAO;
 import de.unihamburg.daibetes.execution.attempt.ExecutionAttemptEntity;
@@ -108,5 +109,61 @@ class FederatedTrainingFlowerAggregatorBOTest {
         dto.setCaPrivateKey("ca-key-pem");
 
         assertFalse(dto.toString().contains("ca-key-pem"));
+    }
+
+    /** Without an address no clinic knows where to connect, so there is nothing to publish. */
+    @Test
+    void customizeContainerStartPublishesNothingWithoutASuperlinkAddress() {
+        FederatedTrainingFlowerAggregatorBO bo = flowerAggregatorBO(Optional.empty());
+        StartWorkflowNodeDTO start = new StartWorkflowNodeDTO();
+
+        bo.customizeContainerStart(start);
+
+        assertNull(start.getPublishContainerPort());
+        assertNull(start.getPublishHostPort());
+        assertFalse(start.getNeedsInternetAccess());
+    }
+
+    /** The SuperLink's port is published on the port clinics dial, with outbound access. */
+    @Test
+    void customizeContainerStartPublishesTheSuperlinkOnTheAddressesPort() {
+        FederatedTrainingFlowerAggregatorBO bo = flowerAggregatorBO(Optional.of("flower.platform.example:9300"));
+        StartWorkflowNodeDTO start = new StartWorkflowNodeDTO();
+
+        bo.customizeContainerStart(start);
+
+        assertEquals(FederatedTrainingFlowerAggregatorBO.SUPERLINK_CONTAINER_PORT, start.getPublishContainerPort());
+        assertEquals(9300, start.getPublishHostPort());
+        assertTrue(start.getNeedsInternetAccess());
+    }
+
+    /** Behind a proxy or NAT the host port can differ from the one clinics dial. */
+    @Test
+    void customizeContainerStartPrefersAConfiguredHostPort() {
+        FederatedTrainingFlowerAggregatorBO bo = flowerAggregatorBO(Optional.of("flower.platform.example:443"));
+        when(federatedLearningConfig.flower().superlinkHostPort()).thenReturn(Optional.of(9300));
+        StartWorkflowNodeDTO start = new StartWorkflowNodeDTO();
+
+        bo.customizeContainerStart(start);
+
+        assertEquals(9300, start.getPublishHostPort());
+    }
+
+    @Test
+    void customizeContainerStartPublishesNothingWhenNoPortIsKnown() {
+        FederatedTrainingFlowerAggregatorBO bo = flowerAggregatorBO(Optional.of("flower.platform.example"));
+        StartWorkflowNodeDTO start = new StartWorkflowNodeDTO();
+
+        bo.customizeContainerStart(start);
+
+        assertNull(start.getPublishHostPort());
+    }
+
+    @Test
+    void portOfReadsTheLastColonSeparatedPart() {
+        assertEquals(8000, FederatedTrainingFlowerAggregatorBO.portOf("host.docker.internal:8000"));
+        assertNull(FederatedTrainingFlowerAggregatorBO.portOf("host"));
+        assertNull(FederatedTrainingFlowerAggregatorBO.portOf("host:"));
+        assertNull(FederatedTrainingFlowerAggregatorBO.portOf("host:abc"));
     }
 }

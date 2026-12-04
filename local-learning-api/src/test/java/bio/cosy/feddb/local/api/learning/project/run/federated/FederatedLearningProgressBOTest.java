@@ -134,6 +134,19 @@ class FederatedLearningProgressBOTest {
     }
 
     @Test
+    void flowerStepStartsNoControllerAndRequestsNoCertificate() {
+        FederatedLearningProgressBO bo = progressBO();
+        FederatedRunConfigDTO flower = new FederatedRunConfigDTO();
+        flower.setSuperlinkAddress("platform.example.org:9300");
+        federation.setConfig(flower);
+
+        bo.startController(step, step.getAttempts().iterator().next());
+
+        verifyNoInteractions(bo.controllerService);
+        verify(bo.websocketSender, never()).sendRelayCertRequest(any());
+    }
+
+    @Test
     void signedCertificateIsPassedToTheController() {
         FederatedLearningProgressBO bo = progressBO();
 

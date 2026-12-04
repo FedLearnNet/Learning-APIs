@@ -6,6 +6,7 @@ import bio.cosy.feddb.core.execution.run.dto.FederatedRunConfigDTO;
 import bio.cosy.feddb.core.execution.run.dto.FederatedRunEnricher;
 import bio.cosy.feddb.core.execution.run.dto.StartRunDTO;
 import bio.cosy.feddb.core.execution.run.types.RunStatusTypes;
+import bio.cosy.feddb.core.services.orch.dto.StartWorkflowNodeDTO;
 import de.unihamburg.daibetes.api.workflow.node.WorkflowNodeEntity;
 import de.unihamburg.daibetes.config.FLNetConfig;
 import de.unihamburg.daibetes.execution.attempt.ExecutionAttemptAO;
@@ -29,6 +30,9 @@ import java.util.UUID;
  */
 @ApplicationScoped
 public class FederatedTrainingFlowerAggregatorBO {
+
+    /** The port the app's SuperLink listens on inside its container (pyfedappwrap's default). */
+    static final int SUPERLINK_CONTAINER_PORT = 8000;
 
     @Inject
     ExecutionAttemptAO attemptAO;
@@ -97,6 +101,42 @@ public class FederatedTrainingFlowerAggregatorBO {
         events.attemptLaunch(attempt);
         Log.infof("Step %d runs the Flower aggregator on the platform as attempt %d", step.getId(), attempt.getId());
         return attempt;
+    }
+
+    /**
+     * Publishes the SuperLink's port on the platform's host, so clinics' SuperNodes can reach the
+     * configured superlinkAddress. Without an address no clinic is told where to connect, so
+     * nothing is published. Publishing implies unrestricted outbound access (orch-api: Docker
+     * cannot combine a published port with an internal-only network), set explicitly here.
+     * One host port means one Flower training at a time can run on the platform.
+     */
+    public void customizeContainerStart(StartWorkflowNodeDTO start) {
+        FLNetConfig.FlowerConfig flower = config.federatedLearning().flower();
+        Optional<String> address = flower.superlinkAddress();
+        if (address.isEmpty()) {
+            return;
+        }
+        Integer hostPort = flower.superlinkHostPort().orElseGet(() -> portOf(address.get()));
+        if (hostPort == null) {
+            Log.warnf("Not publishing the Flower SuperLink: no port in superlink-address '%s' and no "
+                    + "superlink-host-port configured", address.get());
+            return;
+        }
+        start.setPublishContainerPort(SUPERLINK_CONTAINER_PORT);
+        start.setPublishHostPort(hostPort);
+        start.setNeedsInternetAccess(true);
+    }
+
+    static Integer portOf(String address) {
+        int colon = address.lastIndexOf(':');
+        if (colon < 0 || colon == address.length() - 1) {
+            return null;
+        }
+        try {
+            return Integer.valueOf(address.substring(colon + 1));
+        } catch (NumberFormatException e) {
+            return null;
+        }
     }
 
     /**

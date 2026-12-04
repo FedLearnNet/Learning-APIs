@@ -141,6 +141,10 @@ public class FederatedLearningProgressBO extends LearningProgressBO {
         if (federation == null || federation.getConfig() == null) {
             throw new IllegalStateException("Step " + step.getId() + " has no relay to learn through");
         }
+        if (federation.getConfig().getSuperlinkAddress() != null) {
+            // Flower: the app's SuperNode dials the platform's SuperLink itself, the controller and relay take no part.
+            return;
+        }
         String csr;
         try (Response response = controllerService.startLearning(new ControllerStartLearningRequestDTO(federation.getConfig(), attempt.getId()))) {
             if (response.getStatus() != Response.Status.OK.getStatusCode()) {

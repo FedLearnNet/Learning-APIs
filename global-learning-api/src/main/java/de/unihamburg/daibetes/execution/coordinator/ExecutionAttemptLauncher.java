@@ -49,6 +49,9 @@ public class ExecutionAttemptLauncher extends BaseAttemptLauncher<ExecutionAttem
     @Inject
     FederatedTrainingAggregatorBO aggregatorBO;
 
+    @Inject
+    FederatedTrainingFlowerAggregatorBO flowerAggregatorBO;
+
     @Inject HostedFederatedTestBO hostedTests;
     @Inject ExecutionRunStepAO stepAO;
 
@@ -122,6 +125,9 @@ public class ExecutionAttemptLauncher extends BaseAttemptLauncher<ExecutionAttem
                 || TestEngineRunBO.isRunContainer(attempt));
         if (attempt.getStep().getRun().getPurpose() == ExecutionPurpose.TEST_HOSTING) {
             testEngineBO.customizeStart(attempt, start);
+        }
+        if (FederatedTrainingFlowerAggregatorBO.isFlowerAggregator(attempt)) {
+            flowerAggregatorBO.customizeContainerStart(start);
         }
     }
 

@@ -264,6 +264,11 @@ public interface FLNetConfig {
         // exposure (see Flower_Integration_Plan.md); a Flower step then fails its relay setup with
         // a clear error instead of silently sending clinics no address at all.
         Optional<String> superlinkAddress();
+
+        // The host port orch-api publishes the platform aggregator's SuperLink on. Defaults to
+        // the port of superlinkAddress; set it when clinics reach the platform through a proxy
+        // or NAT that maps a different port.
+        Optional<Integer> superlinkHostPort();
     }
 
 
