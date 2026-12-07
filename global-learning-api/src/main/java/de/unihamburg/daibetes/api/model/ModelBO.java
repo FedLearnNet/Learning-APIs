@@ -81,7 +81,8 @@ public class ModelBO extends BaseBo<ModelDTO, ModelEntity, ModelAO, ModelMapper>
     }
 
     public Optional<ModelDTO> getByAppVersionId(Long id) {
-        return ao.findByVersionIdAndPublished(id)
+        // one model per app version: each finished run adds a model version to it
+        return ao.findByAppVersionId(id)
                 .map(mapper::entityToDto);
     }
 
