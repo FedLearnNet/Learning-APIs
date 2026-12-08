@@ -1,11 +1,15 @@
 package bio.cosy.feddb.local.api.importer.run;
 
+import bio.cosy.feddb.core.execution.orchestrator.WorkflowOrchestrator;
 import bio.cosy.feddb.core.execution.run.dto.AppRunUploadData;
+import bio.cosy.feddb.local.api.file.FileBO;
+import bio.cosy.feddb.local.api.file.FileEntity;
 import bio.cosy.feddb.local.api.importer.files.table.TableData;
 import bio.cosy.feddb.local.api.importer.transformer.ConnectorTransformerDTO;
 import bio.cosy.feddb.local.execution.attempt.ExecutionAttemptEntity;
+import bio.cosy.feddb.local.execution.file.ExecutionFileBO;
+import bio.cosy.feddb.local.execution.file.ExecutionFileDTO;
 import bio.cosy.feddb.local.execution.run.ExecutionRunDTO;
-import bio.cosy.feddb.core.execution.orchestrator.WorkflowOrchestrator;
 import io.quarkus.logging.Log;
 import io.smallrye.mutiny.Uni;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -16,6 +20,7 @@ import org.apache.commons.io.FileUtils;
 import java.io.File;
 import java.time.Duration;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
@@ -23,7 +28,7 @@ import java.util.concurrent.ConcurrentHashMap;
 @ApplicationScoped
 public class ConnectorAppRunBO {
 
-    private final ConcurrentHashMap<Long, LinkedHashMap<String, File>> stagedInputs = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<Long, LinkedHashMap<String, Long>> pendingInputFileIds = new ConcurrentHashMap<>();
 
     @Inject
     ConnectorAppRunSetupBO setupBO;
@@ -35,29 +40,35 @@ public class ConnectorAppRunBO {
     ConnectorAppRunCleanupBO cleanupBO;
 
     @Inject
+    FileBO fileBO;
+
+    @Inject
+    ExecutionFileBO executionFileBO;
+
+    @Inject
     WorkflowOrchestrator orchestrator;
 
     @Transactional
     public ExecutionRunDTO startTransactional(ConnectorTransformerDTO app, LinkedHashMap<String, Object> hyperParams, Long connectorRunId,
                                               Long cohortId, String keycloakId, boolean session) {
-        return startTransactional(app, hyperParams, null, null, null, connectorRunId, cohortId, keycloakId, session);
+        return startTransactional(app, hyperParams, null, connectorRunId, cohortId, keycloakId, session);
     }
 
     @Transactional
     public ExecutionRunDTO startTransactional(
             ConnectorTransformerDTO app,
             LinkedHashMap<String, Object> hyperParams,
-            LinkedHashMap<String, Object> inputs,
-            LinkedHashMap<String, String> inputFilePaths,
-            LinkedHashMap<String, File> filesByVolumeName,
+            Map<String, Object> inputData,
             Long connectorRunId,
             Long cohortId,
             String keycloakId,
             boolean session
     ) {
-        ExecutionRunDTO run = setupBO.start(app, hyperParams, inputs, inputFilePaths, connectorRunId, cohortId, keycloakId);
-        if (filesByVolumeName != null && !filesByVolumeName.isEmpty()) {
-            stagedInputs.put(run.getId(), new LinkedHashMap<>(filesByVolumeName));
+        ConnectorAppRunSetupBO.StartedAppRun started = setupBO.startWithInputs(
+                app, hyperParams, inputData, connectorRunId, cohortId, keycloakId);
+        ExecutionRunDTO run = started.run();
+        if (!started.inputFileIds().isEmpty()) {
+            pendingInputFileIds.put(run.getId(), new LinkedHashMap<>(started.inputFileIds()));
         }
         if (session) {
             progressBO.registerSession(run.getId());
@@ -65,26 +76,34 @@ public class ConnectorAppRunBO {
         return run;
     }
 
-    /** Puts staged PATH inputs into the attempt volume before the container starts. */
+    /** Links general FileEntity inputs to the attempt as ExecutionFileEntity (INPUT) and stages them into the volume. */
     public void stageInputs(ExecutionAttemptEntity attempt) {
         Long runId = attempt.getStep().getRun().getId();
-        LinkedHashMap<String, File> files = stagedInputs.remove(runId);
-        if (files == null || files.isEmpty()) {
+        LinkedHashMap<String, Long> fileIds = pendingInputFileIds.remove(runId);
+        if (fileIds == null || fileIds.isEmpty()) {
             return;
         }
+        String owner = attempt.getStep().getRun().getKeycloakId();
+        LinkedHashMap<String, FileEntity> filesByVariable = new LinkedHashMap<>();
+        for (Map.Entry<String, Long> entry : fileIds.entrySet()) {
+            filesByVariable.put(entry.getKey(), fileBO.getEntityById(entry.getValue(), owner));
+        }
+
+        List<ExecutionFileDTO> linked = executionFileBO.linkInput(attempt, filesByVariable);
         try {
-            for (Map.Entry<String, File> entry : files.entrySet()) {
-                File file = entry.getValue();
-                if (file == null || !file.isFile()) {
+            for (ExecutionFileDTO dto : linked) {
+                File content = dto.getContent();
+                if (content == null || !content.isFile()) {
                     throw new IllegalStateException(
-                            "Staged extractor input '" + entry.getKey() + "' is missing for run " + runId);
+                            "Execution input '" + dto.getName() + "' could not be materialised for run " + runId);
                 }
-                orchestrator.uploadFilesToVolume(runId, attempt.getId(), file, entry.getKey());
-                Log.infof("Staged extractor input '%s' (%s) into attempt %d",
-                        entry.getKey(), FileUtils.byteCountToDisplaySize(file.length()), attempt.getId());
+                String volumeName = dto.getFileNameWithExtension();
+                orchestrator.uploadFilesToVolume(runId, attempt.getId(), content, volumeName);
+                Log.infof("Staged execution input '%s' (%s) into attempt %d",
+                        volumeName, FileUtils.byteCountToDisplaySize(content.length()), attempt.getId());
             }
         } finally {
-            files.values().forEach(FileUtils::deleteQuietly);
+            linked.forEach(dto -> FileUtils.deleteQuietly(dto.getContent()));
         }
     }
 
@@ -143,9 +162,6 @@ public class ConnectorAppRunBO {
 
     public void forgetSession(Long runId) {
         progressBO.forgetSession(runId);
-        LinkedHashMap<String, File> leftover = stagedInputs.remove(runId);
-        if (leftover != null) {
-            leftover.values().forEach(FileUtils::deleteQuietly);
-        }
+        pendingInputFileIds.remove(runId);
     }
 }

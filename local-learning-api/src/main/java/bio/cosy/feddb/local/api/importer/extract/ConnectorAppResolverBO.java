@@ -16,12 +16,40 @@ public class ConnectorAppResolverBO {
     GlobalAPIStoreService store;
 
     public void resolve(AppBasedUploadSettingsDTO settings) {
-        if (settings == null || settings.getAppSlug() == null || settings.getAppSlug().isBlank()) {
+        if (settings == null) {
             return;
         }
-        FederatedAppDetailDTO app = resolveRunnableApp(settings.getAppSlug());
-        settings.setAppVersionId(Math.toIntExact(app.getLatestVersionId()));
-        settings.setAppImage(app.getImageName());
+        if (settings.getAppSlug() != null && !settings.getAppSlug().isBlank()) {
+            FederatedAppDetailDTO app = resolveRunnableApp(settings.getAppSlug());
+            settings.setAppVersionId(Math.toIntExact(app.getLatestVersionId()));
+            settings.setAppImage(app.getImageName());
+            return;
+        }
+        if ((settings.getAppImage() == null || settings.getAppImage().isBlank())
+                && settings.getAppVersionId() != null) {
+            String imageName = resolveImageByVersionId(Long.valueOf(settings.getAppVersionId()));
+            if (imageName != null && !imageName.isBlank()) {
+                settings.setAppImage(imageName);
+            }
+        }
+    }
+
+    private String resolveImageByVersionId(Long versionId) {
+        FederatedAppDetailDTO app = store.getAppByVersion(versionId);
+        if (app == null) {
+            return null;
+        }
+        if (app.getImageName() != null && !app.getImageName().isBlank()) {
+            return app.getImageName();
+        }
+        if (app.getVersions() != null) {
+            return app.getVersions().stream()
+                    .map(v -> v.getImageName())
+                    .filter(img -> img != null && !img.isBlank())
+                    .findFirst()
+                    .orElse(null);
+        }
+        return null;
     }
 
     public void resolve(ConnectorTransformerDTO transformer) {

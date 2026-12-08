@@ -71,9 +71,6 @@ public class ConnectorExtractBO {
     @Inject
     Instance<ConnectorBO> connectorBO;
 
-    @Inject
-    AppExtractorInputStaging inputStaging;
-
     public TableData loadConnectorData(ConnectorDTO connector, ConnectorRunDTO run) {
         if (connector == null) {
             return null;
@@ -425,22 +422,11 @@ public class ConnectorExtractBO {
             throw new BadRequestException("App-based extractor has no app image configured");
         }
         Log.infof("Starting app-based extractor (image: %s, import: %s)", appSettings.getAppImage(), connectorRunId);
-        AppExtractorInputStaging.StagedInputs staged;
         try {
-            staged = inputStaging.stage(cohortId, appSettings.getInputData());
-        } catch (RuntimeException e) {
-            Log.errorf(e, "Failed to stage PATH inputs for app-based extractor '%s'", appSettings.getAppImage());
-            throw new AppExtractorException("Failed to stage PATH inputs: " + e.getMessage(), e);
-        }
-        try {
-            // PATH inputs are volume objects in inputFilePaths only. Do not put cohort file ids
-            // into inputData — pyfedappwrap would treat those ints as Path values and fail.
             ExecutionRunDTO run = appRunBO.startTransactional(
                     appSettings.getExtractor(),
                     appSettings.getHyperParams(),
-                    null,
-                    staged.volumePaths(),
-                    staged.filesByVolumeName(),
+                    appSettings.getInputData(),
                     connectorRunId,
                     cohortId,
                     keycloakId,
@@ -525,21 +511,10 @@ public class ConnectorExtractBO {
             Log.warn("App-based extractor has no appImage configured");
             return Multi.createFrom().empty();
         }
-        AppExtractorInputStaging.StagedInputs staged;
-        try {
-            staged = inputStaging.stage(cohortId, appSettings.getInputData());
-        } catch (RuntimeException e) {
-            Log.errorf(e, "Failed to stage PATH inputs for app-based extractor '%s'", appSettings.getAppImage());
-            return Multi.createFrom().failure(e);
-        }
-        // PATH inputs are volume objects in inputFilePaths only. Do not put cohort file ids
-        // into inputData — pyfedappwrap would treat those ints as Path values and fail.
         ExecutionRunDTO run = appRunBO.startTransactional(
                 appSettings.getExtractor(),
                 appSettings.getHyperParams(),
-                null,
-                staged.volumePaths(),
-                staged.filesByVolumeName(),
+                appSettings.getInputData(),
                 null,
                 cohortId,
                 keycloakId,
@@ -594,7 +569,12 @@ public class ConnectorExtractBO {
     }
 
     private void resolveApp(AppBasedUploadSettingsDTO appSettings) {
-        if (appSettings != null && appSettings.getAppSlug() != null && !appSettings.getAppSlug().isBlank()) {
+        if (appSettings == null) {
+            return;
+        }
+        boolean hasSlug = appSettings.getAppSlug() != null && !appSettings.getAppSlug().isBlank();
+        boolean needsImageFromVersion = !hasAppImage(appSettings) && appSettings.getAppVersionId() != null;
+        if (hasSlug || needsImageFromVersion) {
             appResolverBO.resolve(appSettings);
         }
     }
