@@ -8,6 +8,7 @@ import bio.cosy.feddb.core.services.orch.dto.StartWorkflowNodeDTO;
 import de.unihamburg.daibetes.config.FLNetConfig;
 import de.unihamburg.daibetes.execution.attempt.ExecutionAttemptAO;
 import de.unihamburg.daibetes.execution.attempt.ExecutionAttemptEntity;
+import de.unihamburg.daibetes.execution.step.ExecutionRunStepEntity;
 import org.junit.jupiter.api.Test;
 
 import java.util.Optional;
@@ -24,11 +25,6 @@ class FederatedTrainingFlowerAggregatorBOTest {
     private FLNetConfig.FederatedLearningConfig federatedLearningConfig;
 
     private FederatedTrainingFlowerAggregatorBO flowerAggregatorBO(Optional<String> ownSuperlinkAddress) {
-        return flowerAggregatorBO(ownSuperlinkAddress, Optional.empty());
-    }
-
-    private FederatedTrainingFlowerAggregatorBO flowerAggregatorBO(Optional<String> ownSuperlinkAddress,
-                                                                    Optional<FlowerPlatformCertificateEntity> storedCa) {
         FederatedTrainingFlowerAggregatorBO bo = new FederatedTrainingFlowerAggregatorBO();
         bo.attemptAO = mock(ExecutionAttemptAO.class);
         bo.events = mock(ExecutionEventPublisher.class);
@@ -38,77 +34,64 @@ class FederatedTrainingFlowerAggregatorBOTest {
         when(bo.config.federatedLearning()).thenReturn(federatedLearningConfig);
         when(federatedLearningConfig.flower()).thenReturn(flowerConfig);
         when(flowerConfig.superlinkAddress()).thenReturn(ownSuperlinkAddress);
-        bo.certificateAO = mock(FlowerPlatformCertificateAO.class);
-        when(bo.certificateAO.findStored()).thenReturn(storedCa);
         return bo;
     }
 
+    private static ExecutionAttemptEntity attemptOfStep(ExecutionRunStepEntity step) {
+        ExecutionAttemptEntity attempt = new ExecutionAttemptEntity();
+        attempt.setStep(step);
+        return attempt;
+    }
+
     /**
-     * The platform's own attempt runs the SuperLink directly, never joins an FL-Net relay, and
-     * needs no FL-Net relay config of its own - unlike a clinic's attempt (see LearningSetupBOTest),
-     * whose config carries where to reach it. When the platform's own SuperLink address isn't
-     * configured yet (nothing deployed it to a reachable address), the config stays null.
+     * The platform's own attempt runs the SuperLink directly and never joins an FL-Net relay. A
+     * step without stored certificates gets no TLS material, so its SuperLink runs without TLS.
      */
     @Test
-    void customizeStartupTagsTheStartAsFlowerAggregatorWithNoRelayConfig() {
+    void customizeStartupTagsTheStartAsFlowerAggregatorWithoutCertificatesWhenTheStepHasNone() {
         FederatedTrainingFlowerAggregatorBO bo = flowerAggregatorBO(Optional.empty());
-        ExecutionAttemptEntity attempt = new ExecutionAttemptEntity();
         StartRunDTO start = new StartRunDTO();
 
-        bo.customizeStartup(attempt, start);
+        bo.customizeStartup(attemptOfStep(new ExecutionRunStepEntity()), start);
 
         assertEquals(CommunicationEngine.FLOWER, start.getCommunicationEngine());
         assertTrue(start.getInputFilePaths().isEmpty());
         assertEquals(1, start.getParticipants().size());
         assertEquals("AGGREGATOR", start.getParticipants().get(0).getRole());
-        assertNull(start.getConfig());
+        assertNull(start.getConfig().getSuperlinkAddress());
+        assertNull(start.getConfig().getCaCertificate());
+        assertNull(start.getConfig().getSuperlinkCertificate());
+        assertNull(start.getConfig().getSuperlinkPrivateKey());
     }
 
     /**
-     * Once the platform's own SuperLink address is configured, the aggregator's own start carries
-     * it - not to reach anything, but so the app (pyfedappwrap) can put it in the SuperLink's own
-     * TLS leaf certificate SAN, or a clinic's SuperNode fails hostname verification against the
-     * address it actually dials.
+     * The aggregator gets the step's CA certificate (the one its clinics were given at step start),
+     * the SuperLink leaf signed by it and the leaf's key, all from the step's federation row.
      */
     @Test
-    void customizeStartupCarriesThePlatformsOwnSuperlinkAddressOnceConfigured() {
+    void customizeStartupHandsTheStepsCertificatesToTheAggregator() {
         FederatedTrainingFlowerAggregatorBO bo = flowerAggregatorBO(Optional.of("flower.platform.example:8000"));
-        ExecutionAttemptEntity attempt = new ExecutionAttemptEntity();
+        ExecutionRunStepEntity step = new ExecutionRunStepEntity();
+        step.federationOrNew().setFlowerCertificates(
+                new FlowerRunCertificates.Material("ca-cert-pem", "leaf-cert-pem", "leaf-key-pem"));
         StartRunDTO start = new StartRunDTO();
 
-        bo.customizeStartup(attempt, start);
+        bo.customizeStartup(attemptOfStep(step), start);
 
         assertEquals("flower.platform.example:8000", start.getConfig().getSuperlinkAddress());
-    }
-
-    /**
-     * Once the platform has a stored CA, its aggregator gets the certificate and key back on every
-     * run, so it signs that run's SuperLink leaf with the same CA the run's clinics were given
-     * instead of generating a new one the clinics don't trust.
-     */
-    @Test
-    void customizeStartupHandsTheStoredCaBackToTheAggregator() {
-        FlowerPlatformCertificateEntity storedCa = new FlowerPlatformCertificateEntity();
-        storedCa.setCaCertificate("ca-cert-pem");
-        storedCa.setCaPrivateKey("ca-key-pem");
-        FederatedTrainingFlowerAggregatorBO bo = flowerAggregatorBO(Optional.of("flower.platform.example:8000"),
-                Optional.of(storedCa));
-        StartRunDTO start = new StartRunDTO();
-
-        bo.customizeStartup(new ExecutionAttemptEntity(), start);
-
         assertEquals("ca-cert-pem", start.getConfig().getCaCertificate());
-        assertEquals("ca-key-pem", start.getConfig().getCaPrivateKey());
-        assertEquals("flower.platform.example:8000", start.getConfig().getSuperlinkAddress());
+        assertEquals("leaf-cert-pem", start.getConfig().getSuperlinkCertificate());
+        assertEquals("leaf-key-pem", start.getConfig().getSuperlinkPrivateKey());
     }
 
-    /** The CA private key must never show up in logs, even when the whole config is logged. */
+    /** The SuperLink's private key must never show up in logs, even when the whole config is logged. */
     @Test
-    void theCaPrivateKeyIsLeftOutOfToString() {
+    void theSuperlinkPrivateKeyIsLeftOutOfToString() {
         FederatedRunConfigDTO dto = new FederatedRunConfigDTO();
-        dto.setCaPrivateKey("ca-key-pem");
+        dto.setSuperlinkPrivateKey("leaf-key-pem");
 
-        assertFalse(dto.toString().contains("ca-key-pem"));
+        assertFalse(dto.toString().contains("leaf-key-pem"));
+        assertFalse(new FlowerRunCertificates.Material("a", "b", "leaf-key-pem").toString().contains("leaf-key-pem"));
     }
 
     /** Without an address no clinic knows where to connect, so there is nothing to publish. */

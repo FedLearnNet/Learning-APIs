@@ -94,9 +94,6 @@ public class FederatedTrainingSetupBO {
     FederatedTrainingFlowerAggregatorBO flowerAggregatorBO;
 
     @Inject
-    FlowerPlatformCertificateAO flowerCertificateAO;
-
-    @Inject
     QueryResponseBO queryResponseBO;
 
     @Inject
@@ -291,16 +288,20 @@ public class FederatedTrainingSetupBO {
 
     // Every clinic gets the platform's SuperLink address instead of a relay slot; the aggregator
     // (always the platform for a Flower step, see FederatedTrainingFlowerAggregatorBO) needs none.
-    // The CA certificate is the one the platform has stored - null on its very first Flower run
-    // ever (nothing generated/reported yet), populated on every run after that. The run's own
-    // aggregator signs its SuperLink leaf with this same CA - see FlowerPlatformCertificateEntity.
+    // The step gets TLS material of its own: a new CA and the SuperLink's leaf signed by it, stored
+    // on the step's federation. Clinics get the CA certificate here, the aggregator the CA, leaf and
+    // key when its container starts - all from the same row, so they always match.
     private Map<String, FederatedLearningRelayInfoDTO> flowerClinicSlots(ExecutionRunEntity run, ExecutionRunStepEntity step) {
         String superlinkAddress = config.federatedLearning().flower().superlinkAddress()
                 .orElseThrow(() -> new IllegalStateException(
                         "flnet.federated-learning.flower.superlink-address is not configured; step " + step.getId()
                                 + " uses a Flower tool and needs it to reach clinics"));
-        String caCertificate = flowerCertificateAO.findStored()
-                .map(FlowerPlatformCertificateEntity::getCaCertificate).orElse(null);
+        ExecutionFederationEntity federation = step.federationOrNew();
+        if (federation.getFlowerCaCertificate() == null) {
+            federation.setFlowerCertificates(FlowerRunCertificates.generate(superlinkAddress));
+            Log.infof("Generated the Flower CA and SuperLink certificate of step %d", step.getId());
+        }
+        String caCertificate = federation.getFlowerCaCertificate();
         Map<String, FederatedLearningRelayInfoDTO> clinics = new HashMap<>();
         run.getParticipants().forEach(participant -> {
             FederatedLearningRelayInfoDTO slot = new FederatedLearningRelayInfoDTO();

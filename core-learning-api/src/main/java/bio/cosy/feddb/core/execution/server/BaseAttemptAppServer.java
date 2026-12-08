@@ -83,9 +83,6 @@ public abstract class BaseAttemptAppServer extends BaseAppServer {
                     update.setError(federated.getError());
                     updateRun(attemptId, update, runType);
                 }
-                if (federated.getCaCertificate() != null && federated.getCaPrivateKey() != null) {
-                    onFlowerCaReported(attemptId, federated.getCaCertificate(), federated.getCaPrivateKey());
-                }
             }
             case FLOWER_SUPERNODE_KEY -> onFlowerSupernodeKey(attemptId, decode(m.getMessage(), FlowerSupernodeKeyDTO.class));
             case FLOWER_SUPERNODE_REGISTERED ->
@@ -140,13 +137,6 @@ public abstract class BaseAttemptAppServer extends BaseAppServer {
 
     protected Long attemptId(WebSocketConnection connection) {
         return Long.parseLong(connection.pathParam("runId"));
-    }
-
-    /**
-     * Flower aggregator attempts only; a no-op here since storing the reported CA is a platform
-     * (global-learning-api) concern - overridden there. Clinics never report one.
-     */
-    protected void onFlowerCaReported(Long attemptId, String caCertificate, String caPrivateKey) {
     }
 
     /** A clinic's Flower app asks to have its SuperNode registered; local forwards it to global. */

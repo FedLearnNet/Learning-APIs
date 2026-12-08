@@ -2,6 +2,7 @@ package de.unihamburg.daibetes.execution.federation;
 
 import bio.cosy.feddb.core.base.BaseEntity;
 import bio.cosy.feddb.core.execution.run.dto.FederatedRunConfigDTO;
+import de.unihamburg.daibetes.api.project.training.federated.FlowerRunCertificates;
 import de.unihamburg.daibetes.execution.step.ExecutionRunStepEntity;
 import jakarta.persistence.*;
 import lombok.Getter;
@@ -47,4 +48,23 @@ public class ExecutionFederationEntity extends BaseEntity {
     // True once the relay run of the step was stopped on the relay server.
     @Column(name = "relay_stopped")
     private Boolean relayStopped;
+
+    // Flower steps only: the step's own CA and SuperLink leaf (PEM), generated when the step starts (see
+    // FlowerRunCertificates). Clinics get the CA certificate, the platform's aggregator all three.
+    @Column(name = "flower_ca_certificate", columnDefinition = "TEXT")
+    private String flowerCaCertificate;
+
+    @Column(name = "flower_superlink_certificate", columnDefinition = "TEXT")
+    private String flowerSuperlinkCertificate;
+
+    // A secret: only ever sent to the step's own aggregator attempt.
+    @Column(name = "flower_superlink_private_key", columnDefinition = "TEXT")
+    private String flowerSuperlinkPrivateKey;
+
+    /** Stores a Flower step's certificates. */
+    public void setFlowerCertificates(FlowerRunCertificates.Material material) {
+        flowerCaCertificate = material.caCertificate();
+        flowerSuperlinkCertificate = material.superlinkCertificate();
+        flowerSuperlinkPrivateKey = material.superlinkPrivateKey();
+    }
 }

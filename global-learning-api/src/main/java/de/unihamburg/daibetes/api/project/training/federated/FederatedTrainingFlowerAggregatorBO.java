@@ -11,6 +11,7 @@ import de.unihamburg.daibetes.api.workflow.node.WorkflowNodeEntity;
 import de.unihamburg.daibetes.config.FLNetConfig;
 import de.unihamburg.daibetes.execution.attempt.ExecutionAttemptAO;
 import de.unihamburg.daibetes.execution.attempt.ExecutionAttemptEntity;
+import de.unihamburg.daibetes.execution.federation.ExecutionFederationEntity;
 import de.unihamburg.daibetes.execution.step.ExecutionRunStepEntity;
 import io.quarkus.logging.Log;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -42,9 +43,6 @@ public class FederatedTrainingFlowerAggregatorBO {
 
     @Inject
     FLNetConfig config;
-
-    @Inject
-    FlowerPlatformCertificateAO certificateAO;
 
     /** True for a workflow node built from a Flower-tagged tool. */
     public static boolean isFlowerNode(WorkflowNodeEntity node) {
@@ -141,31 +139,25 @@ public class FederatedTrainingFlowerAggregatorBO {
 
     /**
      * The platform holds no patient data, its aggregator only aggregates - it needs no SuperLink
-     * address to reach, since it runs the SuperLink directly. It still needs to know its OWN
-     * configured external address, though: the SuperLink's TLS leaf certificate must carry it as
-     * a SAN entry, or a clinic's SuperNode will fail hostname verification against the address it
-     * actually dials even with the right CA. Carried on the same {@code superlinkAddress} field a
-     * clinic's config uses, re-used here as "my own address" rather than "the address to reach".
-     * <p>
-     * It also gets the platform's stored CA, certificate and key, if there is one: it signs this
-     * run's SuperLink leaf certificate with it, so the SuperLink presents a certificate the run's
-     * clinics - given the same stored certificate - already trust. Without one it generates a new
-     * CA and reports it back (see ExecutionAttemptWebsocketService#onFlowerCaReported).
+     * address to reach, since it runs the SuperLink directly. It gets its own configured address on
+     * the same {@code superlinkAddress} field a clinic's config uses (for its logs), and the step's
+     * TLS material generated at step start (FederatedTrainingSetupBO#flowerClinicSlots): the CA
+     * certificate its clinics trust, and the SuperLink's leaf certificate and key signed by that CA.
+     * A step without stored certificates (only possible for a step started before they existed)
+     * starts its SuperLink without TLS, and its clinics, given no CA either, connect without TLS.
      */
     public void customizeStartup(ExecutionAttemptEntity attempt, StartRunDTO start) {
         start.setInputFilePaths(new LinkedHashMap<>());
-        Optional<String> ownAddress = config.federatedLearning().flower().superlinkAddress();
-        Optional<FlowerPlatformCertificateEntity> storedCa = certificateAO.findStored();
-        if (ownAddress.isEmpty() && storedCa.isEmpty()) {
-            FederatedRunEnricher.enrichWithFlower(start, true, null);
-            return;
-        }
         FederatedRunConfigDTO flowerConfig = new FederatedRunConfigDTO();
-        flowerConfig.setSuperlinkAddress(ownAddress.orElse(null));
-        storedCa.ifPresent(ca -> {
-            flowerConfig.setCaCertificate(ca.getCaCertificate());
-            flowerConfig.setCaPrivateKey(ca.getCaPrivateKey());
-        });
+        flowerConfig.setSuperlinkAddress(config.federatedLearning().flower().superlinkAddress().orElse(null));
+        ExecutionFederationEntity federation = attempt.getStep().getFederation();
+        if (federation != null && federation.getFlowerCaCertificate() != null) {
+            flowerConfig.setCaCertificate(federation.getFlowerCaCertificate());
+            flowerConfig.setSuperlinkCertificate(federation.getFlowerSuperlinkCertificate());
+            flowerConfig.setSuperlinkPrivateKey(federation.getFlowerSuperlinkPrivateKey());
+        } else {
+            Log.warnf("Step %d has no Flower certificates, its SuperLink runs without TLS", attempt.getStep().getId());
+        }
         FederatedRunEnricher.enrichWithFlower(start, true, flowerConfig);
     }
 }
