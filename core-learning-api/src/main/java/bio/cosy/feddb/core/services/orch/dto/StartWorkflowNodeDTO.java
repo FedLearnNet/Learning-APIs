@@ -35,6 +35,8 @@ public class StartWorkflowNodeDTO {
     // container of an external database joined to the app's network
     private String externalSource;
 
+    private Long executionAttemptId;
+
     public void upsertEnv(String key, String value) {
         if (environments == null) {
             environments = new ArrayList<>();
