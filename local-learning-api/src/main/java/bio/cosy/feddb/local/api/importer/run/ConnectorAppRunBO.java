@@ -79,7 +79,7 @@ public class ConnectorAppRunBO {
     /** Links general FileEntity inputs to the attempt as ExecutionFileEntity (INPUT) and stages them into the volume. */
     public void stageInputs(ExecutionAttemptEntity attempt) {
         Long runId = attempt.getStep().getRun().getId();
-        LinkedHashMap<String, Long> fileIds = pendingInputFileIds.remove(runId);
+        LinkedHashMap<String, Long> fileIds = pendingInputFileIds.get(runId);
         if (fileIds == null || fileIds.isEmpty()) {
             return;
         }

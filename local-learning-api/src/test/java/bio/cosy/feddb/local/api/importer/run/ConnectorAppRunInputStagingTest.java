@@ -1,9 +1,11 @@
 package bio.cosy.feddb.local.api.importer.run;
 
+import bio.cosy.feddb.core.api.app.config.ToolConfigDataType;
 import bio.cosy.feddb.core.api.file.FileDTO;
 import bio.cosy.feddb.core.execution.orchestrator.WorkflowOrchestrator;
 import bio.cosy.feddb.local.api.file.FileBO;
 import bio.cosy.feddb.local.api.file.FileEntity;
+import bio.cosy.feddb.local.api.importer.extract.ConnectorAppResolverBO;
 import bio.cosy.feddb.local.api.importer.transformer.ConnectorTransformerDTO;
 import bio.cosy.feddb.local.execution.attempt.ExecutionAttemptEntity;
 import bio.cosy.feddb.local.execution.file.ExecutionFileBO;
@@ -48,6 +50,9 @@ import static org.mockito.Mockito.when;
 class ConnectorAppRunInputStagingTest {
 
     @Mock
+    ConnectorAppResolverBO appResolverBO;
+
+    @Mock
     WorkflowExecutionBO workflowExecutionBO;
 
     @Mock
@@ -74,6 +79,7 @@ class ConnectorAppRunInputStagingTest {
     @BeforeEach
     void setUp() {
         setupBO = new ConnectorAppRunSetupBO();
+        setupBO.appResolverBO = appResolverBO;
         setupBO.workflowExecutionBO = workflowExecutionBO;
         setupBO.mapper = mapper;
         setupBO.fileBO = fileBO;
@@ -89,7 +95,7 @@ class ConnectorAppRunInputStagingTest {
 
     @Test
     void startWithInputsSeparatesFileIdsIntoInputFilePathsAndKeepsScalarsInStepInputs() {
-        FileEntity zipFile = fileEntity(42L, "ffq_data.zip");
+        FileEntity zipFile = fileEntity(42L, "sample_input.zip");
         FileEntity noExtFile = fileEntity(77L, "README");
         when(fileBO.getEntityById(42L, "user-1")).thenReturn(zipFile);
         when(fileBO.getEntityById(77L, "user-1")).thenReturn(noExtFile);
@@ -97,7 +103,7 @@ class ConnectorAppRunInputStagingTest {
         ExecutionRunStepEntity capturedStep = new ExecutionRunStepEntity();
         ExecutionRunEntity runEntity = new ExecutionRunEntity();
         runEntity.setId(500L);
-        when(workflowExecutionBO.executeAppTransactional(eq("ffq"), any(), any())).thenAnswer(inv -> {
+        when(workflowExecutionBO.executeAppTransactional(eq("sample_extractor"), any(), any())).thenAnswer(inv -> {
             Consumer<ExecutionRunStepEntity> customizer = inv.getArgument(2);
             customizer.accept(capturedStep);
             return runEntity;
@@ -107,8 +113,8 @@ class ConnectorAppRunInputStagingTest {
         when(mapper.mapRunEntityToDTO(runEntity, false)).thenReturn(runDto);
 
         ConnectorTransformerDTO app = new ConnectorTransformerDTO();
-        app.setMethodName("ffq");
-        app.setAppImage("repo/ffq:latest");
+        app.setMethodName("sample_extractor");
+        app.setAppImage("repo/sample-extractor:latest");
 
         Map<String, Object> inputData = new LinkedHashMap<>();
         inputData.put("raw_dir", 42);
@@ -131,7 +137,7 @@ class ConnectorAppRunInputStagingTest {
         when(fileBO.getEntityById(99L, "other-user")).thenThrow(new NotFoundException("File not found"));
 
         ConnectorTransformerDTO app = new ConnectorTransformerDTO();
-        app.setAppImage("repo/ffq:latest");
+        app.setAppImage("repo/sample-extractor:latest");
 
         assertThrows(NotFoundException.class, () -> setupBO.startWithInputs(
                 app, new LinkedHashMap<>(), Map.of("raw_dir", 99L), null, null, "other-user"));
@@ -141,7 +147,7 @@ class ConnectorAppRunInputStagingTest {
     @Test
     void startWithInputsRejectsTraversalVariableName() {
         ConnectorTransformerDTO app = new ConnectorTransformerDTO();
-        app.setAppImage("repo/ffq:latest");
+        app.setAppImage("repo/sample-extractor:latest");
 
         assertThrows(BadRequestException.class, () -> setupBO.startWithInputs(
                 app, new LinkedHashMap<>(), Map.of("../evil", 42L), null, null, "user-1"));
@@ -150,7 +156,7 @@ class ConnectorAppRunInputStagingTest {
 
     @Test
     void stageInputsLinksExecutionFilesUploadsToVolumeAndDeletesTempFiles(@TempDir Path tempDir) throws Exception {
-        FileEntity zipFile = fileEntity(42L, "ffq_data.zip");
+        FileEntity zipFile = fileEntity(42L, "sample_input.zip");
         when(fileBO.getEntityById(42L, "user-1")).thenReturn(zipFile);
 
         ExecutionRunEntity runEntity = new ExecutionRunEntity();
@@ -161,7 +167,7 @@ class ConnectorAppRunInputStagingTest {
         when(mapper.mapRunEntityToDTO(eq(runEntity), anyBoolean())).thenReturn(runDto);
 
         ConnectorTransformerDTO app = new ConnectorTransformerDTO();
-        app.setAppImage("repo/ffq:latest");
+        app.setAppImage("repo/sample-extractor:latest");
         appRunBO.startTransactional(app, new LinkedHashMap<>(), Map.of("raw_dir", 42L), null, null, "user-1", true);
 
         ExecutionAttemptEntity attempt = attemptFor(runEntity, 900L);
@@ -169,7 +175,7 @@ class ConnectorAppRunInputStagingTest {
         File materialized = tempDir.resolve("materialized.zip").toFile();
         Files.writeString(materialized.toPath(), "zip-bytes");
         FileDTO fileDto = new FileDTO();
-        fileDto.setFileName("ffq_data.zip");
+        fileDto.setFileName("sample_input.zip");
         ExecutionFileDTO linkedDto = new ExecutionFileDTO();
         linkedDto.setName("raw_dir");
         linkedDto.setFile(fileDto);
@@ -189,7 +195,7 @@ class ConnectorAppRunInputStagingTest {
 
     @Test
     void stageInputsDeletesTempFilesEvenWhenVolumeUploadFails(@TempDir Path tempDir) throws Exception {
-        FileEntity zipFile = fileEntity(42L, "ffq_data.zip");
+        FileEntity zipFile = fileEntity(42L, "sample_input.zip");
         when(fileBO.getEntityById(42L, "user-1")).thenReturn(zipFile);
 
         ExecutionRunEntity runEntity = new ExecutionRunEntity();
@@ -200,7 +206,7 @@ class ConnectorAppRunInputStagingTest {
         when(mapper.mapRunEntityToDTO(eq(runEntity), anyBoolean())).thenReturn(runDto);
 
         ConnectorTransformerDTO app = new ConnectorTransformerDTO();
-        app.setAppImage("repo/ffq:latest");
+        app.setAppImage("repo/sample-extractor:latest");
         appRunBO.startTransactional(app, new LinkedHashMap<>(), Map.of("raw_dir", 42L), null, null, "user-1", false);
 
         ExecutionAttemptEntity attempt = attemptFor(runEntity, 901L);
@@ -209,7 +215,7 @@ class ConnectorAppRunInputStagingTest {
         assertTrue(materialized.exists());
 
         FileDTO fileDto = new FileDTO();
-        fileDto.setFileName("ffq_data.zip");
+        fileDto.setFileName("sample_input.zip");
         ExecutionFileDTO linkedDto = new ExecutionFileDTO();
         linkedDto.setName("raw_dir");
         linkedDto.setFile(fileDto);
@@ -224,8 +230,90 @@ class ConnectorAppRunInputStagingTest {
     }
 
     @Test
+    void startWithInputsKeepsNumericStringAndTextInputsAsScalars() {
+        when(appResolverBO.resolveInputTypes(10L)).thenReturn(Map.of(
+                "raw_dir", ToolConfigDataType.PATH,
+                "site_code", ToolConfigDataType.STRING,
+                "notes", ToolConfigDataType.TEXT
+        ));
+        FileEntity zipFile = fileEntity(42L, "sample_input.zip");
+        when(fileBO.getEntityById(42L, "user-1")).thenReturn(zipFile);
+
+        ExecutionRunStepEntity capturedStep = new ExecutionRunStepEntity();
+        ExecutionRunEntity runEntity = new ExecutionRunEntity();
+        runEntity.setId(503L);
+        when(workflowExecutionBO.executeAppTransactional(eq("sample_extractor"), any(), any())).thenAnswer(inv -> {
+            Consumer<ExecutionRunStepEntity> customizer = inv.getArgument(2);
+            customizer.accept(capturedStep);
+            return runEntity;
+        });
+        ExecutionRunDTO runDto = new ExecutionRunDTO();
+        runDto.setId(503L);
+        when(mapper.mapRunEntityToDTO(runEntity, false)).thenReturn(runDto);
+
+        ConnectorTransformerDTO app = new ConnectorTransformerDTO();
+        app.setMethodName("sample_extractor");
+        app.setAppImage("repo/sample-extractor:latest");
+        app.setAppVersionId(10L);
+
+        Map<String, Object> inputData = new LinkedHashMap<>();
+        inputData.put("raw_dir", 42);
+        inputData.put("site_code", "12345");
+        inputData.put("notes", 999);
+
+        ConnectorAppRunSetupBO.StartedAppRun result = setupBO.startWithInputs(
+                app, new LinkedHashMap<>(), inputData, null, null, "user-1");
+
+        assertEquals(Map.of("raw_dir", 42L), result.inputFileIds());
+        assertEquals(Map.of("raw_dir", "raw_dir.zip"), capturedStep.getInputFilePaths());
+        assertEquals(Map.of("site_code", "12345", "notes", 999), capturedStep.getInputs());
+        verify(fileBO, never()).getEntityById(eq(12345L), any());
+        verify(fileBO, never()).getEntityById(eq(999L), any());
+    }
+
+    @Test
+    void stageInputsSupportsRetryAttemptsUntilForgetSession(@TempDir Path tempDir) throws Exception {
+        FileEntity zipFile = fileEntity(42L, "sample_input.zip");
+        when(fileBO.getEntityById(42L, "user-1")).thenReturn(zipFile);
+
+        ExecutionRunEntity runEntity = new ExecutionRunEntity();
+        runEntity.setId(504L);
+        when(workflowExecutionBO.executeAppTransactional(any(), any(), any())).thenReturn(runEntity);
+        ExecutionRunDTO runDto = new ExecutionRunDTO();
+        runDto.setId(504L);
+        when(mapper.mapRunEntityToDTO(eq(runEntity), anyBoolean())).thenReturn(runDto);
+
+        ConnectorTransformerDTO app = new ConnectorTransformerDTO();
+        app.setAppImage("repo/sample-extractor:latest");
+        appRunBO.startTransactional(app, new LinkedHashMap<>(), Map.of("raw_dir", 42L), null, null, "user-1", false);
+
+        for (long attemptId : new long[]{904L, 905L}) {
+            ExecutionAttemptEntity attempt = attemptFor(runEntity, attemptId);
+            File materialized = tempDir.resolve("attempt-" + attemptId + ".zip").toFile();
+            Files.writeString(materialized.toPath(), "zip-bytes");
+            FileDTO fileDto = new FileDTO();
+            fileDto.setFileName("sample_input.zip");
+            ExecutionFileDTO linkedDto = new ExecutionFileDTO();
+            linkedDto.setName("raw_dir");
+            linkedDto.setFile(fileDto);
+            linkedDto.setContent(materialized);
+            when(executionFileBO.linkInput(eq(attempt), any())).thenReturn(List.of(linkedDto));
+
+            appRunBO.stageInputs(attempt);
+
+            verify(orchestrator).uploadFilesToVolume(504L, attemptId, materialized, "raw_dir.zip");
+            assertFalse(materialized.exists());
+        }
+
+        appRunBO.forgetSession(504L);
+        ExecutionAttemptEntity afterFinish = attemptFor(runEntity, 906L);
+        appRunBO.stageInputs(afterFinish);
+        verify(executionFileBO, never()).linkInput(eq(afterFinish), any());
+    }
+
+    @Test
     void forgetSessionClearsPendingInputIds() {
-        FileEntity zipFile = fileEntity(42L, "ffq_data.zip");
+        FileEntity zipFile = fileEntity(42L, "sample_input.zip");
         when(fileBO.getEntityById(42L, "user-1")).thenReturn(zipFile);
 
         ExecutionRunEntity runEntity = new ExecutionRunEntity();
@@ -236,7 +324,7 @@ class ConnectorAppRunInputStagingTest {
         when(mapper.mapRunEntityToDTO(eq(runEntity), anyBoolean())).thenReturn(runDto);
 
         ConnectorTransformerDTO app = new ConnectorTransformerDTO();
-        app.setAppImage("repo/ffq:latest");
+        app.setAppImage("repo/sample-extractor:latest");
         appRunBO.startTransactional(app, new LinkedHashMap<>(), Map.of("raw_dir", 42L), null, null, "user-1", true);
 
         appRunBO.forgetSession(502L);

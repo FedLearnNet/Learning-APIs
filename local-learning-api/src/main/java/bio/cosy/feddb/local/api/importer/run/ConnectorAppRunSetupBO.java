@@ -1,5 +1,6 @@
 package bio.cosy.feddb.local.api.importer.run;
 
+import bio.cosy.feddb.core.api.app.config.ToolConfigDataType;
 import bio.cosy.feddb.local.api.cohort.CohortAO;
 import bio.cosy.feddb.local.api.file.FileBO;
 import bio.cosy.feddb.local.api.file.FileEntity;
@@ -68,7 +69,7 @@ public class ConnectorAppRunSetupBO {
         LinkedHashMap<String, Object> scalarInputs = new LinkedHashMap<>();
         LinkedHashMap<String, String> inputFilePaths = new LinkedHashMap<>();
         LinkedHashMap<String, Long> inputFileIds = new LinkedHashMap<>();
-        classifyInputs(inputData, keycloakId, scalarInputs, inputFilePaths, inputFileIds);
+        classifyInputs(app.getAppVersionId(), inputData, keycloakId, scalarInputs, inputFilePaths, inputFileIds);
 
         String name = app.getMethodName() != null ? app.getMethodName() : app.getAppImage();
         ExecutionRunEntity run = workflowExecutionBO.executeAppTransactional(name, hyperParams, step -> {
@@ -92,6 +93,7 @@ public class ConnectorAppRunSetupBO {
     }
 
     private void classifyInputs(
+            Long appVersionId,
             Map<String, Object> inputData,
             String keycloakId,
             LinkedHashMap<String, Object> scalarInputs,
@@ -101,6 +103,7 @@ public class ConnectorAppRunSetupBO {
         if (inputData == null || inputData.isEmpty()) {
             return;
         }
+        Map<String, ToolConfigDataType> declaredTypes = null;
         for (Map.Entry<String, Object> entry : inputData.entrySet()) {
             String variable = entry.getKey();
             Object rawValue = entry.getValue();
@@ -109,6 +112,16 @@ public class ConnectorAppRunSetupBO {
             }
             Long fileId = parseFileId(rawValue);
             if (fileId != null) {
+                if (declaredTypes == null) {
+                    declaredTypes = appResolverBO != null
+                            ? appResolverBO.resolveInputTypes(appVersionId)
+                            : Map.of();
+                }
+                ToolConfigDataType declaredType = declaredTypes.get(variable);
+                if (declaredType == ToolConfigDataType.STRING || declaredType == ToolConfigDataType.TEXT) {
+                    scalarInputs.put(variable, rawValue);
+                    continue;
+                }
                 validateVariableName(variable);
                 FileEntity file = fileBO.getEntityById(fileId, keycloakId);
                 inputFileIds.put(variable, fileId);

@@ -422,8 +422,9 @@ public class ConnectorExtractBO {
             throw new BadRequestException("App-based extractor has no app image configured");
         }
         Log.infof("Starting app-based extractor (image: %s, import: %s)", appSettings.getAppImage(), connectorRunId);
+        ExecutionRunDTO run = null;
         try {
-            ExecutionRunDTO run = appRunBO.startTransactional(
+            run = appRunBO.startTransactional(
                     appSettings.getExtractor(),
                     appSettings.getHyperParams(),
                     appSettings.getInputData(),
@@ -441,6 +442,9 @@ public class ConnectorExtractBO {
             output.getOutputData().close();
             return outputData;
         } catch (RuntimeException e) {
+            if (run != null) {
+                appRunBO.forgetSession(run.getId());
+            }
             Log.errorf(e, "Failed to run app-based extractor with image '%s'", appSettings.getAppImage());
             throw new AppExtractorException("Failed to run app-based extractor: " + e.getMessage(), e);
         }
