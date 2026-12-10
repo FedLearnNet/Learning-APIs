@@ -24,7 +24,6 @@ import jakarta.inject.Inject;
 import jakarta.ws.rs.BadRequestException;
 
 import java.util.*;
-import java.util.function.BiFunction;
 import java.util.stream.Stream;
 
 @ApplicationScoped
@@ -54,15 +53,31 @@ public class ConnectorPreviewBO {
     ObjectMapper objectMapper;
 
     public PreviewResponseDTO preview(ConnectorConfigDTO config) {
-        return preview(config, true);
+        return preview(config, true, null);
+    }
+
+    /** Like {@link #preview(ConnectorConfigDTO)}, but app steps without a cached result are run by {@code appRunner}. */
+    public PreviewResponseDTO preview(ConnectorConfigDTO config,
+                                      AppStepRunner appRunner) {
+        return preview(config, true, appRunner);
     }
 
     public PreviewResponseDTO previewPivot(ConnectorConfigDTO config) {
-        return preview(config, false);
+        return preview(config, false, null);
     }
 
+    /**
+     * The sample after every step, for callers that profile or validate it. A step that cannot be applied
+     * is reported in the walk's failures and the sample keeps that step's input.
+     */
+    public ConnectorPreviewWalk sample(ConnectorConfigDTO config,
+                                       AppStepRunner appRunner) {
+        List<ConnectorTransformerDTO> transformers = config.getTransformer() == null ? List.of() : config.getTransformer();
+        return walk(config, transformers, transformers.size(), null, false, appRunner);
+    }
 
-    private PreviewResponseDTO preview(ConnectorConfigDTO config, boolean applyTransformers) {
+    private PreviewResponseDTO preview(ConnectorConfigDTO config, boolean applyTransformers,
+                                       AppStepRunner appRunner) {
         // The source-only preview walks no step but still samples like the full one (whole patients
         // when a patient transformation exists), so "Specify headers" shows the rows the steps get.
         List<ConnectorTransformerDTO> transformers = config.getTransformer() == null
@@ -74,9 +89,9 @@ public class ConnectorPreviewBO {
         response.setColumns(new ArrayList<>());
         response.setStages(new ArrayList<>());
 
-        ConnectorPreviewTransformationStageData stage =
-                walk(config, transformers, applyTransformers ? size(transformers) : 0, response, false, null)
-                        .getStage();
+        ConnectorPreviewWalk walk =
+                walk(config, transformers, applyTransformers ? size(transformers) : 0, response, false, appRunner);
+        ConnectorPreviewTransformationStageData stage = walk.getStage();
 
         if (response.getJsons().isEmpty()) {
             addTable(response, stage, config.previewRowsOrDefault());
@@ -104,13 +119,13 @@ public class ConnectorPreviewBO {
     }
 
     public ConnectorPreviewTransformationStageData run(ConnectorConfigDTO config,
-                                                       BiFunction<ConnectorTransformerDTO, List<Map<String, Object>>, List<Map<String, Object>>> appRunner) {
+                                                       AppStepRunner appRunner) {
         List<ConnectorTransformerDTO> transformers = config.getTransformer() == null ? List.of() : config.getTransformer();
         return walk(config, transformers, transformers.size(), null, true, appRunner).getStage();
     }
 
     public void warmFromRun(ConnectorConfigDTO config,
-                            BiFunction<ConnectorTransformerDTO, List<Map<String, Object>>, List<Map<String, Object>>> appRunner) {
+                            AppStepRunner appRunner) {
         List<ConnectorTransformerDTO> transformers = config.getTransformer();
         if (config.getConnectorId() == null || size(transformers) == 0) {
             return;
@@ -123,7 +138,7 @@ public class ConnectorPreviewBO {
                                       int upTo,
                                       PreviewResponseDTO response,
                                       boolean requireResult,
-                                      BiFunction<ConnectorTransformerDTO, List<Map<String, Object>>, List<Map<String, Object>>> appRunner) {
+                                      AppStepRunner appRunner) {
         boolean patientPreview = hasPatientTransformation(transformers);
         String patientIdColumn = patientPreview ? requirePatientIdColumn(config) : null;
         int previewRows = config.previewRowsOrDefault();
@@ -134,6 +149,7 @@ public class ConnectorPreviewBO {
         String fingerprint = cacheBO.sampleFingerprint(limitPreviewRows(stage.getRows(), previewRows), stage.getColumns());
 
         Integer blockedBy = null;
+        Map<Integer, String> failures = new LinkedHashMap<>();
 
         for (int index = 0; index < upTo; index++) {
             ConnectorTransformerDTO transformer = transformers.get(index);
@@ -149,11 +165,28 @@ public class ConnectorPreviewBO {
                         cached.get().getRows(), columnsOf(cached.get(), stage), stage.getProfiles());
                 addStage(response, stepIndex, transformer, true, fingerprint,
                         cached.get().getCachedAt(), stage.getRows(), appBased, false, null);
-            } else if (appBased && appRunner != null && blockedBy == null) {
-                List<Map<String, Object>> rows = appRunner.apply(transformer, stage.getRows());
-                List<String> columns = ColumnNames.withRowColumns(stage.getColumns(), rows);
-                storeAppStage(connectorId, stepIndex, transformer, fingerprint, rows, columns, previewRows);
-                stage = new ConnectorPreviewTransformationStageData(rows, columns, stage.getProfiles());
+            } else if (appBased && appRunner != null && appRunner.handles(transformer) && blockedBy == null) {
+                try {
+                    List<Map<String, Object>> rows = appRunner.run(transformer, stage.getRows());
+                    List<String> columns = ColumnNames.withRowColumns(stage.getColumns(), rows);
+                    storeAppStage(connectorId, stepIndex, transformer, fingerprint, rows, columns, previewRows);
+                    stage = new ConnectorPreviewTransformationStageData(rows, columns, stage.getProfiles());
+                    addStage(response, stepIndex, transformer, false, fingerprint, null, rows, true, false, null);
+                } catch (RuntimeException e) {
+                    if (requireResult) {
+                        throw e;
+                    }
+                    // The rows keep this step's input: show them with the reason instead of failing the preview.
+                    Log.warnf("Preview of transformation step %d (%s) failed: %s", stepIndex, nameOf(transformer), e.getMessage());
+                    String reason = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+                    failures.put(stepIndex, reason);
+                    addStage(response, stepIndex, transformer, false, fingerprint, null,
+                            stage.getRows(), true, true, blockedBy);
+                    if (response != null) {
+                        response.getStages().getLast().setFailure(reason);
+                    }
+                    blockedBy = stepIndex;
+                }
             } else if (appBased) {
                 // A preview never starts a container: the request would block for as long as the app
                 // takes and the transaction reaper would abort it underneath. The wizard starts the
@@ -185,7 +218,7 @@ public class ConnectorPreviewBO {
             }
         }
 
-        return new ConnectorPreviewWalk(stage, fingerprint);
+        return new ConnectorPreviewWalk(stage, fingerprint, failures);
     }
 
 
@@ -234,6 +267,10 @@ public class ConnectorPreviewBO {
                                           ConnectorPreviewTransformationStageData stage) {
         List<String> columns = cached.getColumns();
         return columns == null || columns.isEmpty() ? stage.getColumns() : columns;
+    }
+
+    private static String nameOf(ConnectorTransformerDTO transformer) {
+        return transformer == null ? null : transformer.getMethodName();
     }
 
     private static int size(List<ConnectorTransformerDTO> transformers) {
