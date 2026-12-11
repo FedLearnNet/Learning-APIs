@@ -1,11 +1,15 @@
 package bio.cosy.feddb.local.api.importer.run;
 
+import bio.cosy.feddb.core.base.PagedResponse;
+import bio.cosy.feddb.core.base.sort.SortDirectionEnum;
 import bio.cosy.feddb.local.api.auth.UserIdentity;
 import bio.cosy.feddb.local.api.cohort.member.CohortMemberAuthBO;
 import bio.cosy.feddb.local.api.importer.connector.ConnectorBO;
 import bio.cosy.feddb.local.api.importer.run.message.ConnectorRunMessagesDTO;
 import bio.cosy.feddb.local.api.importer.run.message.ConnectorRunRunMessagesBO;
 import bio.cosy.feddb.local.api.importer.run.patientlog.ConnectorRunPatientLogBO;
+import bio.cosy.feddb.local.api.importer.run.patientlog.ConnectorRunPatientLogDTO;
+import bio.cosy.feddb.local.api.importer.run.patientlog.PatientErrorGroupDTO;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
@@ -64,6 +68,20 @@ public class ConnectorRunServiceImpl implements ConnectorRunService {
         RunErrorLogListResponseDTO response = new RunErrorLogListResponseDTO();
         response.setLogs(errorLogBO.getByRunId(id, type, patient));
         return response;
+    }
+
+    @Override
+    public PagedResponse<PatientErrorGroupDTO> getPatientErrorGroups(Long id, int page, int size,
+                                                                     SortDirectionEnum direction) {
+        checkedRun(id);
+        return errorLogBO.getPatientErrorGroups(id, page, size, direction);
+    }
+
+    @Override
+    public PagedResponse<ConnectorRunPatientLogDTO> getPatientErrorGroupErrors(Long id, Long groupId, int page,
+                                                                               int size, String patient) {
+        checkedRun(id);
+        return errorLogBO.getPatientErrorGroupErrors(id, groupId, page, size, patient);
     }
 
     private ConnectorRunDTO checkedRun(Long id) {
