@@ -142,7 +142,7 @@ public class FederatedTrainingAggregatorBO {
             throw new IllegalStateException("Step " + step.getId() + " has no app version to keep the model for");
         }
         ExecutionExperimentEntity experiment = step.getRun().getExperiment();
-        ModelSubDTO sub = modelResultBO.createModel(version.getFederatedApp().getId(), version.getId(), experiment.getId(), experiment.getKeycloakId());
+        ModelSubDTO sub = modelResultBO.createModel(version.getFederatedApp().getId(), version.getId(), experiment.getId(), experiment.getKeycloakId(), ModelFederatedExperimentResultBO.participantAccounts(step.getRun()));
         modelSubBO.addModelSubData(sub, model, step.getRun().getKeycloakId());
         Log.infof("Stored the model of aggregator attempt %d", attempt.getId());
     }

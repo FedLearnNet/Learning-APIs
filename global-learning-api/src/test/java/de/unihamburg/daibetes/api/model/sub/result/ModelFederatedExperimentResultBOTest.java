@@ -11,6 +11,8 @@ import de.unihamburg.daibetes.api.model.sub.ModelSubBO;
 import de.unihamburg.daibetes.api.model.version.ModelVersionBO;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -22,7 +24,7 @@ import static org.mockito.Mockito.when;
 
 /**
  * The model of a training belongs to who started the training, not to the developer of the tool, and a model is
- * never shared between trainings.
+ * never shared between trainings. The clinics that took part get access to it.
  */
 class ModelFederatedExperimentResultBOTest {
 
@@ -66,7 +68,7 @@ class ModelFederatedExperimentResultBOTest {
     void newModelBelongsToTheTrainerNotTheToolDeveloper() {
         ModelFederatedExperimentResultBO bo = resultBO();
 
-        bo.createModel(APP_ID, APP_VERSION_ID, FIRST_EXPERIMENT_ID, TRAINER);
+        bo.createModel(APP_ID, APP_VERSION_ID, FIRST_EXPERIMENT_ID, TRAINER, List.of());
 
         verify(bo.accessBO).createOwner(TRAINER, FIRST_MODEL_ID);
         verify(bo.accessBO, never()).create(anyLong(), anyLong());
@@ -77,7 +79,7 @@ class ModelFederatedExperimentResultBOTest {
     void withoutTrainerTheToolDevelopersOwnTheModel() {
         ModelFederatedExperimentResultBO bo = resultBO();
 
-        bo.createModel(APP_ID, APP_VERSION_ID, FIRST_EXPERIMENT_ID, " ");
+        bo.createModel(APP_ID, APP_VERSION_ID, FIRST_EXPERIMENT_ID, " ", List.of());
 
         verify(bo.accessBO).create(APP_ID, FIRST_MODEL_ID);
         verify(bo.accessBO, never()).createOwner(anyString(), anyLong());
@@ -87,8 +89,8 @@ class ModelFederatedExperimentResultBOTest {
     void trainingsOfTheSameToolVersionGetModelsOfTheirOwn() {
         ModelFederatedExperimentResultBO bo = resultBO();
 
-        bo.createModel(APP_ID, APP_VERSION_ID, FIRST_EXPERIMENT_ID, TRAINER);
-        bo.createModel(APP_ID, APP_VERSION_ID, SECOND_EXPERIMENT_ID, OTHER_TRAINER);
+        bo.createModel(APP_ID, APP_VERSION_ID, FIRST_EXPERIMENT_ID, TRAINER, List.of());
+        bo.createModel(APP_ID, APP_VERSION_ID, SECOND_EXPERIMENT_ID, OTHER_TRAINER, List.of());
 
         verify(bo.modelBO, times(2)).createInitial(APP_VERSION_ID, MODEL_NAME);
         verify(bo.accessBO).createOwner(TRAINER, FIRST_MODEL_ID);
@@ -99,5 +101,16 @@ class ModelFederatedExperimentResultBOTest {
         verify(bo.modelVersionBO).createInitialFederated(FIRST_MODEL_ID, FIRST_EXPERIMENT_ID);
         verify(bo.modelVersionBO).createInitialFederated(SECOND_MODEL_ID, SECOND_EXPERIMENT_ID);
         verify(bo.modelVersionBO, never()).createInitialFederated(eq(FIRST_MODEL_ID), eq(SECOND_EXPERIMENT_ID));
+    }
+
+    @Test
+    void clinicsThatTookPartGetAccessToTheNewModel() {
+        ModelFederatedExperimentResultBO bo = resultBO();
+        List<String> clinics = List.of("clinic-account-a", "clinic-account-b");
+
+        bo.createModel(APP_ID, APP_VERSION_ID, FIRST_EXPERIMENT_ID, TRAINER, clinics);
+
+        verify(bo.accessBO).createOwner(TRAINER, FIRST_MODEL_ID);
+        verify(bo.accessBO).createParticipants(clinics, FIRST_MODEL_ID);
     }
 }

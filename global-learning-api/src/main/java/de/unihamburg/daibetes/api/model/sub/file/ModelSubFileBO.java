@@ -8,9 +8,11 @@ import bio.cosy.feddb.core.base.BaseBo;
 import bio.cosy.feddb.core.base.BaseFileEntity;
 import bio.cosy.feddb.core.helper.FileHelper;
 import de.unihamburg.daibetes.api.file.FileBO;
+import de.unihamburg.daibetes.api.model.access.ModelAccessBO;
 import de.unihamburg.daibetes.api.model.sub.ModelSubEntity;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import jakarta.ws.rs.ForbiddenException;
 import jakarta.ws.rs.NotFoundException;
 
 import java.io.File;
@@ -52,9 +54,23 @@ public class ModelSubFileBO extends BaseBo<ModelSubFileDTO, ModelSubFileEntity, 
     }
 
 
+    @Inject
+    ModelAccessBO accessBO;
+
     public FileResult loadFile(Long id, String keycloakId) {
         ModelSubFileEntity subFile = ao.findByIdOptional(id).orElseThrow(() -> new NotFoundException("File not found"));
+        if (!accessBO.canViewSub(keycloakId, subFile.getModelSub())) {
+            throw new ForbiddenException("User does not have access to this model");
+        }
         return fileBO.loadFileResult(subFile.getFile());
+    }
+
+    public void deleteById(Long id, String keycloakId) {
+        ModelSubFileEntity subFile = ao.findByIdOptional(id).orElseThrow(() -> new NotFoundException("File not found"));
+        if (!accessBO.isUserOwner(keycloakId, subFile.getModelSub().getModelVersion().getModel().getId())) {
+            throw new ForbiddenException("User does not have access to this model");
+        }
+        ao.delete(subFile);
     }
 
 

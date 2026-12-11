@@ -15,9 +15,9 @@ public class ModelAccessAO implements PanacheRepository<ModelAccessEntity> {
         return list("keycloakId = ?1 and access = ?2", keycloakId, ModelAccess.CREATED);
     }
 
+    // every model the user has any right on: created, took part in its training or was granted access to
     public List<ModelAccessEntity> getAllAccessibleModel(String keycloakId) {
-        //TODO rethink list("keycloakId", keycloakId)
-        return findAll().list();
+        return list("keycloakId", keycloakId);
     }
 
     public Optional<ModelAccessEntity> byUserRights(String keycloakId, Long modelId, ModelAccess access) {
@@ -25,8 +25,7 @@ public class ModelAccessAO implements PanacheRepository<ModelAccessEntity> {
     }
 
     public Optional<ModelAccessEntity> byUserAnyRights(String keycloakId, Long modelId) {
-        //TODO  why and whats the idea         return find("keycloakId = ?1 and model.id = ?2", keycloakId, modelId).firstResultOptional();
-        return find("model.id = ?1", modelId).firstResultOptional();
+        return find("keycloakId = ?1 and model.id = ?2", keycloakId, modelId).firstResultOptional();
     }
 
     public List<ModelAccessEntity> getAllForModel(Long modelId) {

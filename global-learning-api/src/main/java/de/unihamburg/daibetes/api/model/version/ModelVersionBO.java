@@ -46,8 +46,10 @@ public class ModelVersionBO extends BaseBo<ModelVersionDTO, ModelVersionEntity, 
         if (!id.equals(modelVersionId)) {
             throw new NotAllowedException("ID in path and body do not match");
         }
-        if (accessBO.hasUserAnyRights(keycloakId, request.getModelId())) {
-            ModelVersionEntity e = this.ao.findById(modelVersionId);
+        ModelVersionEntity e = this.ao.findByIdOptional(modelVersionId)
+                .orElseThrow(() -> new NotFoundException("ModelVersion not found"));
+        // the model of the stored version decides, not the one the request names
+        if (accessBO.isUserOwner(keycloakId, e.getModel().getId())) {
             e.setMajorVersion(request.getModelVersion());
             e.setMinorVersion(request.getModelVersion());
             e.setPatchVersion(request.getModelVersion());

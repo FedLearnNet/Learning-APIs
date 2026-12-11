@@ -30,6 +30,11 @@ public class ExecutionParticipantEntity extends BaseEntity {
     @Column(name = "participant_id", nullable = false, updatable = false)
     private String participantId;
 
+    // Platform account the clinic accepted with, to give it access to the trained model.
+    // Only kept on the platform, project members see the random clinic id
+    @Column(name = "keycloak_id", updatable = false)
+    private String keycloakId;
+
     @Enumerated(EnumType.STRING)
     private FederatedParticipantType role;
 

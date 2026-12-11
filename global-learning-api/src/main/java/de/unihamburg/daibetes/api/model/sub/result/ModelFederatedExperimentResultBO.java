@@ -18,6 +18,8 @@ import de.unihamburg.daibetes.execution.experiment.ExecutionExperimentEntity;
 import bio.cosy.feddb.core.execution.event.ExecutionEventPublisher;
 import bio.cosy.feddb.core.execution.file.ExecutionFileDirection;
 import de.unihamburg.daibetes.execution.attempt.ExecutionAttemptEntity;
+import de.unihamburg.daibetes.execution.federation.ExecutionParticipantEntity;
+import de.unihamburg.daibetes.execution.run.ExecutionRunEntity;
 import de.unihamburg.daibetes.execution.file.ExecutionFileBO;
 import de.unihamburg.daibetes.execution.step.ExecutionRunStepEntity;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -25,6 +27,8 @@ import jakarta.inject.Inject;
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.NotFoundException;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -78,7 +82,8 @@ public class ModelFederatedExperimentResultBO {
         FederatedAppVersionDTO appVersion = federatedAppVersionBO.getById(appVersionId);
         Long appId = appVersion.getFederatedAppId();
 
-        ModelSubDTO subVersion = createModel(appId, appVersionId, experiment.getId(), experiment.getKeycloakId());
+        List<String> participants = experiment.getRuns().stream().flatMap(run -> participantAccounts(run).stream()).toList();
+        ModelSubDTO subVersion = createModel(appId, appVersionId, experiment.getId(), experiment.getKeycloakId(), participants);
 
         modelSubFileBO.create(dto, subVersion.getId(), keycloakId);
         return subVersion;
@@ -102,7 +107,7 @@ public class ModelFederatedExperimentResultBO {
         events.attemptUpdated(attempt.getId());
     }
 
-    public ModelSubDTO createModel(Long appId, Long appVersionId, Long experimentId, String ownerKeycloakId) {
+    public ModelSubDTO createModel(Long appId, Long appVersionId, Long experimentId, String ownerKeycloakId, Collection<String> participantKeycloakIds) {
         String name = getName(appId);
         ModelDTO newModel = modelBO.createInitial(appVersionId, name);
         if (ownerKeycloakId != null && !ownerKeycloakId.isBlank()) {
@@ -110,11 +115,15 @@ public class ModelFederatedExperimentResultBO {
         } else {
             accessBO.create(appId, newModel.getId());
         }
+        accessBO.createParticipants(participantKeycloakIds, newModel.getId());
         ModelVersionDTO newVersion = modelVersionBO.createInitialFederated(newModel.getId(), experimentId);
         ModelSubDTO newSubDto = modelSubBO.createFedInitial(newVersion.getId(), experimentId);
         return newSubDto;
     }
 
+    public static List<String> participantAccounts(ExecutionRunEntity run) {
+        return run.getParticipants().stream().map(ExecutionParticipantEntity::getKeycloakId).filter(Objects::nonNull).toList();
+    }
 
     public ExecutionExperimentEntity findExperiment(String globalUniqueExperimentId, String clinicId) {
         if (globalUniqueExperimentId == null || clinicId == null || clinicId.isBlank()) {

@@ -70,7 +70,7 @@ public class FLNetClientWebsocketHandlerBO {
     }
 
     @Transactional
-    public <T> void handle(FedDBClientDataDTO<T> m, String connectionId, String clientName) {
+    public <T> void handle(FedDBClientDataDTO<T> m, String connectionId, String clientName, String keycloakId) {
         ObjectMapper objectMapper = new ObjectMapper();
 
         if (m.getMessageType().equals(FedDBClientTypeEnum.SYSTEM_INFO)) {
@@ -98,7 +98,8 @@ public class FLNetClientWebsocketHandlerBO {
                     query.getGlobalFLExperimentUniqueId(),
                     query.getCount(),
                     query.getUniqueRandomClinicId(),
-                    query.getModelCanBePublic()
+                    query.getModelCanBePublic(),
+                    keycloakId
             );
         }
 
