@@ -128,7 +128,7 @@ public class TestRunBO {
         ExecutionRunEntity run = attempt.getStep().getRun();
         requireAuthor(version.getFederatedApp().getId(), run.getKeycloakId());
         modelBO.saveModel(version.getId(), run.getExperiment() == null ? null : run.getExperiment().getId(),
-                version.getFederatedApp().getId(), model, run.getKeycloakId());
+                version.getFederatedApp().getId(), model, run.getKeycloakId(), null);
     }
 
     @Transactional

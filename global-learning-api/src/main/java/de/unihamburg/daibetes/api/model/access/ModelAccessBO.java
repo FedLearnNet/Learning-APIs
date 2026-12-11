@@ -1,6 +1,5 @@
 package de.unihamburg.daibetes.api.model.access;
 
-import bio.cosy.feddb.core.api.app.FederatedAppAuthorDTO;
 import bio.cosy.feddb.core.api.model.ModelAccess;
 import bio.cosy.feddb.core.api.model.ModelAccessDTO;
 import bio.cosy.feddb.core.base.BaseBo;
@@ -48,14 +47,15 @@ public class ModelAccessBO extends BaseBo<ModelAccessDTO, ModelAccessEntity, Mod
     }
 
     public void create(Long appId, Long modelId) {
-        List<FederatedAppAuthorDTO> authors = authorBO.getAllForApp(appId);
-        for (FederatedAppAuthorDTO author : authors) {
-            ModelAccessDTO access = new ModelAccessDTO();
-            access.setKeycloakId(author.getKeycloakId());
-            access.setAccess(ModelAccess.CREATED);
-            access.setModelId(modelId);
-            create(access);
-        }
+        authorBO.getAllForApp(appId).forEach(author -> createOwner(author.getKeycloakId(), modelId));
+    }
+
+    public void createOwner(String keycloakId, Long modelId) {
+        ModelAccessDTO access = new ModelAccessDTO();
+        access.setKeycloakId(keycloakId);
+        access.setAccess(ModelAccess.CREATED);
+        access.setModelId(modelId);
+        create(access);
     }
 
     public ModelAccessDTO getCreator(Long modelId) {

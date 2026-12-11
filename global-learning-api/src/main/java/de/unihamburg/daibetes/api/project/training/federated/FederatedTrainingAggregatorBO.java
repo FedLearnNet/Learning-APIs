@@ -18,6 +18,7 @@ import de.unihamburg.daibetes.api.model.sub.ModelSubBO;
 import de.unihamburg.daibetes.api.model.sub.result.ModelFederatedExperimentResultBO;
 import de.unihamburg.daibetes.execution.attempt.ExecutionAttemptAO;
 import de.unihamburg.daibetes.execution.attempt.ExecutionAttemptEntity;
+import de.unihamburg.daibetes.execution.experiment.ExecutionExperimentEntity;
 import de.unihamburg.daibetes.execution.step.ExecutionRunStepEntity;
 import de.unihamburg.daibetes.services.GlobalRelayService;
 import de.unihamburg.daibetes.services.LocalControllerLearningService;
@@ -140,7 +141,8 @@ public class FederatedTrainingAggregatorBO {
         if (version == null) {
             throw new IllegalStateException("Step " + step.getId() + " has no app version to keep the model for");
         }
-        ModelSubDTO sub = modelResultBO.createModel(version.getFederatedApp().getId(), version.getId(), step.getRun().getExperiment().getId());
+        ExecutionExperimentEntity experiment = step.getRun().getExperiment();
+        ModelSubDTO sub = modelResultBO.createModel(version.getFederatedApp().getId(), version.getId(), experiment.getId(), experiment.getKeycloakId());
         modelSubBO.addModelSubData(sub, model, step.getRun().getKeycloakId());
         Log.infof("Stored the model of aggregator attempt %d", attempt.getId());
     }

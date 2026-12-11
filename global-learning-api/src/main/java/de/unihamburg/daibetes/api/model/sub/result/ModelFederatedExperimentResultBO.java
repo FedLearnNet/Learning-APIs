@@ -78,7 +78,7 @@ public class ModelFederatedExperimentResultBO {
         FederatedAppVersionDTO appVersion = federatedAppVersionBO.getById(appVersionId);
         Long appId = appVersion.getFederatedAppId();
 
-        ModelSubDTO subVersion = createModel(appId, appVersionId, experiment.getId());
+        ModelSubDTO subVersion = createModel(appId, appVersionId, experiment.getId(), experiment.getKeycloakId());
 
         modelSubFileBO.create(dto, subVersion.getId(), keycloakId);
         return subVersion;
@@ -102,14 +102,12 @@ public class ModelFederatedExperimentResultBO {
         events.attemptUpdated(attempt.getId());
     }
 
-    public ModelSubDTO createModel(Long appId, Long appVersionId, Long experimentId) {
+    public ModelSubDTO createModel(Long appId, Long appVersionId, Long experimentId, String ownerKeycloakId) {
         String name = getName(appId);
-        Optional<ModelDTO> oldModelOptional = modelBO.getByAppVersionId(appVersionId);
-        ModelDTO newModel;
-        if (oldModelOptional.isPresent()) {
-            newModel = oldModelOptional.get();
+        ModelDTO newModel = modelBO.createInitial(appVersionId, name);
+        if (ownerKeycloakId != null && !ownerKeycloakId.isBlank()) {
+            accessBO.createOwner(ownerKeycloakId, newModel.getId());
         } else {
-            newModel = modelBO.createInitial(appVersionId, name);
             accessBO.create(appId, newModel.getId());
         }
         ModelVersionDTO newVersion = modelVersionBO.createInitialFederated(newModel.getId(), experimentId);

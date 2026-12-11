@@ -80,11 +80,6 @@ public class ModelBO extends BaseBo<ModelDTO, ModelEntity, ModelAO, ModelMapper>
 
     }
 
-    public Optional<ModelDTO> getByAppVersionId(Long id) {
-        return ao.findByVersionIdAndPublished(id)
-                .map(mapper::entityToDto);
-    }
-
     public ModelDetailDTO getBySubId(Long id, String keycloakId) {
         ModelSubDTO subDTO = modelSubBO.getStoreById(id);
         if (subDTO == null) {
@@ -150,13 +145,13 @@ public class ModelBO extends BaseBo<ModelDTO, ModelEntity, ModelAO, ModelMapper>
         return create(newModel);
     }
 
-    public ModelVersionDTO create(Long versionId, Long experimentId, Long appId, ModelSubDataDTO model) {
-        return create(versionId, experimentId, appId, model.getName());
-    }
-
-    public ModelVersionDTO create(Long versionId, Long experimentId, Long appId, String name) {
+    public ModelVersionDTO create(Long versionId, Long experimentId, Long appId, String name, String ownerKeycloakId) {
         ModelDTO newModel = createInitial(versionId, name);
-        accessBO.create(appId, newModel.getId());
+        if (ownerKeycloakId != null && !ownerKeycloakId.isBlank()) {
+            accessBO.createOwner(ownerKeycloakId, newModel.getId());
+        } else {
+            accessBO.create(appId, newModel.getId());
+        }
         return modelVersionBO.createInitial(newModel.getId(), experimentId);
     }
 
@@ -176,17 +171,11 @@ public class ModelBO extends BaseBo<ModelDTO, ModelEntity, ModelAO, ModelMapper>
         modelVersionBO.createInitial(newModel.getId());
     }
 
-    public ModelDTO saveModel(Long versionId, Long experimentId, Long appId, ModelSubDataDTO model, String keycloakId) {
-
-        ModelVersionDTO modelVersion = ao.findByVersionIdAndPublished(versionId)
-                .map(modelEntity -> {
-                    return modelVersionBO.findLastUnpublishedVersionByExperimentId(experimentId)
-                            .orElseGet(() -> modelVersionBO.createInitial(modelEntity.getId(), experimentId));
-                }).orElseGet(() -> create(versionId, experimentId, appId, model));
-
-        ModelSubDTO sub = modelSubBO.update(model, modelVersion.getModelId());
+    public ModelDTO saveModel(Long versionId, Long experimentId, Long appId, ModelSubDataDTO model, String keycloakId, String ownerKeycloakId) {
+        ModelVersionDTO modelVersion = create(versionId, experimentId, appId, model.getName(), ownerKeycloakId);
+        ModelSubDTO sub = modelSubBO.update(model, modelVersion.getId());
         modelSubBO.addModelSubData(sub, model, keycloakId);
-        return findByIdOwner(sub.getModelVersionId());
+        return findByIdOwner(modelVersion.getModelId());
     }
 
     private boolean matchesExperimentFilters(ModelEntity model, Long experimentId, Long federatedExperimentId) {
