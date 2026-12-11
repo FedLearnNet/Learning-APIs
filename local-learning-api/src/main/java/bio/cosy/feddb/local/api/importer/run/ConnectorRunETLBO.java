@@ -621,9 +621,10 @@ public class ConnectorRunETLBO {
         long failedEntities = orZero(run.getFailedEntities());
         long patientErrors = orZero(run.getPatientErrorCount());
         if (failedEntities > 0) {
+            String patientErrorNote = patientErrors > 0 ? String.format(" %d patient errors were logged.", patientErrors) : "";
             return new FinalRunMessage(String.format(
-                    "Import finished, but encountered errors in case of %d patients. See error logs for details.",
-                    failedEntities), ConnectorRunMessageLevels.WARNING);
+                    "Import finished, but encountered errors in case of %d patients. See error logs for details.%s",
+                    failedEntities, patientErrorNote), ConnectorRunMessageLevels.WARNING);
         }
         if (patientErrors > 0) {
             String prefix = Boolean.TRUE.equals(run.getDryRun()) ? "Dry run finished" : "Import finished";

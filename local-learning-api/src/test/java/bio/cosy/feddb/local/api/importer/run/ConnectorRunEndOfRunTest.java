@@ -148,6 +148,12 @@ class ConnectorRunEndOfRunTest {
         assertFinal("Import finished, but encountered errors in case of 2 patients. See error logs for details.",
                 ConnectorRunMessageLevels.WARNING, failedPatients);
 
+        failedPatients.setPatientErrorCount(4L);
+        ConnectorRunETLBO.FinalRunMessage both = ConnectorRunETLBO.finalMessage(failedPatients);
+        assertEquals(ConnectorRunMessageLevels.WARNING, both.level());
+        assertTrue(both.message().contains("2 patients"), both.message());
+        assertTrue(both.message().contains("4 patient errors"), both.message());
+
         ConnectorRunDTO failed = new ConnectorRunDTO();
         failed.setStatus(ImportStatusEnum.ERROR);
         failed.setPatientErrorCount(5L);
