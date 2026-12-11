@@ -60,24 +60,28 @@ public abstract class BaseValidationBO {
                     try {
                         normalizedValueDouble = Double.parseDouble(value.toString());
                     } catch (NumberFormatException e) {
-                        throw new IllegalArgumentException("Value " + value + " cannot be normalized to INT for data type " + dataType.getName());
+                        throw new ValueValidationException(ValidationErrorKind.TYPE, "Value " + value + " cannot be normalized to INT for data type " + dataType.getName());
                     }
                 }
                 // If the double value has any decimal part, we throw an error
                 // otherwise normalization would result in loss of information
                 if (normalizedValueDouble % 1 != 0) {
-                    throw new IllegalArgumentException("Value " + value + " cannot be normalized to INT without loss of information for data type " + dataType.getName());
+                    throw new ValueValidationException(ValidationErrorKind.TYPE, "Value " + value + " cannot be normalized to INT without loss of information for data type " + dataType.getName());
                 }
                 // Check if the value is within the valid range for Long to prevent overflow
                 if (normalizedValueDouble < Long.MIN_VALUE || normalizedValueDouble > Long.MAX_VALUE) {
-                    throw new IllegalArgumentException("Value " + value + " is out of range for INT (Long) data type " + dataType.getName());
+                    throw new ValueValidationException(ValidationErrorKind.TYPE, "Value " + value + " is out of range for INT (Long) data type " + dataType.getName());
                 }
                 return normalizedValueDouble.longValue();
             case FLOAT:
                 if (value instanceof Number) {
                     return ((Number) value).floatValue();
                 } else {
-                    return Float.parseFloat(value.toString());
+                    try {
+                        return Float.parseFloat(value.toString());
+                    } catch (NumberFormatException e) {
+                        throw new ValueValidationException(ValidationErrorKind.TYPE, "Value " + value + " cannot be normalized to FLOAT for data type " + dataType.getName());
+                    }
                 }
             case BOOLEAN:
                 if (value instanceof Boolean) {
@@ -90,7 +94,7 @@ public abstract class BaseValidationBO {
                     } else if ("false".equals(strValue)) {
                         return false;
                     } else {
-                        throw new IllegalArgumentException("Value " + value + " cannot be normalized to BOOLEAN for data type " + dataType.getName());
+                        throw new ValueValidationException(ValidationErrorKind.TYPE, "Value " + value + " cannot be normalized to BOOLEAN for data type " + dataType.getName());
                     }
                 }
             case DATE:
@@ -127,7 +131,7 @@ public abstract class BaseValidationBO {
         // Allowed values validation (only for categorical dataTypes and only if the value is given)
         if (!valueIsEmpty(value) && dataType.getType() == DataTypes.CATEGORICAL && dataType.getOptions() != null && !dataType.getOptions().isEmpty()) {
             if (!dataType.getOptions().contains((String) value)) {
-                throw new IllegalArgumentException("Value " + value + " is not allowed for data type " + dataType.getName());
+                throw new ValueValidationException(ValidationErrorKind.NOT_ALLOWED_VALUE, "Value " + value + " is not allowed for data type " + dataType.getName());
             }
         }
         // validations themselves
@@ -139,7 +143,7 @@ public abstract class BaseValidationBO {
         boolean isReq = isRequired(dataType);
         // For null values only the required validation makes sense
         if (valueIsEmpty(value) && isReq) {
-            throw new IllegalArgumentException("Value is required for data type " + dataType.getName());
+            throw new ValueValidationException(ValidationErrorKind.REQUIRED, "Value is required for data type " + dataType.getName());
         }
 
         if (valueIsEmpty(value) && dataType.getAllowNullValues()) {
@@ -153,30 +157,30 @@ public abstract class BaseValidationBO {
                     if (value instanceof String) {
                         Long minLength = Long.parseLong(validation.getValidator());
                         if (((String) value).length() < minLength) {
-                            throw new IllegalArgumentException("Value must be at least " + minLength + " characters long for data type " + dataType.getName());
+                            throw new ValueValidationException(ValidationErrorKind.MINLENGTH, "Value must be at least " + minLength + " characters long for data type " + dataType.getName());
                         }
                     } else if (value != null) {
-                        throw new IllegalArgumentException("Min length validation can only be applied to string values for data type " + dataType.getName());
+                        throw new ValueValidationException(ValidationErrorKind.TYPE, "Min length validation can only be applied to string values for data type " + dataType.getName());
                     }
                     break;
                 case MAXLENGTH:
                     if (value instanceof String) {
                         Long maxLength = Long.parseLong(validation.getValidator());
                         if (((String) value).length() > maxLength) {
-                            throw new IllegalArgumentException("Value must be at most " + maxLength + " characters long for data type " + dataType.getName());
+                            throw new ValueValidationException(ValidationErrorKind.MAXLENGTH, "Value must be at most " + maxLength + " characters long for data type " + dataType.getName());
                         }
                     } else if (value != null) {
-                        throw new IllegalArgumentException("Max length validation can only be applied to string values for data type " + dataType.getName());
+                        throw new ValueValidationException(ValidationErrorKind.TYPE, "Max length validation can only be applied to string values for data type " + dataType.getName());
                     }
                     break;
                 case PATTERN:
                     if (value instanceof String) {
                         String pattern = validation.getValidator();
                         if (!((String) value).matches(pattern)) {
-                            throw new IllegalArgumentException("Value does not match required pattern for data type " + dataType.getName());
+                            throw new ValueValidationException(ValidationErrorKind.PATTERN, "Value does not match required pattern for data type " + dataType.getName());
                         }
                     } else if (value != null) {
-                        throw new IllegalArgumentException("Pattern validation can only be applied to string values for data type " + dataType.getName());
+                        throw new ValueValidationException(ValidationErrorKind.TYPE, "Pattern validation can only be applied to string values for data type " + dataType.getName());
                     }
                     break;
                 case MIN:
@@ -185,21 +189,21 @@ public abstract class BaseValidationBO {
                         if (value instanceof Number) {
                             double minValue = Double.parseDouble(validation.getValidator());
                             if (((Number) value).doubleValue() < minValue) {
-                                throw new IllegalArgumentException("Value must be at least " + minValue + " for data type " + dataType.getName());
+                                throw new ValueValidationException(ValidationErrorKind.MIN, "Value must be at least " + minValue + " for data type " + dataType.getName());
                             }
                         } else if (value != null) {
-                            throw new IllegalArgumentException("Min validation can only be applied to numerical values for data type " + dataType.getName());
+                            throw new ValueValidationException(ValidationErrorKind.TYPE, "Min validation can only be applied to numerical values for data type " + dataType.getName());
                         }
                         // Date/time validation
                     } else if (dataType.getType() == DataTypes.DATE || dataType.getType() == DataTypes.DATE_TIME) {
                         Instant minInstant = convertToInstant(validation.getValidator(), dataType.getType());
                         Instant valueInstant = convertToInstant(value, dataType.getType());
                         if (valueInstant.isBefore(minInstant)) {
-                            throw new IllegalArgumentException("Value must be at least " + minInstant + " for data type " + dataType.getName());
+                            throw new ValueValidationException(ValidationErrorKind.MIN, "Value must be at least " + minInstant + " for data type " + dataType.getName());
                         }
                         // Should never happen as this is a wrong validation object
                     } else if (value != null) {
-                        throw new IllegalArgumentException("Min validation can only be applied to numerical or date/time values for data type " + dataType.getName());
+                        throw new ValueValidationException(ValidationErrorKind.TYPE, "Min validation can only be applied to numerical or date/time values for data type " + dataType.getName());
                     }
                     break;
                 case MAX:
@@ -208,21 +212,21 @@ public abstract class BaseValidationBO {
                         if (value instanceof Number) {
                             double maxValue = Double.parseDouble(validation.getValidator());
                             if (((Number) value).doubleValue() > maxValue) {
-                                throw new IllegalArgumentException("Value must be at most " + maxValue + " for data type " + dataType.getName());
+                                throw new ValueValidationException(ValidationErrorKind.MAX, "Value must be at most " + maxValue + " for data type " + dataType.getName());
                             }
                         } else if (value != null) {
-                            throw new IllegalArgumentException("Max validation can only be applied to numerical values for data type " + dataType.getName());
+                            throw new ValueValidationException(ValidationErrorKind.TYPE, "Max validation can only be applied to numerical values for data type " + dataType.getName());
                         }
                         // Date/time validation
                     } else if (dataType.getType() == DataTypes.DATE || dataType.getType() == DataTypes.DATE_TIME) {
                         Instant maxInstant = convertToInstant(validation.getValidator(), dataType.getType());
                         Instant valueInstant = convertToInstant(value, dataType.getType());
                         if (valueInstant.isAfter(maxInstant)) {
-                            throw new IllegalArgumentException("Value must be at most " + maxInstant + " for data type " + dataType.getName());
+                            throw new ValueValidationException(ValidationErrorKind.MAX, "Value must be at most " + maxInstant + " for data type " + dataType.getName());
                         }
                         // Should never happen as this is a wrong validation object
                     } else if (value != null) {
-                        throw new IllegalArgumentException("Max validation can only be applied to numerical or date/time values for data type " + dataType.getName());
+                        throw new ValueValidationException(ValidationErrorKind.TYPE, "Max validation can only be applied to numerical or date/time values for data type " + dataType.getName());
                     }
                     break;
                 default:
@@ -344,7 +348,7 @@ public abstract class BaseValidationBO {
                 try {
                     return instantFromEpoch(Long.parseLong(valueString));
                 } catch (NumberFormatException e) {
-                    throw new IllegalArgumentException("Cannot parse numeric string value to Instant: " + valueString);
+                    throw new ValueValidationException(ValidationErrorKind.DATE, "Cannot parse numeric string value to Instant: " + valueString);
                 }
             }
             // ZonedDateTime, LocalDateTime, LocalDate
@@ -362,7 +366,7 @@ public abstract class BaseValidationBO {
                         // LocalDate: ISO date without time (nor timezone)
                         value = LocalDate.parse(valueString);
                     } catch (DateTimeParseException errLocalDateParser) {
-                        throw new IllegalArgumentException("Cannot parse string value to Instant using any supported format: " + valueString + " - " + errLocalDateParser.getMessage());
+                        throw new ValueValidationException(ValidationErrorKind.DATE, "Cannot parse string value to Instant using any supported format: " + valueString + " - " + errLocalDateParser.getMessage());
                     }
                 }
             }
@@ -385,7 +389,7 @@ public abstract class BaseValidationBO {
             // LocalDate has no timezone info, assume UTC at start of day
             finalTimeInstant = ((LocalDate) value).atStartOfDay(ZoneOffset.UTC).toInstant();
         } else {
-            throw new IllegalArgumentException("Cannot convert " + value.getClass().getSimpleName() + " to Instant");
+            throw new ValueValidationException(ValidationErrorKind.DATE, "Cannot convert " + value.getClass().getSimpleName() + " to Instant");
         }
 
         // For the date data type we check if the final instant
@@ -394,7 +398,7 @@ public abstract class BaseValidationBO {
             LocalDate date = finalTimeInstant.atZone(ZoneOffset.UTC).toLocalDate();
             Instant startOfDay = date.atStartOfDay(ZoneOffset.UTC).toInstant();
             if (!finalTimeInstant.equals(startOfDay)) {
-                throw new IllegalArgumentException("Value has time information that would be lost when converting to DATE data type: " + finalTimeInstant);
+                throw new ValueValidationException(ValidationErrorKind.DATE, "Value has time information that would be lost when converting to DATE data type: " + finalTimeInstant);
             }
         }
 
