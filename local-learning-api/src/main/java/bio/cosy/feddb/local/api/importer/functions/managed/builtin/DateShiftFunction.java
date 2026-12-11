@@ -99,7 +99,8 @@ public class DateShiftFunction extends AbstractManagedRowFunction {
         Map<String, Object> result = new HashMap<>();
         result.put(VALUE, null);
         LocalDateTime date = BuiltInFunctionSupport.toDateTime(params.get(DATE), inputFormatter);
-        BigDecimal amount = ColumnArithmeticFunction.toNumber(params.get(AMOUNT));
+        BigDecimal amount = ColumnArithmeticFunction.toNumber(params.get(AMOUNT),
+                ColumnArithmeticFunction.DEFAULT_DECIMAL_POINTS);
         if (date == null || amount == null) {
             return result;
         }

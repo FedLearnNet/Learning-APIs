@@ -11,9 +11,11 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Row-level built-in that combines several numeric columns into one value, e.g. the daily dose as
@@ -31,7 +33,9 @@ import java.util.Map;
  *   <li>{@code returnMapping}: {@code {"value": "<target column>"}}.</li>
  * </ul>
  * A row where every operand is blank yields {@code null}, so rows of other tables or without the
- * data stay empty. A decimal comma ({@code 3,5}) is read as a decimal point.
+ * data stay empty. {@code hyperparams.accepted_decimal_points} lists the characters read as a decimal
+ * point, by default only {@code .}; with {@code [".", ","]} the decimal comma {@code 3,5} is read as
+ * 3.5. A {@code .} or {@code ,} that is not listed makes the value non-numeric.
  */
 @ApplicationScoped
 public class ColumnArithmeticFunction extends AbstractManagedRowFunction {
@@ -40,10 +44,12 @@ public class ColumnArithmeticFunction extends AbstractManagedRowFunction {
     static final String OPERATION = "operation";
     static final String DECIMALS = "decimals";
     static final String BLANK_AS_ZERO = "blank_as_zero";
+    static final String ACCEPTED_DECIMAL_POINTS = "accepted_decimal_points";
     static final String VALUE = "value";
 
     private static final List<String> OPERATIONS =
             List.of("SUM", "SUBTRACT", "MULTIPLY", "DIVIDE", "COUNT_NON_ZERO", "COUNT_NON_BLANK");
+    static final Set<Character> DEFAULT_DECIMAL_POINTS = Set.of('.');
 
     @Override
     public String methodName() {
@@ -74,6 +80,10 @@ public class ColumnArithmeticFunction extends AbstractManagedRowFunction {
                 new FunctionParameterDTO(BLANK_AS_ZERO, FunctionParameterType.BOOLEAN, false, "false",
                         "Whether a blank or non-numeric operand counts as 0. Otherwise SUM, SUBTRACT, MULTIPLY and "
                                 + "DIVIDE yield an empty result as soon as one operand is blank.",
+                        null, FunctionParameterUsage.HYPERPARAMETER),
+                new FunctionParameterDTO(ACCEPTED_DECIMAL_POINTS, FunctionParameterType.MAP, false, "[\".\"]",
+                        "JSON array of the characters read as a decimal point, e.g. [\".\", \",\"] to also read the "
+                                + "decimal comma 3,5 as 3.5. A . or , that is not listed makes the value non-numeric.",
                         null, FunctionParameterUsage.HYPERPARAMETER)
         );
     }
@@ -99,6 +109,7 @@ public class ColumnArithmeticFunction extends AbstractManagedRowFunction {
         boolean blankAsZero = Boolean.parseBoolean(String.valueOf(params.getOrDefault(BLANK_AS_ZERO, false)));
         Double rawDecimals = BuiltInFunctionSupport.toDouble(params.get(DECIMALS));
         int decimals = rawDecimals == null ? 2 : (int) Math.max(0, rawDecimals);
+        Set<Character> decimalPoints = readDecimalPoints(params.get(ACCEPTED_DECIMAL_POINTS));
 
         List<Object> raw = new ArrayList<>(operands.size());
         for (String operand : operands) {
@@ -106,11 +117,12 @@ public class ColumnArithmeticFunction extends AbstractManagedRowFunction {
         }
 
         Map<String, Object> result = new HashMap<>();
-        result.put(VALUE, compute(operation, raw, blankAsZero, decimals));
+        result.put(VALUE, compute(operation, raw, blankAsZero, decimals, decimalPoints));
         return result;
     }
 
-    static String compute(String operation, List<Object> raw, boolean blankAsZero, int decimals) {
+    static String compute(String operation, List<Object> raw, boolean blankAsZero, int decimals,
+                          Set<Character> decimalPoints) {
         if (raw.stream().allMatch(BuiltInFunctionSupport::isBlank)) {
             return null;
         }
@@ -119,7 +131,7 @@ public class ColumnArithmeticFunction extends AbstractManagedRowFunction {
         }
         List<BigDecimal> numbers = new ArrayList<>(raw.size());
         for (Object value : raw) {
-            BigDecimal number = toNumber(value);
+            BigDecimal number = toNumber(value, decimalPoints);
             if (number == null) {
                 if (!blankAsZero && !operation.equals("COUNT_NON_ZERO")) {
                     return null;
@@ -151,14 +163,44 @@ public class ColumnArithmeticFunction extends AbstractManagedRowFunction {
         return decimals == 0 ? value.toBigInteger().toString() : value.toPlainString();
     }
 
-    /** Reads a cell as a number, accepting a decimal comma; {@code null} when blank or not numeric. */
-    static BigDecimal toNumber(Object value) {
+    /** Reads the accepted decimal point characters; only {@code .} when unset. */
+    static Set<Character> readDecimalPoints(Object raw) {
+        List<String> entries = BuiltInFunctionSupport.readStringList(raw, ACCEPTED_DECIMAL_POINTS);
+        if (entries.isEmpty()) {
+            return DEFAULT_DECIMAL_POINTS;
+        }
+        Set<Character> points = new HashSet<>();
+        for (String entry : entries) {
+            if (entry.length() != 1) {
+                throw new IllegalArgumentException("Column Arithmetic: '" + ACCEPTED_DECIMAL_POINTS + "' needs single "
+                        + "characters, e.g. [\".\", \",\"], not '" + entry + "'.");
+            }
+            points.add(entry.charAt(0));
+        }
+        return points;
+    }
+
+    /**
+     * Reads a cell as a number, with the given characters as decimal point; {@code null} when blank,
+     * not numeric or using a {@code .} or {@code ,} that is not accepted.
+     */
+    static BigDecimal toNumber(Object value, Set<Character> decimalPoints) {
         if (BuiltInFunctionSupport.isBlank(value)) {
             return null;
         }
         String text = String.valueOf(value).strip();
-        if (text.indexOf(',') >= 0 && text.indexOf('.') < 0) {
-            text = text.replace(',', '.');
+        if (!(value instanceof Number)) {
+            StringBuilder normalized = new StringBuilder(text.length());
+            for (char c : text.toCharArray()) {
+                if (decimalPoints.contains(c)) {
+                    normalized.append('.');
+                } else if (c == '.' || c == ',') {
+                    return null;
+                } else {
+                    normalized.append(c);
+                }
+            }
+            text = normalized.toString();
         }
         try {
             return new BigDecimal(text);

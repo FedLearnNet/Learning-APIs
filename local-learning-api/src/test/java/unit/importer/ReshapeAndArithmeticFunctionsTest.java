@@ -41,8 +41,23 @@ class ReshapeAndArithmeticFunctionsTest {
     }
 
     @Test
-    void columnArithmeticSumsWithDecimalComma() {
-        assertEquals("2.50", arithmetic("SUM", Map.of(), "1,5", "0", "1"));
+    void columnArithmeticReadsDecimalCommaOnlyWhenAccepted() {
+        assertEquals("2.50", arithmetic("SUM", Map.of("accepted_decimal_points", "[\".\", \",\"]"), "1,5", "0", "1"));
+        assertEquals("2.50", arithmetic("SUM", Map.of("accepted_decimal_points", List.of(",")), "1,5", "0", "1"));
+        // By default only '.' is a decimal point, so "1,5" is not a number
+        assertNull(arithmetic("SUM", Map.of(), "1,5", "0", "1"));
+        assertEquals("2.50", arithmetic("SUM", Map.of(), "1.5", "0", "1"));
+        // A '.' that is not accepted makes the value non-numeric as well
+        assertNull(arithmetic("SUM", Map.of("accepted_decimal_points", "[\",\"]"), "1.5", "0", "1"));
+        // Thousands separators are not supported: two decimal points are not a number
+        assertNull(arithmetic("SUM", Map.of("accepted_decimal_points", "[\".\", \",\"]"), "1.000,5", "0", "1"));
+    }
+
+    @Test
+    void columnArithmeticRejectsLongDecimalPoints() {
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
+                () -> arithmetic("SUM", Map.of("accepted_decimal_points", "[\".,\"]"), "1", "0", "1"));
+        assertTrue(error.getMessage().contains("single characters"), error.getMessage());
     }
 
     @Test
