@@ -84,6 +84,20 @@ public interface FLNetConfig {
         String controllerCommUrl();
     }
 
+    OrchConfig orch();
+
+    interface OrchConfig {
+
+        @WithName("run-cleanup")
+        RunCleanupConfig runCleanup();
+    }
+
+    interface RunCleanupConfig {
+
+        @WithDefault("5m")
+        String every();
+    }
+
     RuntimeConfig runtime();
 
     interface RuntimeConfig {

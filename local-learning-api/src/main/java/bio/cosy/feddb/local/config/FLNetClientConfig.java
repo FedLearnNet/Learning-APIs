@@ -37,6 +37,20 @@ public interface FLNetClientConfig {
 
     ExecutionConfig execution();
 
+    OrchConfig orch();
+
+    interface OrchConfig {
+
+        @WithName("run-cleanup")
+        RunCleanupConfig runCleanup();
+    }
+
+    interface RunCleanupConfig {
+
+        @WithDefault("5m")
+        String every();
+    }
+
     /**
      * Settings for the relay server connection of the controller.
      */

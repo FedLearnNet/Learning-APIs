@@ -40,6 +40,8 @@ public class StartWorkflowNodeDTO {
     private Integer publishContainerPort;
     private Integer publishHostPort;
 
+    private Long executionAttemptId;
+
     public void upsertEnv(String key, String value) {
         if (environments == null) {
             environments = new ArrayList<>();

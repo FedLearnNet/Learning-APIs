@@ -118,6 +118,7 @@ public abstract class BaseAttemptLauncher<
         // Every attempt gets its own volume, and the app connects back with the attempt id.
         start.setWorkflowId(attempt.getStep().getRun().getId());
         start.setWorkflowNodeId(attempt.getId());
+        start.setExecutionAttemptId(attempt.getId());
         start.upsertEnv("APP_ID", String.valueOf(attempt.getId()));
         // Outputs of earlier steps the app reads, copied from their attempts' volumes.
         start.setInputs(inputsOf(attempt));
