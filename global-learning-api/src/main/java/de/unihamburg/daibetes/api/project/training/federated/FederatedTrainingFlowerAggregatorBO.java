@@ -106,7 +106,8 @@ public class FederatedTrainingFlowerAggregatorBO {
      * configured superlinkAddress. Without an address no clinic is told where to connect, so
      * nothing is published. Publishing implies unrestricted outbound access (orch-api: Docker
      * cannot combine a published port with an internal-only network), set explicitly here.
-     * One host port means one Flower training at a time can run on the platform.
+     * One host port means one Flower training at a time can run on the platform (enforced by
+     * FederatedTrainingSetupBO#checkNoOtherFlowerTraining).
      */
     public void customizeContainerStart(StartWorkflowNodeDTO start) {
         FLNetConfig.FlowerConfig flower = config.federatedLearning().flower();

@@ -37,6 +37,7 @@ import de.unihamburg.daibetes.execution.federation.ExecutionFederationMapper;
 import de.unihamburg.daibetes.execution.federation.ExecutionParticipantEntity;
 import de.unihamburg.daibetes.execution.run.ExecutionRunEntity;
 import de.unihamburg.daibetes.execution.run.WorkflowExecutionBO;
+import de.unihamburg.daibetes.execution.step.ExecutionRunStepAO;
 import de.unihamburg.daibetes.execution.step.ExecutionRunStepEntity;
 import de.unihamburg.daibetes.helper.HashUtil;
 import de.unihamburg.daibetes.services.GlobalRelayService;
@@ -44,7 +45,9 @@ import io.quarkus.logging.Log;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.BadRequestException;
+import jakarta.ws.rs.ClientErrorException;
 import jakarta.ws.rs.NotAllowedException;
+import jakarta.ws.rs.core.Response;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.eclipse.microprofile.rest.client.inject.RestClient;
 
@@ -86,6 +89,9 @@ public class FederatedTrainingSetupBO {
 
     @Inject
     ExecutionAttemptAO attemptAO;
+
+    @Inject
+    ExecutionRunStepAO stepAO;
 
     @Inject
     FederatedTrainingAggregatorBO aggregatorBO;
@@ -227,6 +233,7 @@ public class FederatedTrainingSetupBO {
             throw new NotAllowedException("Platform aggregator support is disabled on this deployment; "
                     + "cannot start this experiment with the platform as coordinator.");
         }
+        checkNoOtherFlowerTraining(run);
         String coordinatorId = experiment.isPlatformIsCoordinator() ? null : chooseClinicCoordinator(run);
         experiment.setStatus(ProjectStatus.RUNNING);
         run.begin(RunStatusTypes.RUNNING);
@@ -310,6 +317,20 @@ public class FederatedTrainingSetupBO {
             clinics.put(participant.getParticipantId(), slot);
         });
         return clinics;
+    }
+
+    // The platform publishes one SuperLink port, so a training with a Flower step waits until no other one runs.
+    void checkNoOtherFlowerTraining(ExecutionRunEntity run) {
+        if (run.getSteps().stream().noneMatch(FederatedTrainingFlowerAggregatorBO::isFlowerStep)) {
+            return;
+        }
+        List<Long> running = stepAO.listOtherOpenFlowerRunIds(run.getId());
+        if (!running.isEmpty()) {
+            throw new ClientErrorException("Another training with a Flower tool is running (training "
+                    + running.stream().map(String::valueOf).collect(Collectors.joining(", "))
+                    + "). Only one can run on the platform at a time; start this one when it has finished.",
+                    Response.Status.CONFLICT);
+        }
     }
 
     private boolean workflowHasFlowerNode(WorkflowEntity workflow) {

@@ -1,6 +1,8 @@
 package de.unihamburg.daibetes.execution.step;
 
+import bio.cosy.feddb.core.api.app.CommunicationEngine;
 import bio.cosy.feddb.core.execution.ExecutionPurpose;
+import bio.cosy.feddb.core.execution.run.types.RunStatusTypes;
 import bio.cosy.feddb.core.execution.step.BaseExecutionRunStepAO;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.persistence.LockModeType;
@@ -45,5 +47,16 @@ public class ExecutionRunStepAO extends BaseExecutionRunStepAO<ExecutionRunStepE
 
     public Optional<ExecutionRunStepEntity> findProjectTrainingStepOptional(Long stepId) {
         return find("id = ?1 and run.purpose = ?2 and run.experiment.test = false", stepId, ExecutionPurpose.TRAINING).firstResultOptional();
+    }
+
+    /**
+     * Ids of the started trainings other than {@code runId} whose workflow has a Flower step. The platform publishes
+     * a single SuperLink port, so only one of them can run at a time.
+     */
+    public List<Long> listOtherOpenFlowerRunIds(Long runId) {
+        return find("select distinct run.id from ExecutionRunStepEntity where run.id <> ?1 and run.status in ?2 "
+                        + "and workflowNode.federatedAppVersion.federatedApp.communicationEngine = ?3 order by run.id",
+                runId, List.of(RunStatusTypes.STARTED, RunStatusTypes.RUNNING), CommunicationEngine.FLOWER)
+                .project(Long.class).list();
     }
 }
