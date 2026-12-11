@@ -12,26 +12,20 @@ public class ConnectorRunPatientLogBO extends BaseBo<ConnectorRunPatientLogDTO, 
 
     @Transactional
     public void createLog(String message, Long runId, ConnectorRunPatientLogType logType) {
-        createLog(message, runId, logType, "ERROR", null, null);
+        createPatientError(ConnectorRunPatientLogDTO.patientError(runId, logType, null, null, null, null, null, message));
     }
 
     @Transactional
-    public void createLog(String message, Long runId, ConnectorRunPatientLogType logType, String level,
-                          String patientId, String field) {
-        Log.debugf("RUN: %d -> log_type: %s -> LOG: %s", runId, logType, message);
-
-        ConnectorRunPatientLogDTO dto = new ConnectorRunPatientLogDTO();
-        dto.setMessage(message);
-        dto.setRunId(runId);
-        dto.setLogType(logType);
-        dto.setLevel(level != null ? level : "ERROR");
-        dto.setPatientId(patientId);
-        dto.setField(field);
-        create(dto);
+    public void createPatientError(ConnectorRunPatientLogDTO error) {
+        Log.debugf("RUN: %d -> log_type: %s -> LOG: %s", error.getRunId(), error.getLogType(), error.getMessage());
+        if (error.getLevel() == null) {
+            error.setLevel("ERROR");
+        }
+        create(error);
     }
 
-    public void createPatientLog(String message, Long runId, String patientId, String field) {
-        createLog(message, runId, ConnectorRunPatientLogType.MAPPING, "ERROR", patientId, field);
+    public long countPatientErrors(Long runId) {
+        return ao.countPatientErrors(runId);
     }
 
     public List<ConnectorRunPatientLogDTO> getByRunId(Long runId, String logType, String patientFilter) {

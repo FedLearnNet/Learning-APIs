@@ -1,6 +1,8 @@
 package bio.cosy.feddb.local.api.importer.load;
 
 import bio.cosy.feddb.core.api.datamodler.schema.SchemaNodeType;
+import bio.cosy.feddb.core.api.datamodler.validation.ValidationErrorKind;
+import bio.cosy.feddb.core.api.datamodler.validation.ValueValidationException;
 import bio.cosy.feddb.local.api.cohort.CohortEntity;
 import bio.cosy.feddb.local.api.cohort.patient.PatientAO;
 import bio.cosy.feddb.local.api.cohort.patient.PatientEntity;
@@ -13,6 +15,8 @@ import bio.cosy.feddb.local.api.cohort.patient.dataentry.metadata.MetaPatientDat
 import bio.cosy.feddb.local.api.importer.connector.BulkImportStatisticsTypeEnum;
 import bio.cosy.feddb.local.api.importer.run.ConnectorRunDTO;
 import bio.cosy.feddb.local.api.importer.run.patientlog.ConnectorRunPatientLogBO;
+import bio.cosy.feddb.local.api.importer.run.patientlog.ConnectorRunPatientLogDTO;
+import bio.cosy.feddb.local.api.importer.run.patientlog.ConnectorRunPatientLogType;
 import bio.cosy.feddb.local.api.schema.schemanode.SchemaNodeAO;
 import bio.cosy.feddb.local.api.schema.schemanode.SchemaNodeEntity;
 import io.quarkus.logging.Log;
@@ -92,12 +96,10 @@ public class ConnectorLoadPatientBO {
                         Log.warnf("Error processing data entry for patient %s, schemaNodeId: %s",
                                 patient.getExternalPatientId(),
                                 patientDataEntry.getSchemaNodeId());
-                        errorLogBO.createPatientLog(
-                                e.getMessage(),
-                                run.getId(),
-                                patient.getExternalPatientId(),
-                                String.valueOf(patientDataEntry.getSchemaNodeId())
-                        );
+                        logLoadError(run, patient.getExternalPatientId(), patientDataEntry.getSchemaNodeId(),
+                                patientDataEntry.getValue(),
+                                e instanceof ValueValidationException v ? v.getKind() : ValidationErrorKind.OTHER,
+                                e.getMessage());
                         updateStatistics(run, 1, BulkImportStatisticsTypeEnum.FAILED_DATA_ENTRIES);
                     }
                 }
@@ -140,10 +142,10 @@ public class ConnectorLoadPatientBO {
                                     .filter(e -> PatientMapper.getValue(e) == null)
                                     .toList();
                     if (schemaVisitGroupEntries.size() - nullEntries.size() > 1) {
-                        errorLogBO.createPatientLog(String.format(
+                        logLoadError(run, patient.getExternalPatientId(), schemaNode.getId(), null,
+                                ValidationErrorKind.DUPLICATE_ATOMIC, String.format(
                                 "ATOMIC_ATTRIBUTE schema node (id=%d) has multiple entries in the import file. Only one value is allowed per atomic attribute schema node.",
-                                schemaNode.getId()
-                        ), run.getId(), patient.getExternalPatientId(), schemaNode.getName());
+                                schemaNode.getId()));
                         toRemove.addAll(schemaVisitGroupEntries);
                     } else {
                         toRemove.addAll(nullEntries);
@@ -186,7 +188,7 @@ public class ConnectorLoadPatientBO {
                                 key.visitId(),
                                 key.visitTimestamp()
                         );
-                        errorLogBO.createPatientLog(e.getMessage(), run.getId(), patient.getExternalPatientId(), key.schemaNodeId().toString());
+                        logLoadError(run, patient.getExternalPatientId(), key.schemaNodeId(), null, ValidationErrorKind.OTHER, e.getMessage());
                     }
                 }
             }
@@ -201,7 +203,8 @@ public class ConnectorLoadPatientBO {
                             "Error saving data entry for patient %s, schemaNodeId: %s",
                             patient.getExternalPatientId(),
                             patientDataEntryEntity.getSchemaNode().getId());
-                    errorLogBO.createPatientLog(e.getMessage(), run.getId(), patient.getExternalPatientId(), patientDataEntryEntity.getSchemaNode().getName());
+                    logLoadError(run, patient.getExternalPatientId(), patientDataEntryEntity.getSchemaNode().getId(),
+                            PatientMapper.getValue(patientDataEntryEntity), ValidationErrorKind.OTHER, e.getMessage());
                     updateStatistics(run, 1, BulkImportStatisticsTypeEnum.FAILED_DATA_ENTRIES);
                 }
             }
@@ -214,11 +217,18 @@ public class ConnectorLoadPatientBO {
             );
         } catch (Exception e) {
             Log.errorf(e, "Error importing patient with externalPatientId '%s'", patient.getExternalPatientId());
-            errorLogBO.createPatientLog(e.getMessage(), run.getId(), patient.getExternalPatientId(), null);
+            logLoadError(run, patient.getExternalPatientId(), null, null, ValidationErrorKind.OTHER, e.getMessage());
             updateStatistics(run, 1, BulkImportStatisticsTypeEnum.FAILED_ENTITIES);
         } finally {
             updateStatistics(run, 1, BulkImportStatisticsTypeEnum.PROCCESSED_ENTITIES);
         }
+    }
+
+    private void logLoadError(ConnectorRunDTO run, String patientId, Long schemaNodeId, Object givenValue,
+                              ValidationErrorKind kind, String message) {
+        errorLogBO.createPatientError(ConnectorRunPatientLogDTO.patientError(run.getId(),
+                ConnectorRunPatientLogType.LOADING, patientId, schemaNodeId, null,
+                givenValue == null ? null : String.valueOf(givenValue), kind, message));
     }
 
     /**

@@ -43,7 +43,7 @@ class MappingBOTest {
                 new ConnectorValidationResultDTO(invocation.getArgument(1, Long.class)));
         when(validationBO.validate(any(), anyLong(), any(DataTypeNodeDTO.class))).thenAnswer(invocation ->
                 new ConnectorValidationResultDTO(invocation.getArgument(1, Long.class)));
-        doNothing().when(patientLogBO).createPatientLog(any(), anyLong(), any(), any());
+        doNothing().when(patientLogBO).createPatientError(any());
     }
 
     @Test

@@ -34,6 +34,8 @@ public class ConnectorRunDTO extends BaseAuthDTO {
     private Long processedEntities = 0L;
     private Long newDataEntries = 0L;
     private Long failedDataEntries = 0L;
+    /** Rows with a patient id in the run's error log; set when the run reaches FINISHED or ERROR. */
+    private Long patientErrorCount = 0L;
 
     private String errorMessage;
 
@@ -60,6 +62,7 @@ public class ConnectorRunDTO extends BaseAuthDTO {
         processedEntities = 0L;
         newDataEntries = 0L;
         failedDataEntries = 0L;
+        patientErrorCount = 0L;
         errorMessage = null;
     }
 

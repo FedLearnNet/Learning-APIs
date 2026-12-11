@@ -84,6 +84,7 @@ public class ConnectorRunAO implements PanacheRepository<ConnectorRunEntity> {
                                     Long processedEntities,
                                     Long newDataEntries,
                                     Long failedDataEntries,
+                                    Long patientErrorCount,
                                     String errorMessage) {
         update("""
                         status = ?1,
@@ -103,9 +104,10 @@ public class ConnectorRunAO implements PanacheRepository<ConnectorRunEntity> {
                         processedEntities = ?15,
                         newDataEntries = ?16,
                         failedDataEntries = ?17,
-                        errorMessage = ?18,
-                        updatedAt = ?19
-                        where id = ?20
+                        patientErrorCount = ?18,
+                        errorMessage = ?19,
+                        updatedAt = ?20
+                        where id = ?21
                         """,
                 status,
                 progress,
@@ -124,6 +126,7 @@ public class ConnectorRunAO implements PanacheRepository<ConnectorRunEntity> {
                 processedEntities,
                 newDataEntries,
                 failedDataEntries,
+                patientErrorCount,
                 errorMessage,
                 new Date(),
                 id);

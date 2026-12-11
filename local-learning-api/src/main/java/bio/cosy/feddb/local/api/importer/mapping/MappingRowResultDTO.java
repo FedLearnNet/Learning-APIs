@@ -16,6 +16,8 @@ public class MappingRowResultDTO {
     private String externalPatientId;
     private List<ConnectorValidationResultDTO> validationResult;
     private List<PatientDataEntryDTO> entries = new ArrayList<>();
+    /** Number of cells that failed validation and were left out of {@link #entries}. */
+    private long droppedValueCount;
 
     public void addEntry(
             ConnectorMappingDTO mapping,

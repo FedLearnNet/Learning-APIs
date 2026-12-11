@@ -1,5 +1,6 @@
 package bio.cosy.feddb.local.api.importer.run;
 
+import bio.cosy.feddb.core.api.datamodler.validation.ValidationErrorKind;
 import bio.cosy.feddb.local.api.cohort.patient.PatientAO;
 import bio.cosy.feddb.local.api.cohort.patient.PatientBO;
 import bio.cosy.feddb.local.api.cohort.patient.traceability.crud.AuditContext;
@@ -16,6 +17,7 @@ import bio.cosy.feddb.local.api.importer.mapping.MappingRowResultDTO;
 import bio.cosy.feddb.local.api.importer.run.message.ConnectorRunMessageLevels;
 import bio.cosy.feddb.local.api.importer.run.message.ConnectorRunRunMessagesBO;
 import bio.cosy.feddb.local.api.importer.run.patientlog.ConnectorRunPatientLogBO;
+import bio.cosy.feddb.local.api.importer.run.patientlog.ConnectorRunPatientLogDTO;
 import bio.cosy.feddb.local.api.importer.run.patientlog.ConnectorRunPatientLogType;
 import bio.cosy.feddb.local.api.importer.run.preview.ConnectorPreviewBO;
 import bio.cosy.feddb.local.api.importer.transformer.AppTransformerBatchBO;
@@ -250,10 +252,7 @@ public class ConnectorRunETLBO {
             }
 
             Log.infof("ETL [Done] process for run %d (%d patients, %d rows)", run.getId(), elementNr, rowNr);
-            persistRunStatistics(run, 100L, ImportStatusEnum.FINISHED, ConnectorRunStep.FINISHED);
-
-            cleanupInputFileOnSuccess(connectorDTO, run);
-            triggerBO.onConnectorSuccess(connectorDTO.getId());
+            finishRun(connectorDTO, run, dryRun);
         } catch (Exception e) {
             Log.errorf(e, "Unexpected error in run %d", run.getId());
             errorLogBO.createLog("Unexpected error: " + e.getMessage(), run.getId(),
@@ -269,8 +268,26 @@ public class ConnectorRunETLBO {
             if (extractedData != null) {
                 extractedData.close();
             }
-            runMessagesBO.createTransactional(getFinalMessage(run), ConnectorRunMessageLevels.INFO, run.getId());
+            FinalRunMessage finalMessage = finalMessage(run);
+            runMessagesBO.createTransactional(finalMessage.message(), finalMessage.level(), run.getId());
         }
+    }
+
+    static final String DRY_RUN_KEPT_MESSAGE =
+            "Dry run: the source file was kept and connectors triggered by this connector were not started.";
+
+    /**
+     * Marks a run FINISHED. A real run then cleans up its source file and starts chained connectors;
+     * a dry run imported nothing, so it keeps the file for the real run and starts nothing.
+     */
+    void finishRun(ConnectorDTO connectorDTO, ConnectorRunDTO run, boolean dryRun) {
+        persistRunStatistics(run, 100L, ImportStatusEnum.FINISHED, ConnectorRunStep.FINISHED);
+        if (dryRun) {
+            runMessagesBO.createTransactional(DRY_RUN_KEPT_MESSAGE, ConnectorRunMessageLevels.INFO, run.getId());
+            return;
+        }
+        cleanupInputFileOnSuccess(connectorDTO, run);
+        triggerBO.onConnectorSuccess(connectorDTO.getId());
     }
 
     private void drainPatientGroups(
@@ -428,6 +445,9 @@ public class ConnectorRunETLBO {
             if (mapped == null || mapped.isEmpty()) {
                 throw new IllegalStateException("Mapping returned no rows");
             }
+            // Values rejected by the mapping step were logged there and are not loaded; they still count as failed.
+            workerRun.setFailedDataEntries(orZero(workerRun.getFailedDataEntries())
+                    + mapped.stream().mapToLong(MappingRowResultDTO::getDroppedValueCount).sum());
 
             // LOAD (one patient). Each parallel worker owns zero-based counters; ETL merges
             // those per-patient deltas into the master run after the worker completes.
@@ -441,14 +461,13 @@ public class ConnectorRunETLBO {
             return PatientGroupResultDTO.from(workerRun, rowCount);
         } catch (Exception e) {
             Log.errorf(e, "ETL failed for patient '%s' in run %d", group.key(), run.getId());
-            errorLogBO.createLog(
-                    "Patient processing failed: " + e.getMessage(),
+            errorLogBO.createPatientError(ConnectorRunPatientLogDTO.patientError(
                     run.getId(),
                     logTypeFor(workerRun.getCurrentStep()),
-                    "ERROR",
                     group.key(),
-                    null
-            );
+                    null, null, null,
+                    ValidationErrorKind.OTHER,
+                    "Patient processing failed: " + e.getMessage()));
             workerRun.markPatientFailed();
             return PatientGroupResultDTO.from(workerRun, rowCount);
         } finally {
@@ -527,8 +546,11 @@ public class ConnectorRunETLBO {
      * Persists all accumulated statistics from the in-memory {@link ConnectorRunDTO} to the database
      * in a single atomic update, then notifies SSE subscribers.
      */
-    private void persistRunStatistics(ConnectorRunDTO run, long progress, ImportStatusEnum status,
-                                      ConnectorRunStep currentStep) {
+    void persistRunStatistics(ConnectorRunDTO run, long progress, ImportStatusEnum status,
+                              ConnectorRunStep currentStep) {
+        if (status == ImportStatusEnum.FINISHED || status == ImportStatusEnum.ERROR) {
+            run.setPatientErrorCount(errorLogBO.countPatientErrors(run.getId()));
+        }
         run.setProgress(progress);
         run.setStatus(status);
         run.setCurrentStep(currentStep);
@@ -552,6 +574,7 @@ public class ConnectorRunETLBO {
                 run.getProcessedEntities(),
                 run.getNewDataEntries(),
                 run.getFailedDataEntries(),
+                run.getPatientErrorCount(),
                 run.getErrorMessage());
         resultSender.sendUpdate(run);
     }
@@ -587,19 +610,27 @@ public class ConnectorRunETLBO {
         resultSender.sendUpdate(run);
     }
 
-    private String getFinalMessage(ConnectorRunDTO run) {
-        String finalMessage;
-        if (run.getStatus() == ImportStatusEnum.FINISHED) {
-            if (run.getFailedEntities() > 0) {
-                finalMessage = String.format(
-                        "Import finished, but encountered errors in case of %d patients. See error logs for details.",
-                        run.getFailedEntities());
-            } else {
-                finalMessage = "Import finished successfully";
-            }
-        } else {
-            finalMessage = "Import finished with errors. See error logs for details.";
+    record FinalRunMessage(String message, ConnectorRunMessageLevels level) {
+    }
+
+    static FinalRunMessage finalMessage(ConnectorRunDTO run) {
+        if (run.getStatus() != ImportStatusEnum.FINISHED) {
+            return new FinalRunMessage("Import failed. See Run Errors and Run Logs for details.",
+                    ConnectorRunMessageLevels.INFO);
         }
-        return finalMessage;
+        long failedEntities = orZero(run.getFailedEntities());
+        long patientErrors = orZero(run.getPatientErrorCount());
+        if (failedEntities > 0) {
+            return new FinalRunMessage(String.format(
+                    "Import finished, but encountered errors in case of %d patients. See error logs for details.",
+                    failedEntities), ConnectorRunMessageLevels.WARNING);
+        }
+        if (patientErrors > 0) {
+            String prefix = Boolean.TRUE.equals(run.getDryRun()) ? "Dry run finished" : "Import finished";
+            return new FinalRunMessage(String.format(
+                    "%s with %d patient errors. Rejected values were not imported. See Patient Errors for details.",
+                    prefix, patientErrors), ConnectorRunMessageLevels.WARNING);
+        }
+        return new FinalRunMessage("Import finished successfully", ConnectorRunMessageLevels.INFO);
     }
 }

@@ -8,6 +8,11 @@ import java.util.List;
 @ApplicationScoped
 public class ConnectorRunPatientLogAO implements PanacheRepository<ConnectorRunPatientLogEntity> {
 
+    /** Patient errors of a run: rows with a patient id, excluding the "Unknown" patient (rows without an external id). */
+    public long countPatientErrors(Long runId) {
+        return count("run.id = ?1 and patientId is not null and patientId != 'Unknown'", runId);
+    }
+
     public List<ConnectorRunPatientLogEntity> findByRunId(Long runId) {
         return list("run.id", runId);
     }
