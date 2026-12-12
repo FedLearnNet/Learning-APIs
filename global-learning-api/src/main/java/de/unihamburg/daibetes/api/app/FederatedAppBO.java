@@ -158,6 +158,9 @@ public class FederatedAppBO extends BaseBo<FederatedAppDTO, FederatedAppEntity, 
         }
         app.setVersions(List.of(version));
         app.setLatestVersionId(version.getId());
+        if (version.getImageName() != null && !version.getImageName().isBlank()) {
+            app.setImageName(version.getImageName());
+        }
         return app;
     }
 
@@ -169,6 +172,9 @@ public class FederatedAppBO extends BaseBo<FederatedAppDTO, FederatedAppEntity, 
         FederatedAppDetailDTO app = getById(version.getFederatedAppId());
         app.setVersions(List.of(version));
         app.setLatestVersionId(version.getId());
+        if (version.getImageName() != null && !version.getImageName().isBlank()) {
+            app.setImageName(version.getImageName());
+        }
         return app;
     }
 

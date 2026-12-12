@@ -1,6 +1,5 @@
 package bio.cosy.feddb.local.api.importer.extract;
 
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import lombok.AllArgsConstructor;
@@ -27,11 +26,8 @@ public class AppBasedExtractorRequestDTO {
     private Long cohortId;
 
     @Schema(
-            description = "Container image of the app to execute",
-            required = true
+            description = "Container image of the app to execute (resolved from appVersionId when omitted)"
     )
-    @NotNull
-    @NotBlank
     private String appImage;
 
     @Schema(
