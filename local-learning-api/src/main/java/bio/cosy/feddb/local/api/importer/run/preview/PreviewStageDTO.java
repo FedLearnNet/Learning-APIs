@@ -28,4 +28,6 @@ public class PreviewStageDTO {
     private boolean requiresRun;
 
     private Integer blockedByStep;
+
+    private String failure;
 }
