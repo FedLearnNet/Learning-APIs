@@ -30,7 +30,7 @@ public interface OrchApiRelayService {
     @GET
     @Path("docker/info")
     @Operation(summary = "List all Queries", description = "Returns a list of all Queries records")
-    InfoDTO dockerInfo();
+    ContainerRuntimeInfoDTO dockerInfo();
 
     @GET
     @Path("docker/registry/images")
@@ -75,12 +75,12 @@ public interface OrchApiRelayService {
     @GET
     @Path("volume")
     @Operation(summary = "List all Queries", description = "Returns a list of all Queries records")
-    List<InspectVolumeResponseDTO> listVolumes();
+    List<VolumeDTO> listVolumes();
 
     @GET
     @Path("volume/{name}")
     @Operation(summary = "List all Queries", description = "Returns a list of all Queries records")
-    InspectVolumeResponseDTO getVolume(@PathParam("name") String name);
+    VolumeDTO getVolume(@PathParam("name") String name);
 
     @DELETE
     @Path("volume/{name}")

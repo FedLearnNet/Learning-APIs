@@ -38,7 +38,7 @@ public class OrchApiRelayServiceImpl implements OrchApiRelayService {
     }
 
     @Override
-    public InfoDTO dockerInfo() {
+    public ContainerRuntimeInfoDTO dockerInfo() {
         return dockerClient.getInfo();
     }
 
@@ -78,12 +78,12 @@ public class OrchApiRelayServiceImpl implements OrchApiRelayService {
     }
 
     @Override
-    public List<InspectVolumeResponseDTO> listVolumes() {
+    public List<VolumeDTO> listVolumes() {
         return volumeClient.listVolumes();
     }
 
     @Override
-    public InspectVolumeResponseDTO getVolume(String name) {
+    public VolumeDTO getVolume(String name) {
         return volumeClient.getVolume(name);
     }
 

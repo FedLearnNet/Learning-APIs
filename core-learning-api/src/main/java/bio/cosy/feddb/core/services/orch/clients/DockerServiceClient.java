@@ -1,6 +1,6 @@
 package bio.cosy.feddb.core.services.orch.clients;
 
-import bio.cosy.feddb.core.services.orch.dto.InfoDTO;
+import bio.cosy.feddb.core.services.orch.dto.ContainerRuntimeInfoDTO;
 import bio.cosy.feddb.core.services.orch.dto.RegistryImagesDTO;
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.Response;
@@ -13,7 +13,7 @@ import org.eclipse.microprofile.rest.client.inject.RegisterRestClient;
 public interface DockerServiceClient {
     @GET
     @Path("info")
-    InfoDTO getInfo();
+    ContainerRuntimeInfoDTO getInfo();
 
     @GET
     @Path("registry/images")

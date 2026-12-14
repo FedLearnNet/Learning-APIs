@@ -1,7 +1,7 @@
 package bio.cosy.feddb.core.services.orch.clients;
 
 import bio.cosy.feddb.core.services.orch.dto.ConfigYMLDTO;
-import bio.cosy.feddb.core.services.orch.dto.InspectVolumeResponseDTO;
+import bio.cosy.feddb.core.services.orch.dto.VolumeDTO;
 import bio.cosy.feddb.core.services.orch.dto.VolumeUploadForm;
 import jakarta.validation.Valid;
 import jakarta.ws.rs.*;
@@ -18,11 +18,11 @@ import java.util.List;
 public interface VolumeServiceClient {
 
     @GET
-    List<InspectVolumeResponseDTO> listVolumes();
+    List<VolumeDTO> listVolumes();
 
     @GET
     @Path("{name}")
-    InspectVolumeResponseDTO getVolume(@PathParam("name") String name);
+    VolumeDTO getVolume(@PathParam("name") String name);
 
     @POST
     @Path("{name}")
