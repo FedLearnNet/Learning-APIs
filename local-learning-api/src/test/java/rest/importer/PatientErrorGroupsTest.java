@@ -72,6 +72,8 @@ class PatientErrorGroupsTest {
             ConnectorRunPatientLogEntity legacy1 = row(run, "P7", null, null, null, null, LEGACY_MESSAGE);
             legacy1.setField("21");
             row(run, "P8", null, null, null, null, LEGACY_MESSAGE).setField("21");
+            row(run, "P9", null, null, null, ValidationErrorKind.OTHER, null);
+            row(run, "P10", null, null, null, ValidationErrorKind.OTHER, null);
             unknownRowId = row(run, "Unknown", null, null, null, null, "Missing external patient ID for row with data: {}").getId();
             otherRunRowId = row(otherRun, "P1", 21L, "cat", "Diabetes Typ 1", ValidationErrorKind.NOT_ALLOWED_VALUE, "other run").getId();
         });
@@ -88,8 +90,8 @@ class PatientErrorGroupsTest {
     void groupsAreOneRowPerNodeKindAndValueOrderedByAffectedPatients() {
         JsonPath page = groups("");
 
-        org.junit.jupiter.api.Assertions.assertEquals(5, page.getInt("totalCount"));
-        org.junit.jupiter.api.Assertions.assertEquals(5, page.getList("results").size());
+        org.junit.jupiter.api.Assertions.assertEquals(6, page.getInt("totalCount"));
+        org.junit.jupiter.api.Assertions.assertEquals(6, page.getList("results").size());
 
         org.junit.jupiter.api.Assertions.assertEquals(21, page.getInt("results[0].schemaNodeId"));
         org.junit.jupiter.api.Assertions.assertEquals("NOT_ALLOWED_VALUE", page.getString("results[0].errorKind"));
@@ -117,7 +119,7 @@ class PatientErrorGroupsTest {
         JsonPath page = groups("?direction=ASC");
 
         org.junit.jupiter.api.Assertions.assertEquals(1, page.getInt("results[0].affectedPatients"));
-        org.junit.jupiter.api.Assertions.assertEquals(3, page.getInt("results[4].affectedPatients"));
+        org.junit.jupiter.api.Assertions.assertEquals(3, page.getInt("results[5].affectedPatients"));
     }
 
     @Test
@@ -125,10 +127,10 @@ class PatientErrorGroupsTest {
     void groupsArePaged() {
         JsonPath page = groups("?size=2&page=1");
 
-        org.junit.jupiter.api.Assertions.assertEquals(5, page.getInt("totalCount"));
+        org.junit.jupiter.api.Assertions.assertEquals(6, page.getInt("totalCount"));
         org.junit.jupiter.api.Assertions.assertEquals(2, page.getList("results").size());
         org.junit.jupiter.api.Assertions.assertEquals(LEGACY_MESSAGE, page.getString("results[0].message"));
-        org.junit.jupiter.api.Assertions.assertEquals("MIN", page.getString("results[1].errorKind"));
+        org.junit.jupiter.api.Assertions.assertNull(page.get("results[1].message"));
     }
 
     @Test
@@ -167,6 +169,21 @@ class PatientErrorGroupsTest {
         given().when().get(errorsPath(runId, legacyGroup, ""))
                 .then().statusCode(200)
                 .body("results.patientId", contains("P7", "P8"));
+    }
+
+    @Test
+    @TestSecurity(user = "admin", roles = "admin")
+    void groupErrorsOfAGroupWithoutAMessageAreStillListed() {
+        JsonPath page = groups("");
+        int index = page.getList("results.message").indexOf(null);
+        // the only group without a message holds the rows of P9 and P10
+        org.junit.jupiter.api.Assertions.assertEquals(2, page.getInt("results[" + index + "].affectedPatients"));
+        long noMessageGroup = page.getLong("results[" + index + "].groupId");
+
+        given().when().get(errorsPath(runId, noMessageGroup, ""))
+                .then().statusCode(200)
+                .body("totalCount", equalTo(2))
+                .body("results.patientId", contains("P10", "P9"));
     }
 
     @Test

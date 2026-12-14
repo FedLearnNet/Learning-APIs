@@ -110,8 +110,7 @@ public class ConnectorRunPatientLogAO implements PanacheRepository<ConnectorRunP
         matchNullable(where, params, "errorKind", anchor.getErrorKind());
         matchNullable(where, params, "givenValue", anchor.getGivenValue());
         if (anchor.getErrorKind() == null || anchor.getSchemaNodeId() == null) {
-            where.append(" and message = :message");
-            params.put("message", anchor.getMessage());
+            matchNullable(where, params, "message", anchor.getMessage());
         }
         if (patientSearch != null && !patientSearch.isBlank()) {
             where.append(" and lower(patientId) like :patient escape '\\'");
