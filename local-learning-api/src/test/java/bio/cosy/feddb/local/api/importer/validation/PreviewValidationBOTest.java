@@ -5,6 +5,8 @@ import bio.cosy.feddb.local.api.importer.connector.input.FileUploadSettingsDTO;
 import bio.cosy.feddb.local.api.importer.mapping.ConnectorMappingDTO;
 import bio.cosy.feddb.local.api.importer.statistics.TransformedStatisticsBO;
 import bio.cosy.feddb.local.api.importer.transformer.ConnectorTransformerDTO;
+import bio.cosy.feddb.local.api.importer.run.preview.TransformedPreviewSample;
+import bio.cosy.feddb.local.api.importer.run.preview.TransformedPreviewSampleBO;
 import jakarta.validation.Validation;
 import org.junit.jupiter.api.Test;
 
@@ -16,6 +18,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 class PreviewValidationBOTest {
 
     @Test
@@ -56,7 +61,7 @@ class PreviewValidationBOTest {
         request.setSchemaMapping(List.of(mapping));
         request.setElements(List.of(element));
 
-        List<PreviewValidationResponseDTO> events = bo.validate(request)
+        List<PreviewValidationResponseDTO> events = bo.validate(request, null)
                 .collect().asList().await().indefinitely();
         List<PreviewValidationResponseDTO> result = events.subList(2, 4);
 
@@ -103,7 +108,7 @@ class PreviewValidationBOTest {
         request.setSchemaMapping(List.of(ageMapping, noteMapping));
         request.setTransformer(List.of(transformer));
 
-        List<PreviewValidationResponseDTO> events = bo.validate(request)
+        List<PreviewValidationResponseDTO> events = bo.validate(request, null)
                 .collect().asList().await().indefinitely();
 
         assertEquals(4, events.size());
@@ -112,6 +117,68 @@ class PreviewValidationBOTest {
                 .map(PreviewValidationResponseDTO::getColumn)
                 .toList());
         assertEquals("adult", events.get(3).getChecks().getFirst().getValue());
+    }
+
+    @Test
+    void customCodeOutputIsValidatedFromTheTransformedSampleWithoutAWarning() {
+        PreviewValidationRequestDTO request = codeRequest();
+        TransformedPreviewSample sample = new TransformedPreviewSample(
+                List.of(Map.of("age", "adult")), List.of("age"), Map.of());
+
+        List<PreviewValidationResponseDTO> events = validate(request, sample);
+
+        PreviewValidationResponseDTO age = events.getLast();
+        assertEquals("age", age.getColumn());
+        assertEquals("adult", age.getChecks().getFirst().getValue());
+        assertNull(age.getWarnings());
+    }
+
+    @Test
+    void failedCustomCodeFallsBackAndWarnsWithTheReason() {
+        PreviewValidationRequestDTO request = codeRequest();
+        TransformedPreviewSample sample = new TransformedPreviewSample(
+                List.of(Map.of("age", "17")), List.of("age"),
+                Map.of(1, "runner down"));
+
+        List<PreviewValidationResponseDTO> events = validate(request, sample);
+
+        PreviewValidationResponseDTO age = events.getLast();
+        assertEquals("17", age.getChecks().getFirst().getValue());
+        assertEquals(1, age.getWarnings().size());
+        assertTrue(age.getWarnings().getFirst().getMessage().contains("runner down"));
+    }
+
+    private List<PreviewValidationResponseDTO> validate(PreviewValidationRequestDTO request, TransformedPreviewSample sample) {
+        TransformedPreviewSampleBO sampleBO = mock(TransformedPreviewSampleBO.class);
+        when(sampleBO.sample(any(), any())).thenReturn(sample);
+        PreviewValidationBO bo = new PreviewValidationBO();
+        bo.previewSampleBO = sampleBO;
+        bo.transformedStatisticsBO = new StubTransformedStatisticsBO(List.of(), List.of()) {
+            @Override
+            public List<ColumnProfile> profilesOf(List<String> columns, List<Map<String, Object>> rows) {
+                return List.of(profile("age", 0, String.valueOf(rows.getFirst().get("age"))));
+            }
+        };
+        bo.validationBO = new StubConnectorValidationBO();
+        bo.maxCategoricalValues = 50;
+        return bo.validate(request, "user").collect().asList().await().indefinitely();
+    }
+
+    private PreviewValidationRequestDTO codeRequest() {
+        ConnectorMappingDTO ageMapping = new ConnectorMappingDTO();
+        ageMapping.setColumn("age");
+        ageMapping.setMapping("Demographics.Age");
+        ConnectorTransformerDTO transformer = new ConnectorTransformerDTO();
+        transformer.setModuleName("Custom code");
+        transformer.setMethodName("to_group");
+        transformer.setAppImage("img:1");
+        transformer.setColumn("age");
+        PreviewValidationRequestDTO request = new PreviewValidationRequestDTO();
+        request.setCohortId(5L);
+        request.setInputConfig(new FileUploadSettingsDTO());
+        request.setSchemaMapping(List.of(ageMapping));
+        request.setTransformer(List.of(transformer));
+        return request;
     }
 
     private ColumnProfile profile(String name, long missing, String... values) {
