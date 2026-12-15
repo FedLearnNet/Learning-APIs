@@ -4,6 +4,7 @@ import bio.cosy.feddb.local.api.importer.run.ConnectorRunBO;
 import io.quarkus.logging.Log;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import jakarta.ws.rs.WebApplicationException;
 
 import java.util.List;
 
@@ -23,7 +24,12 @@ public class ConnectorTriggerBO {
                 continue;
             }
             Log.infof("Triggering connector %d after success of connector %d", entity.getId(), finishedConnectorId);
-            connectorRunBO.startRun(entity.getId(), false, false, null);
+            try {
+                connectorRunBO.startRun(entity.getId(), false, false, null);
+            } catch (WebApplicationException e) {
+                Log.warnf("Connector %d was not started after connector %d: %s",
+                        entity.getId(), finishedConnectorId, e.getMessage());
+            }
         }
     }
 }

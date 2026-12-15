@@ -7,16 +7,23 @@ import bio.cosy.feddb.local.api.importer.connector.ConnectorAO;
 import bio.cosy.feddb.local.api.importer.connector.ConnectorBO;
 import bio.cosy.feddb.local.api.importer.connector.ConnectorDTO;
 import bio.cosy.feddb.local.api.importer.connector.ConnectorEntity;
+import bio.cosy.feddb.local.api.importer.connector.input.FileUploadSettingsDTO;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.inject.Instance;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 import jakarta.ws.rs.NotFoundException;
+import jakarta.ws.rs.WebApplicationException;
+import jakarta.ws.rs.core.Response;
 
 import java.util.List;
 
 @ApplicationScoped
 public class ConnectorRunBO extends BaseBo<ConnectorRunDTO, ConnectorRunEntity, ConnectorRunAO, ConnectorRunMapper> {
+
+    public static final String MISSING_SOURCE_FILE_MESSAGE =
+            "The source file of this connector no longer exists, for example because it was deleted "
+                    + "after the last import. Upload a new file before running the connector.";
 
     @Inject
     Instance<ConnectorRunBO> self;
@@ -58,10 +65,13 @@ public class ConnectorRunBO extends BaseBo<ConnectorRunDTO, ConnectorRunEntity, 
     }
 
     public ConnectorRunDTO startRun(Long connectorId, boolean deleteExistingPatients, boolean dry, String keycloakId) {
-        ConnectorDTO connector = connectorBO.getById(connectorId);
+        ConnectorDTO connector = connectorBO.getFileCheckedById(connectorId);
         if (connector == null) {
             throw new NotFoundException(
                     String.format("Connector with id %d was not found", connectorId));
+        }
+        if (connector.getInputConfig() instanceof FileUploadSettingsDTO fileSettings && !fileSettings.isFileExists()) {
+            throw new WebApplicationException(MISSING_SOURCE_FILE_MESSAGE, Response.Status.CONFLICT);
         }
 
         ConnectorRunDTO run = self.get().createRun(connector, deleteExistingPatients, dry, keycloakId);
