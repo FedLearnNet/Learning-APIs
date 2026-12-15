@@ -16,6 +16,7 @@ import bio.cosy.feddb.local.api.importer.files.progress.ImportPhase;
 import bio.cosy.feddb.local.api.importer.files.progress.ImportTableDTO;
 import bio.cosy.feddb.local.api.importer.files.progress.ImportTableState;
 import bio.cosy.feddb.local.api.importer.mapping.ConnectorMappingDTO;
+import bio.cosy.feddb.local.api.importer.run.ConnectorRunBO;
 import bio.cosy.feddb.local.api.importer.run.ConnectorRunDTO;
 import bio.cosy.feddb.local.api.importer.run.message.ConnectorRunMessageLevels;
 import bio.cosy.feddb.local.api.importer.run.message.ConnectorRunMessagesDTO;
@@ -838,7 +839,7 @@ public class ConnectorImportE2ETest {
     }
 
     /**
-     * A connector whose input file has gone away still runs, and says so in its logs.
+     * A connector whose source file has gone away is refused at run start, and no run is created.
      *
      * <p>The file is deleted after the connector is created rather than never given: a connector
      * cannot be created without one, because {@code ConnectorBO.create} refuses a file id that does
@@ -847,7 +848,7 @@ public class ConnectorImportE2ETest {
      */
     @Test
     @TestSecurity(user = "admin", roles = "admin")
-    void testConnectorImport_missingFile_createsErrorLog() throws Exception {
+    void testConnectorRun_missingSourceFile_isRefusedWithoutARun() throws Exception {
 
         // ---- 1) Upload a file and create a connector that reads it ----
         File csvFile = createTestCsvFile();
@@ -861,17 +862,7 @@ public class ConnectorImportE2ETest {
             Files.deleteIfExists(csvFile.toPath());
         }
 
-        ConnectorDTO created = given()
-                .contentType(ContentType.JSON)
-                .body(createConnectorDTO(fileId))
-                .when()
-                .post(CONNECTORS_PATH)
-                .then()
-                .statusCode(201)
-                .extract()
-                .as(ConnectorDTO.class);
-
-        Long connectorId = created.getId();
+        Long connectorId = createConnector(createConnectorDTO(fileId)).getId();
 
         // ---- 2) Take the file away again ----
         given()
@@ -882,46 +873,11 @@ public class ConnectorImportE2ETest {
                 .then()
                 .statusCode(200);
 
-        // ---- 3) Trigger run ----
-        given()
-                .pathParam("id", connectorId)
-                .queryParam("run-mode", "DEFAULT")
-                .queryParam("dry", false)
-                .contentType(ContentType.JSON)
-                .when()
-                .post(CONNECTORS_PATH + "/{id}/run")
-                .then()
-                .statusCode(200);
+        // ---- 3) The run start is refused and no run row exists ----
+        assertRunStartRefusedForMissingSourceFile(connectorId);
+        assertEquals(0, runCount(connectorId), "A refused run start must not create a run");
 
-        // ---- 4) Get the run ----
-        List<ConnectorRunDTO> runs = pollRunsUntilPresent(connectorId);
-        assertFalse(runs.isEmpty(), "Should have at least one run");
-        Long runId = runs.get(0).getId();
-
-        // ---- 5) Poll until done ----
-        ConnectorRunDTO finalRun = pollRunUntilDone(runId);
-
-        // ---- 6) Run should be in ERROR status (no file to extract) ----
-        assertEquals(ImportStatusEnum.ERROR, finalRun.getStatus(),
-                "Run should be ERROR when no file is available");
-
-        // ---- 7) Verify error logs exist ----
-        RunErrorLogListResponseDTO logResponse = given()
-                .pathParam("id", runId)
-                .when()
-                .get(CONNECTOR_RUNS_PATH + "/{id}/run-logs")
-                .then()
-                .statusCode(200)
-                .extract()
-                .as(RunErrorLogListResponseDTO.class);
-
-        // The phase is deliberately not asserted. A run this connector cannot complete fails at the
-        // first step that cannot proceed, and which step that is depends on the connector rather than
-        // on the missing file - what this test is about is that the run ends in ERROR and says why.
-        assertFalse(logResponse.getLogs().isEmpty(),
-                "Should have at least one error log when the run cannot read its file");
-
-        // ---- 8) Cleanup ----
+        // ---- 4) Cleanup ----
         given()
                 .pathParam("id", connectorId)
                 .when()
@@ -1077,12 +1033,79 @@ public class ConnectorImportE2ETest {
                 Thread.sleep(300);
             }
             assertFalse(fileExists(fileId), "A real run on the same file deletes it afterwards");
+
+            ConnectorDTO afterRealRun = given().pathParam("id", connectorId).when().get(CONNECTORS_PATH + "/{id}")
+                    .then().statusCode(200).extract().as(ConnectorDTO.class);
+            assertFalse(((FileUploadSettingsDTO) afterRealRun.getInputConfig()).isFileExists(),
+                    "The connector reports its deleted source file as missing");
+            int runsBefore = runCount(connectorId);
+            assertRunStartRefusedForMissingSourceFile(connectorId);
+            assertEquals(runsBefore, runCount(connectorId), "A refused run start must not create a run");
         } finally {
             csvFile.delete();
             if (connectorId != null) {
                 given().pathParam("id", connectorId).when().delete(CONNECTORS_PATH + "/{id}");
             }
         }
+    }
+
+    /** With delete after import off the source file survives a run, and the setting can be switched on by PATCH. */
+    @Test
+    @TestSecurity(user = "admin", roles = "admin")
+    void testConnectorRun_withoutDeleteAfterImport_keepsTheFileAndSavesTheSetting() throws Exception {
+        File csvFile = createTestCsvFile();
+        Long connectorId = null;
+        try {
+            Long fileId = uploadStream(csvFile, "text/csv", CSV_UPLOAD_SETTINGS, null, null).getFiles().getFirst().getId();
+            connectorId = createConnector(createConnectorDTO(fileId)).getId();
+
+            Long firstRunId = startRun(connectorId, false);
+            assertEquals(ImportStatusEnum.FINISHED, pollRunUntilDone(firstRunId).getStatus());
+            Thread.sleep(1_000); // a deletion, if it wrongly happened, is asynchronous
+            assertTrue(fileExists(fileId), "Without delete after import the source file is kept");
+            ConnectorDTO afterRun = getConnector(connectorId);
+            assertTrue(((FileUploadSettingsDTO) afterRun.getInputConfig()).isFileExists());
+
+            Long secondRunId = startRun(connectorId, false);
+            assertNotEquals(firstRunId, secondRunId, "The guard lets a connector whose file exists run again");
+            pollRunUntilDone(secondRunId);
+
+            FileUploadSettingsDTO toSave = (FileUploadSettingsDTO) afterRun.getInputConfig();
+            toSave.setDeleteUnneededFileAfterSuccess(true);
+            given().pathParam("id", connectorId).contentType(ContentType.JSON).body(afterRun)
+                    .when().patch(CONNECTORS_PATH + "/{id}")
+                    .then().statusCode(200);
+            assertEquals(Boolean.TRUE,
+                    ((FileUploadSettingsDTO) getConnector(connectorId).getInputConfig()).getDeleteUnneededFileAfterSuccess());
+        } finally {
+            csvFile.delete();
+            if (connectorId != null) {
+                given().pathParam("id", connectorId).when().delete(CONNECTORS_PATH + "/{id}");
+            }
+        }
+    }
+
+    private ConnectorDTO getConnector(Long connectorId) {
+        return given().pathParam("id", connectorId).when().get(CONNECTORS_PATH + "/{id}")
+                .then().statusCode(200).extract().as(ConnectorDTO.class);
+    }
+
+    private int runCount(Long connectorId) {
+        return given().pathParam("connectorId", connectorId).when()
+                .get(CONNECTOR_RUNS_PATH + "/connectors/{connectorId}").then().statusCode(200)
+                .extract().body().jsonPath().getList(".", ConnectorRunDTO.class).size();
+    }
+
+    /** Posts a run start directly, because the {@code startRun} helper expects it to succeed. */
+    private void assertRunStartRefusedForMissingSourceFile(Long connectorId) {
+        given().pathParam("id", connectorId)
+                .queryParam("run-mode", "DEFAULT")
+                .queryParam("dry", false)
+                .contentType(ContentType.JSON)
+                .when().post(CONNECTORS_PATH + "/{id}/run")
+                .then()
+                .statusCode(409)
+                .body("message", equalTo(ConnectorRunBO.MISSING_SOURCE_FILE_MESSAGE));
     }
 
     private HttpRequest multipartUpload(File file, String importId) throws IOException {
