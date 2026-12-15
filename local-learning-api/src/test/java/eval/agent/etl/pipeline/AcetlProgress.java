@@ -13,8 +13,9 @@ import java.util.Set;
 
 /**
  * Logs where a run stands, one line per schema node, e.g.
- * [AcETL matching] model 2/4 qwen3.8:27b | real | run-paper3-1 | dataset 5/14 GDC Cao | node 12/78 age_at_diagnosis
- * The models are the ones of the whole protocol (-Deval.models), else only this one.
+ * [AcETL matching] model 2/4 qwen3.8:27b | real (1/6) | run-paper3-1 (1/3) | dataset 5/14 GDC Cao | node 12/78 age_at_diagnosis
+ * The models, modes and runs are the lists the scripts loop over (-Deval.models, -Deval.modes, -Deval.runs), else only
+ * this one.
  */
 public class AcetlProgress {
 
@@ -28,11 +29,10 @@ public class AcetlProgress {
     /** @param directory the run directory, results/eval/<model>/<mode>/run-<n> */
     public AcetlProgress(String task, Path directory, int datasets, int done) {
         String model = directory.getParent().getParent().getFileName().toString();
-        List<String> models = Arrays.stream(System.getProperty("eval.models", "").split(","))
-                .map(each -> each.trim().replace(":latest", "")).filter(each -> !each.isEmpty()).toList();
-        String position = models.contains(model) ? (models.indexOf(model) + 1) + "/" + models.size() : "1/1";
-        this.run = "[AcETL %s] model %s %s | %s | %s".formatted(task, position, model,
-                directory.getParent().getFileName(), directory.getFileName());
+        String mode = directory.getParent().getFileName().toString();
+        String number = directory.getFileName().toString().replaceFirst("^run-", "");
+        this.run = "[AcETL %s] model %s %s | %s (%s) | run-%s (%s)".formatted(task, position("eval.models", model), model,
+                mode, position("eval.modes", mode), number, position("eval.runs", number));
         this.datasets = datasets;
         this.dataset = done;
         Log.infof("%s | %d/%d datasets done before", run, done, datasets);
@@ -67,6 +67,13 @@ public class AcetlProgress {
 
     public synchronized void skip(String reason) {
         log("kept open: " + reason);
+    }
+
+    // Position of the value in the comma separated list of the property, e.g. 2/4
+    private static String position(String property, String value) {
+        List<String> values = Arrays.stream(System.getProperty(property, "").split(","))
+                .map(each -> each.trim().replace(":latest", "")).filter(each -> !each.isEmpty()).toList();
+        return values.contains(value) ? (values.indexOf(value) + 1) + "/" + values.size() : "1/1";
     }
 
     private void log(String detail) {
