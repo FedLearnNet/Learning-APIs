@@ -1,6 +1,9 @@
 package bio.cosy.feddb.local.api.importer.run;
 
+import bio.cosy.feddb.core.api.app.FederatedAppDetailDTO;
 import bio.cosy.feddb.core.api.app.config.ToolConfigDataType;
+import bio.cosy.feddb.core.api.app.config.ToolConfigsDTO;
+import bio.cosy.feddb.core.api.app.config.ToolInputConfigDTO;
 import bio.cosy.feddb.core.api.file.FileDTO;
 import bio.cosy.feddb.core.execution.orchestrator.WorkflowOrchestrator;
 import bio.cosy.feddb.local.api.file.FileBO;
@@ -15,6 +18,7 @@ import bio.cosy.feddb.local.execution.run.ExecutionRunEntity;
 import bio.cosy.feddb.local.execution.run.ExecutionRunMapper;
 import bio.cosy.feddb.local.execution.run.WorkflowExecutionBO;
 import bio.cosy.feddb.local.execution.step.ExecutionRunStepEntity;
+import bio.cosy.feddb.local.services.GlobalAPIStoreService;
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.NotFoundException;
 import org.junit.jupiter.api.BeforeEach;
@@ -53,6 +57,9 @@ class ConnectorAppRunInputStagingTest {
     ConnectorAppResolverBO appResolverBO;
 
     @Mock
+    GlobalAPIStoreService store;
+
+    @Mock
     WorkflowExecutionBO workflowExecutionBO;
 
     @Mock
@@ -80,6 +87,7 @@ class ConnectorAppRunInputStagingTest {
     void setUp() {
         setupBO = new ConnectorAppRunSetupBO();
         setupBO.appResolverBO = appResolverBO;
+        setupBO.store = store;
         setupBO.workflowExecutionBO = workflowExecutionBO;
         setupBO.mapper = mapper;
         setupBO.fileBO = fileBO;
@@ -121,12 +129,12 @@ class ConnectorAppRunInputStagingTest {
         inputData.put("notes", "77");
         inputData.put("cohort_label", "pilot");
 
-        ConnectorAppRunSetupBO.StartedAppRun result = setupBO.startWithInputs(
-                app, new LinkedHashMap<>(), inputData, null, null, "user-1");
+        Map<String, Long> inputFileIds = new LinkedHashMap<>();
+        ExecutionRunDTO run = setupBO.start(
+                app, new LinkedHashMap<>(), inputData, null, null, "user-1", inputFileIds);
 
-        assertEquals(500L, result.run().getId());
-        assertEquals(Map.of("raw_dir", 42L, "notes", 77L), result.inputFileIds());
-        assertEquals(Map.of("raw_dir", "raw_dir.zip", "notes", "notes"), capturedStep.getInputFilePaths());
+        assertEquals(500L, run.getId());
+        assertEquals(Map.of("raw_dir", 42L, "notes", 77L), inputFileIds);
         assertEquals(Map.of("cohort_label", "pilot"), capturedStep.getInputs());
         assertNull(capturedStep.getInputs().get("raw_dir"));
         assertEquals("user-1", runEntity.getKeycloakId());
@@ -139,8 +147,8 @@ class ConnectorAppRunInputStagingTest {
         ConnectorTransformerDTO app = new ConnectorTransformerDTO();
         app.setAppImage("repo/sample-extractor:latest");
 
-        assertThrows(NotFoundException.class, () -> setupBO.startWithInputs(
-                app, new LinkedHashMap<>(), Map.of("raw_dir", 99L), null, null, "other-user"));
+        assertThrows(NotFoundException.class, () -> setupBO.start(
+                app, new LinkedHashMap<>(), Map.of("raw_dir", 99L), null, null, "other-user", new LinkedHashMap<>()));
         verify(workflowExecutionBO, never()).executeAppTransactional(any(), any(), any());
     }
 
@@ -149,8 +157,8 @@ class ConnectorAppRunInputStagingTest {
         ConnectorTransformerDTO app = new ConnectorTransformerDTO();
         app.setAppImage("repo/sample-extractor:latest");
 
-        assertThrows(BadRequestException.class, () -> setupBO.startWithInputs(
-                app, new LinkedHashMap<>(), Map.of("../evil", 42L), null, null, "user-1"));
+        assertThrows(BadRequestException.class, () -> setupBO.start(
+                app, new LinkedHashMap<>(), Map.of("../evil", 42L), null, null, "user-1", new LinkedHashMap<>()));
         verify(fileBO, never()).getEntityById(any(), any());
     }
 
@@ -182,6 +190,7 @@ class ConnectorAppRunInputStagingTest {
         linkedDto.setContent(materialized);
 
         when(executionFileBO.linkInput(eq(attempt), any())).thenReturn(List.of(linkedDto));
+        when(executionFileBO.inputFilePathsOf(900L)).thenReturn(new LinkedHashMap<>(Map.of("raw_dir", "raw_dir.zip")));
 
         appRunBO.stageInputs(attempt);
 
@@ -189,6 +198,7 @@ class ConnectorAppRunInputStagingTest {
         ArgumentCaptor<Map<String, FileEntity>> filesCaptor = ArgumentCaptor.forClass(Map.class);
         verify(executionFileBO).linkInput(eq(attempt), filesCaptor.capture());
         assertEquals(Map.of("raw_dir", zipFile), filesCaptor.getValue());
+        assertEquals(Map.of("raw_dir", "raw_dir.zip"), attempt.getStep().getInputFilePaths());
         verify(orchestrator).uploadFilesToVolume(500L, 900L, materialized, "raw_dir.zip");
         assertFalse(materialized.exists(), "Materialized temp file must be deleted after staging");
     }
@@ -231,11 +241,15 @@ class ConnectorAppRunInputStagingTest {
 
     @Test
     void startWithInputsKeepsNumericStringAndTextInputsAsScalars() {
-        when(appResolverBO.resolveInputTypes(10L)).thenReturn(Map.of(
-                "raw_dir", ToolConfigDataType.PATH,
-                "site_code", ToolConfigDataType.STRING,
-                "notes", ToolConfigDataType.TEXT
+        ToolConfigsDTO appConfig = new ToolConfigsDTO();
+        appConfig.setInput(List.of(
+                inputConfig("raw_dir", ToolConfigDataType.PATH),
+                inputConfig("site_code", ToolConfigDataType.STRING),
+                inputConfig("notes", ToolConfigDataType.TEXT)
         ));
+        FederatedAppDetailDTO detail = new FederatedAppDetailDTO();
+        detail.setAppConfig(appConfig);
+        when(store.getAppByVersion(10L)).thenReturn(detail);
         FileEntity zipFile = fileEntity(42L, "sample_input.zip");
         when(fileBO.getEntityById(42L, "user-1")).thenReturn(zipFile);
 
@@ -261,11 +275,10 @@ class ConnectorAppRunInputStagingTest {
         inputData.put("site_code", "12345");
         inputData.put("notes", 999);
 
-        ConnectorAppRunSetupBO.StartedAppRun result = setupBO.startWithInputs(
-                app, new LinkedHashMap<>(), inputData, null, null, "user-1");
+        Map<String, Long> inputFileIds = new LinkedHashMap<>();
+        setupBO.start(app, new LinkedHashMap<>(), inputData, null, null, "user-1", inputFileIds);
 
-        assertEquals(Map.of("raw_dir", 42L), result.inputFileIds());
-        assertEquals(Map.of("raw_dir", "raw_dir.zip"), capturedStep.getInputFilePaths());
+        assertEquals(Map.of("raw_dir", 42L), inputFileIds);
         assertEquals(Map.of("site_code", "12345", "notes", 999), capturedStep.getInputs());
         verify(fileBO, never()).getEntityById(eq(12345L), any());
         verify(fileBO, never()).getEntityById(eq(999L), any());
@@ -332,6 +345,13 @@ class ConnectorAppRunInputStagingTest {
 
         verify(executionFileBO, never()).linkInput(any(), any());
         verify(orchestrator, never()).uploadFilesToVolume(any(), any(), any(File.class), any());
+    }
+
+    private static ToolInputConfigDTO inputConfig(String variableName, ToolConfigDataType type) {
+        ToolInputConfigDTO cfg = new ToolInputConfigDTO();
+        cfg.setVariableName(variableName);
+        cfg.setType(type);
+        return cfg;
     }
 
     private static FileEntity fileEntity(Long id, String fileName) {

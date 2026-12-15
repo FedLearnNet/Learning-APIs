@@ -1,9 +1,10 @@
 package bio.cosy.feddb.local.api.importer.run;
 
+import bio.cosy.feddb.core.api.app.FederatedAppDetailDTO;
 import bio.cosy.feddb.core.api.app.config.ToolConfigDataType;
+import bio.cosy.feddb.core.api.app.config.ToolInputConfigDTO;
 import bio.cosy.feddb.local.api.cohort.CohortAO;
 import bio.cosy.feddb.local.api.file.FileBO;
-import bio.cosy.feddb.local.api.file.FileEntity;
 import bio.cosy.feddb.local.api.importer.extract.ConnectorAppResolverBO;
 import bio.cosy.feddb.local.api.importer.transformer.ConnectorTransformerAO;
 import bio.cosy.feddb.local.api.importer.transformer.ConnectorTransformerDTO;
@@ -11,14 +12,16 @@ import bio.cosy.feddb.local.execution.run.ExecutionRunDTO;
 import bio.cosy.feddb.local.execution.run.ExecutionRunEntity;
 import bio.cosy.feddb.local.execution.run.ExecutionRunMapper;
 import bio.cosy.feddb.local.execution.run.WorkflowExecutionBO;
+import bio.cosy.feddb.local.services.GlobalAPIStoreService;
 import io.quarkus.logging.Log;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.BadRequestException;
-import org.apache.commons.io.FilenameUtils;
 import org.apache.commons.lang3.StringUtils;
+import org.eclipse.microprofile.rest.client.inject.RestClient;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 @ApplicationScoped
@@ -26,6 +29,10 @@ public class ConnectorAppRunSetupBO {
 
     @Inject
     ConnectorAppResolverBO appResolverBO;
+
+    @Inject
+    @RestClient
+    GlobalAPIStoreService store;
 
     @Inject
     WorkflowExecutionBO workflowExecutionBO;
@@ -45,41 +52,33 @@ public class ConnectorAppRunSetupBO {
     @Inject
     FileBO fileBO;
 
-    /** Result of starting an app run: the run DTO plus any resolved general FileEntity IDs to link on attempt launch. */
-    public record StartedAppRun(ExecutionRunDTO run, LinkedHashMap<String, Long> inputFileIds) {
-    }
-
     public ExecutionRunDTO start(ConnectorTransformerDTO app, LinkedHashMap<String, Object> hyperParams, Long connectorRunId,
                                  Long cohortId, String keycloakId) {
-        return startWithInputs(app, hyperParams, null, connectorRunId, cohortId, keycloakId).run();
+        return start(app, hyperParams, null, connectorRunId, cohortId, keycloakId, null);
     }
 
-    public StartedAppRun startWithInputs(
+    public ExecutionRunDTO start(
             ConnectorTransformerDTO app,
             LinkedHashMap<String, Object> hyperParams,
             Map<String, Object> inputData,
             Long connectorRunId,
             Long cohortId,
-            String keycloakId
+            String keycloakId,
+            Map<String, Long> resolvedInputFileIds
     ) {
         if (app.getAppSlug() != null && !app.getAppSlug().isBlank()) {
             appResolverBO.resolve(app);
         }
 
-        LinkedHashMap<String, Object> scalarInputs = new LinkedHashMap<>();
-        LinkedHashMap<String, String> inputFilePaths = new LinkedHashMap<>();
-        LinkedHashMap<String, Long> inputFileIds = new LinkedHashMap<>();
-        classifyInputs(app.getAppVersionId(), inputData, keycloakId, scalarInputs, inputFilePaths, inputFileIds);
+        LinkedHashMap<String, Object> inputs = new LinkedHashMap<>();
+        classifyInputs(app.getAppVersionId(), inputData, keycloakId, inputs, resolvedInputFileIds);
 
         String name = app.getMethodName() != null ? app.getMethodName() : app.getAppImage();
         ExecutionRunEntity run = workflowExecutionBO.executeAppTransactional(name, hyperParams, step -> {
             step.setAppImage(app.getAppImage());
             step.setGlobalAppVersionId(app.getAppVersionId());
-            if (!scalarInputs.isEmpty()) {
-                step.setInputs(scalarInputs);
-            }
-            if (!inputFilePaths.isEmpty()) {
-                step.setInputFilePaths(inputFilePaths);
+            if (!inputs.isEmpty()) {
+                step.setInputs(inputs);
             }
             if (app.getId() != null) {
                 step.setTransformer(transformerAO.findById(app.getId()));
@@ -89,21 +88,20 @@ public class ConnectorAppRunSetupBO {
         run.setConnectorRun(connectorRunId != null ? connectorRunAO.findById(connectorRunId) : null);
         run.setCohort(cohortId != null ? cohortAO.findById(cohortId) : null);
         Log.infof("Started app %s as run %d", app.getAppImage(), run.getId());
-        return new StartedAppRun(mapper.mapRunEntityToDTO(run, false), inputFileIds);
+        return mapper.mapRunEntityToDTO(run, false);
     }
 
     private void classifyInputs(
             Long appVersionId,
             Map<String, Object> inputData,
             String keycloakId,
-            LinkedHashMap<String, Object> scalarInputs,
-            LinkedHashMap<String, String> inputFilePaths,
-            LinkedHashMap<String, Long> inputFileIds
+            LinkedHashMap<String, Object> inputs,
+            Map<String, Long> resolvedInputFileIds
     ) {
         if (inputData == null || inputData.isEmpty()) {
             return;
         }
-        Map<String, ToolConfigDataType> declaredTypes = null;
+        List<ToolInputConfigDTO> declaredInputs = null;
         for (Map.Entry<String, Object> entry : inputData.entrySet()) {
             String variable = entry.getKey();
             Object rawValue = entry.getValue();
@@ -112,36 +110,47 @@ public class ConnectorAppRunSetupBO {
             }
             Long fileId = parseFileId(rawValue);
             if (fileId != null) {
-                if (declaredTypes == null) {
-                    declaredTypes = appResolverBO != null
-                            ? appResolverBO.resolveInputTypes(appVersionId)
-                            : Map.of();
+                if (declaredInputs == null) {
+                    declaredInputs = loadDeclaredInputs(appVersionId);
                 }
-                ToolConfigDataType declaredType = declaredTypes.get(variable);
-                if (declaredType == ToolConfigDataType.STRING || declaredType == ToolConfigDataType.TEXT) {
-                    scalarInputs.put(variable, rawValue);
+                if (isDeclaredScalar(declaredInputs, variable)) {
+                    inputs.put(variable, rawValue);
                     continue;
                 }
                 validateVariableName(variable);
-                FileEntity file = fileBO.getEntityById(fileId, keycloakId);
-                inputFileIds.put(variable, fileId);
-                inputFilePaths.put(variable, volumeFileName(variable, file.getFileName()));
+                fileBO.getEntityById(fileId, keycloakId);
+                if (resolvedInputFileIds != null) {
+                    resolvedInputFileIds.put(variable, fileId);
+                }
             } else {
-                scalarInputs.put(variable, rawValue);
+                inputs.put(variable, rawValue);
             }
         }
     }
 
-    /** Matches {@link bio.cosy.feddb.core.execution.file.BaseExecutionFileDTO#getFileNameWithExtension()}. */
-    static String volumeFileName(String variable, String originalFileName) {
-        String extension = FilenameUtils.getExtension(originalFileName);
-        if (StringUtils.isEmpty(extension)) {
-            return variable;
+    private List<ToolInputConfigDTO> loadDeclaredInputs(Long appVersionId) {
+        if (appVersionId == null || store == null) {
+            return List.of();
         }
-        if (!extension.matches("[a-zA-Z0-9_-]+")) {
-            throw new BadRequestException("Unsafe file extension for input '" + variable + "'");
+        try {
+            FederatedAppDetailDTO detail = store.getAppByVersion(appVersionId);
+            if (detail != null && detail.getAppConfig() != null && detail.getAppConfig().getInput() != null) {
+                return detail.getAppConfig().getInput();
+            }
+        } catch (Exception e) {
+            Log.debugf(e, "Could not load declared inputs for app version %d", appVersionId);
         }
-        return variable + "." + extension;
+        return List.of();
+    }
+
+    private static boolean isDeclaredScalar(List<ToolInputConfigDTO> declaredInputs, String variable) {
+        for (ToolInputConfigDTO input : declaredInputs) {
+            String key = StringUtils.isNotBlank(input.getVariableName()) ? input.getVariableName() : input.getName();
+            if (variable.equals(key)) {
+                return input.getType() == ToolConfigDataType.STRING || input.getType() == ToolConfigDataType.TEXT;
+            }
+        }
+        return false;
     }
 
     private static void validateVariableName(String variable) {

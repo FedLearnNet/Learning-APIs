@@ -64,11 +64,11 @@ public class ConnectorAppRunBO {
             String keycloakId,
             boolean session
     ) {
-        ConnectorAppRunSetupBO.StartedAppRun started = setupBO.startWithInputs(
-                app, hyperParams, inputData, connectorRunId, cohortId, keycloakId);
-        ExecutionRunDTO run = started.run();
-        if (!started.inputFileIds().isEmpty()) {
-            pendingInputFileIds.put(run.getId(), new LinkedHashMap<>(started.inputFileIds()));
+        LinkedHashMap<String, Long> inputFileIds = new LinkedHashMap<>();
+        ExecutionRunDTO run = setupBO.start(
+                app, hyperParams, inputData, connectorRunId, cohortId, keycloakId, inputFileIds);
+        if (!inputFileIds.isEmpty()) {
+            pendingInputFileIds.put(run.getId(), inputFileIds);
         }
         if (session) {
             progressBO.registerSession(run.getId());
@@ -90,6 +90,7 @@ public class ConnectorAppRunBO {
         }
 
         List<ExecutionFileDTO> linked = executionFileBO.linkInput(attempt, filesByVariable);
+        attempt.getStep().setInputFilePaths(executionFileBO.inputFilePathsOf(attempt.getId()));
         try {
             for (ExecutionFileDTO dto : linked) {
                 File content = dto.getContent();

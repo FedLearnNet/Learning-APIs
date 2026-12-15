@@ -573,12 +573,7 @@ public class ConnectorExtractBO {
     }
 
     private void resolveApp(AppBasedUploadSettingsDTO appSettings) {
-        if (appSettings == null) {
-            return;
-        }
-        boolean hasSlug = appSettings.getAppSlug() != null && !appSettings.getAppSlug().isBlank();
-        boolean needsImageFromVersion = !hasAppImage(appSettings) && appSettings.getAppVersionId() != null;
-        if (hasSlug || needsImageFromVersion) {
+        if (appSettings != null && appSettings.getAppSlug() != null && !appSettings.getAppSlug().isBlank()) {
             appResolverBO.resolve(appSettings);
         }
     }

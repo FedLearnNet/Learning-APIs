@@ -106,9 +106,11 @@ public class ExecutionAttemptLauncher extends BaseAttemptLauncher<ExecutionAttem
     protected void stageInputs(ExecutionAttemptEntity attempt) {
         switch (attempt.getStep().getRun().getPurpose()) {
             case PROCESSING -> {
-                // Patient tools and connector extractors both use PROCESSING; each no-ops when unused.
-                patientToolBO.stageInput(attempt);
-                connectorAppRunBO.stageInputs(attempt);
+                if (attempt.getStep().getRun().getToolType() != null) {
+                    patientToolBO.stageInput(attempt);
+                } else {
+                    connectorAppRunBO.stageInputs(attempt);
+                }
             }
             case TRAINING -> learningRunBO.stageInputs(attempt);
             default -> {
