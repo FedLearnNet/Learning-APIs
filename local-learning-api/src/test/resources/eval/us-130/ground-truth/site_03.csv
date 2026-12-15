@@ -1,0 +1,51 @@
+original_name,target_name
+admission_source_id,Encounter.Admission Source
+admission_type_id,Encounter.Admission Type
+alter_bis,Demographics.Age
+alter_von,Demographics.Age
+diabetes_medikation,Outcome.Diabetes Med
+diag_1,Diagnoses.Diag 1
+diag_2,Diagnoses.Diag 2
+diag_3,Diagnoses.Diag 3
+discharge_disposition_id,Encounter.Discharge Disposition
+encounter_id,Encounter.Encounter ID
+fachgebiet,Encounter.Medical Specialty
+geschlecht,Demographics.Gender
+gewicht,Demographics.Weight
+glukose_serum,Lab Results.Max Glu Serum
+hba1c_befund,Lab Results.A1C Result
+herkunft,Demographics.Race
+kostentraeger,Encounter.Payer Code
+med_acarbose,Medication.Acarbose
+med_acetohexamide,Medication.Acetohexamide
+med_chlorpropamide,Medication.Chlorpropamide
+med_citoglipton,Medication.Citoglipton
+med_examide,Medication.Examide
+med_glimepiride,Medication.Glimepiride
+med_glimepiride-pioglitazone,Medication.Glimepiride-Pioglitazone
+med_glipizide,Medication.Glipizide
+med_glipizide-metformin,Medication.Glipizide-Metformin
+med_glyburide,Medication.Glyburide
+med_glyburide-metformin,Medication.Glyburide-Metformin
+med_insulin,Medication.Insulin
+med_metformin,Medication.Metformin
+med_metformin-pioglitazone,Medication.Metformin-Pioglitazone
+med_metformin-rosiglitazone,Medication.Metformin-Rosiglitazone
+med_miglitol,Medication.Miglitol
+med_nateglinide,Medication.Nateglinide
+med_pioglitazone,Medication.Pioglitazone
+med_repaglinide,Medication.Repaglinide
+med_rosiglitazone,Medication.Rosiglitazone
+med_tolazamide,Medication.Tolazamide
+med_tolbutamide,Medication.Tolbutamide
+med_troglitazone,Medication.Troglitazone
+medikationsaenderung,Outcome.Change
+num_lab_procedures,Clinical Counts.Num Lab Procedures
+num_medications,Clinical Counts.Num Medications
+num_procedures,Clinical Counts.Num Procedures
+number_diagnoses,Clinical Counts.Number Diagnoses
+number_emergency,Clinical Counts.Number Emergency
+number_inpatient,Clinical Counts.Number Inpatient
+number_outpatient,Clinical Counts.Number Outpatient
+verweildauer_stunden,Encounter.Time in Hospital
+wiederaufnahme,Outcome.Readmitted
