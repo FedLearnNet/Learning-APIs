@@ -223,6 +223,7 @@ public class DataTypeBO {
                     ValidationResultDTO validationResultDTO = new ValidationResultDTO();
                     try {
                         validationBO.normalizeValidateValue(value, dataTypeNodeDTO);
+                        validationResultDTO.setValid(true);
                         return validationResultDTO;
                     } catch (IllegalArgumentException e) {
                         validationResultDTO.setValid(false);
