@@ -944,11 +944,15 @@ public class ConnectorImportE2ETest {
                     .count(), "Each bad cell is logged once, not again by the load step");
             List<ConnectorRunPatientLogDTO> duplicates = rows.stream()
                     .filter(r -> r.getErrorKind() == ValidationErrorKind.DUPLICATE_ATOMIC).toList();
-            assertEquals(3, duplicates.size());
-            assertTrue(duplicates.stream().allMatch(r -> "PE_6".equals(r.getPatientId())
-                    && r.getLogType() == ConnectorRunPatientLogType.LOADING));
-            assertEquals(Set.of(13L, 14L, 21L),
-                    duplicates.stream().map(ConnectorRunPatientLogDTO::getSchemaNodeId).collect(Collectors.toSet()));
+            // PE_6 repeats nodes 14 and 21 with the same value (collapsed silently) and conflicts only on node 13.
+            assertEquals(1, duplicates.size());
+            ConnectorRunPatientLogDTO conflict = duplicates.getFirst();
+            assertEquals("PE_6", conflict.getPatientId());
+            assertEquals(ConnectorRunPatientLogType.LOADING, conflict.getLogType());
+            assertEquals(13L, conflict.getSchemaNodeId());
+            assertEquals("13", conflict.getSourceColumn());
+            assertEquals("15, 16", conflict.getGivenValue());
+            assertTrue(patientExists("PE_6"), "PE_6 is imported with the repeated, identical values");
 
             RunErrorLogListResponseDTO loading = given().pathParam("id", runId).queryParam("type", "LOADING")
                     .when().get(CONNECTOR_RUNS_PATH + "/{id}/run-logs").then().statusCode(200)
@@ -956,7 +960,7 @@ public class ConnectorImportE2ETest {
             assertFalse(loading.getLogs().isEmpty());
             assertTrue(loading.getLogs().stream().allMatch(r -> r.getLogType() == ConnectorRunPatientLogType.LOADING));
 
-            assertEquals(8L, run.getPatientErrorCount());
+            assertEquals(6L, run.getPatientErrorCount());
             for (String id : List.of("PE_1", "PE_2", "PE_3", "PE_4", "PE_5")) {
                 assertTrue(patientExists(id), id + " is imported with its valid values");
             }
@@ -987,13 +991,13 @@ public class ConnectorImportE2ETest {
             // The count is part of every run a client can read.
             ConnectorDTO loaded = given().pathParam("id", connectorId).when().get(CONNECTORS_PATH + "/{id}")
                     .then().statusCode(200).extract().as(ConnectorDTO.class);
-            assertEquals(8L, loaded.getLastRun().getPatientErrorCount());
+            assertEquals(6L, loaded.getLastRun().getPatientErrorCount());
             List<ConnectorRunDTO> runList = pollRunsUntilPresent(connectorId);
-            assertEquals(8L, runList.stream().filter(r -> runId.equals(r.getId())).findFirst().orElseThrow().getPatientErrorCount());
+            assertEquals(6L, runList.stream().filter(r -> runId.equals(r.getId())).findFirst().orElseThrow().getPatientErrorCount());
             ConnectorFilesDetailDTO fileDetail = given().pathParam("fileId", fileId).when()
                     .get(CONNECTOR_FILES_PATH + "/cohorts/" + TEST_COHORT_ID + "/files/{fileId}")
                     .then().statusCode(200).extract().as(ConnectorFilesDetailDTO.class);
-            assertEquals(8L, fileDetail.getRuns().stream().filter(r -> runId.equals(r.getId())).findFirst().orElseThrow().getPatientErrorCount());
+            assertEquals(6L, fileDetail.getRuns().stream().filter(r -> runId.equals(r.getId())).findFirst().orElseThrow().getPatientErrorCount());
 
             ConnectorRunMessagesDTO realFinal = awaitMessage(runId, "Import finished");
             assertEquals(ConnectorRunMessageLevels.WARNING, realFinal.getSeverity());
