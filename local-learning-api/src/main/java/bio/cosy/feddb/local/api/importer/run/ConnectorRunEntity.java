@@ -87,6 +87,9 @@ public class ConnectorRunEntity extends BaseAuthEntity {
         @Column(name = "failed_data_entries")
         private Long failedDataEntries = 0L;
 
+        @Column(name = "patient_error_count")
+        private Long patientErrorCount = 0L;
+
         @Column(name = "error_message", length = 2000)
         private String errorMessage;
 

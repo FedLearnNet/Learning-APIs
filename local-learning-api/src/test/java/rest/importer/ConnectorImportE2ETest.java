@@ -1,5 +1,6 @@
 package rest.importer;
 
+import bio.cosy.feddb.core.api.datamodler.validation.ValidationErrorKind;
 import bio.cosy.feddb.local.api.cohort.patient.PatientDTO;
 import bio.cosy.feddb.local.api.cohort.patient.PatientService;
 import bio.cosy.feddb.local.api.importer.run.ImportStatusEnum;
@@ -15,17 +16,23 @@ import bio.cosy.feddb.local.api.importer.files.progress.ImportPhase;
 import bio.cosy.feddb.local.api.importer.files.progress.ImportTableDTO;
 import bio.cosy.feddb.local.api.importer.files.progress.ImportTableState;
 import bio.cosy.feddb.local.api.importer.mapping.ConnectorMappingDTO;
+import bio.cosy.feddb.local.api.importer.run.ConnectorRunBO;
 import bio.cosy.feddb.local.api.importer.run.ConnectorRunDTO;
+import bio.cosy.feddb.local.api.importer.run.message.ConnectorRunMessageLevels;
+import bio.cosy.feddb.local.api.importer.run.message.ConnectorRunMessagesDTO;
+import bio.cosy.feddb.local.api.schema.datatype.DataTypeEntity;
 import bio.cosy.feddb.local.api.importer.run.RunErrorLogListResponseDTO;
 import bio.cosy.feddb.local.api.importer.run.patientlog.ConnectorRunPatientLogDTO;
 import bio.cosy.feddb.local.api.importer.run.patientlog.ConnectorRunPatientLogType;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.common.http.TestHTTPResource;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.security.TestSecurity;
 import io.restassured.RestAssured;
 import io.restassured.http.ContentType;
 import jakarta.inject.Inject;
+import jakarta.persistence.EntityManager;
 import jakarta.ws.rs.core.MediaType;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -43,7 +50,9 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
@@ -94,6 +103,9 @@ public class ConnectorImportE2ETest {
 
     @Inject
     ObjectMapper objectMapper;
+
+    @Inject
+    EntityManager entityManager;
 
     @TestHTTPResource(PatientService.PATH)
     String patientServicePath;
@@ -461,8 +473,9 @@ public class ConnectorImportE2ETest {
         File original = createTestCsvFile();
         File replacement = Files.createTempFile("connector-e2e-unused-column-change-", ".csv").toFile();
         try (FileWriter writer = new FileWriter(replacement)) {
-            writer.write("Changed Unused Patient ID,13,14\n");
-            writer.write("E2E_PATIENT_1,25,72.5\n");
+            // The connector maps the id column and columns 13 and 14; only an unused column differs.
+            writer.write("Unique Patient ID,13,14,Changed Unused Column\n");
+            writer.write("E2E_PATIENT_1,25,72.5,x\n");
         }
         try {
             Long oldFileId = uploadStream(original, "text/csv", CSV_UPLOAD_SETTINGS, null, null)
@@ -701,9 +714,21 @@ public class ConnectorImportE2ETest {
 
             assertNotNull(loadingLogs, "Loading logs response should not be null");
             for (ConnectorRunPatientLogDTO log : loadingLogs.getLogs()) {
-                assertEquals(ConnectorRunPatientLogType.EXTRACTING, log.getLogType(),
+                assertEquals(ConnectorRunPatientLogType.LOADING, log.getLogType(),
                         "Filtered logs should all be LOADING type");
             }
+            RunErrorLogListResponseDTO mappingLogs = given()
+                    .pathParam("id", runId)
+                    .queryParam("type", "MAPPING")
+                    .when()
+                    .get(CONNECTOR_RUNS_PATH + "/{id}/run-logs")
+                    .then()
+                    .statusCode(200)
+                    .extract()
+                    .as(RunErrorLogListResponseDTO.class);
+            assertTrue(mappingLogs.getLogs().stream()
+                            .noneMatch(log -> log.getLogType() == ConnectorRunPatientLogType.LOADING),
+                    "MAPPING filter must not return LOADING rows");
 
             // ---- 8) Cleanup: delete connector ----
             given()
@@ -814,7 +839,7 @@ public class ConnectorImportE2ETest {
     }
 
     /**
-     * A connector whose input file has gone away still runs, and says so in its logs.
+     * A connector whose source file has gone away is refused at run start, and no run is created.
      *
      * <p>The file is deleted after the connector is created rather than never given: a connector
      * cannot be created without one, because {@code ConnectorBO.create} refuses a file id that does
@@ -823,7 +848,7 @@ public class ConnectorImportE2ETest {
      */
     @Test
     @TestSecurity(user = "admin", roles = "admin")
-    void testConnectorImport_missingFile_createsErrorLog() throws Exception {
+    void testConnectorRun_missingSourceFile_isRefusedWithoutARun() throws Exception {
 
         // ---- 1) Upload a file and create a connector that reads it ----
         File csvFile = createTestCsvFile();
@@ -837,17 +862,7 @@ public class ConnectorImportE2ETest {
             Files.deleteIfExists(csvFile.toPath());
         }
 
-        ConnectorDTO created = given()
-                .contentType(ContentType.JSON)
-                .body(createConnectorDTO(fileId))
-                .when()
-                .post(CONNECTORS_PATH)
-                .then()
-                .statusCode(201)
-                .extract()
-                .as(ConnectorDTO.class);
-
-        Long connectorId = created.getId();
+        Long connectorId = createConnector(createConnectorDTO(fileId)).getId();
 
         // ---- 2) Take the file away again ----
         given()
@@ -858,46 +873,11 @@ public class ConnectorImportE2ETest {
                 .then()
                 .statusCode(200);
 
-        // ---- 3) Trigger run ----
-        given()
-                .pathParam("id", connectorId)
-                .queryParam("run-mode", "DEFAULT")
-                .queryParam("dry", false)
-                .contentType(ContentType.JSON)
-                .when()
-                .post(CONNECTORS_PATH + "/{id}/run")
-                .then()
-                .statusCode(200);
+        // ---- 3) The run start is refused and no run row exists ----
+        assertRunStartRefusedForMissingSourceFile(connectorId);
+        assertEquals(0, runCount(connectorId), "A refused run start must not create a run");
 
-        // ---- 4) Get the run ----
-        List<ConnectorRunDTO> runs = pollRunsUntilPresent(connectorId);
-        assertFalse(runs.isEmpty(), "Should have at least one run");
-        Long runId = runs.get(0).getId();
-
-        // ---- 5) Poll until done ----
-        ConnectorRunDTO finalRun = pollRunUntilDone(runId);
-
-        // ---- 6) Run should be in ERROR status (no file to extract) ----
-        assertEquals(ImportStatusEnum.ERROR, finalRun.getStatus(),
-                "Run should be ERROR when no file is available");
-
-        // ---- 7) Verify error logs exist ----
-        RunErrorLogListResponseDTO logResponse = given()
-                .pathParam("id", runId)
-                .when()
-                .get(CONNECTOR_RUNS_PATH + "/{id}/run-logs")
-                .then()
-                .statusCode(200)
-                .extract()
-                .as(RunErrorLogListResponseDTO.class);
-
-        // The phase is deliberately not asserted. A run this connector cannot complete fails at the
-        // first step that cannot proceed, and which step that is depends on the connector rather than
-        // on the missing file - what this test is about is that the run ends in ERROR and says why.
-        assertFalse(logResponse.getLogs().isEmpty(),
-                "Should have at least one error log when the run cannot read its file");
-
-        // ---- 8) Cleanup ----
+        // ---- 4) Cleanup ----
         given()
                 .pathParam("id", connectorId)
                 .when()
@@ -917,6 +897,221 @@ public class ConnectorImportE2ETest {
      * {@code feddb.connector.external-id-column}.
      */
     /** A multipart upload built by hand, for the one test that has to control the connection. */
+    /**
+     * One run over a file with typos, a MIN violation, a missing required value and a patient with two rows:
+     * every bad cell is logged once with its structure, counted, grouped and dropped before load.
+     */
+    @Test
+    @TestSecurity(user = "admin", roles = "admin")
+    void testConnectorRun_patientErrorsAreStructuredGroupedAndCounted() throws Exception {
+        // Node 14's data type is not required in the seed; make it so for this test (restored below).
+        setDataTypeRequired(FLOAT_DATA_TYPE_ID, true);
+        File csvFile = createPatientErrorCsvFile();
+        Long connectorId = null;
+        try {
+            Long fileId = uploadStream(csvFile, "text/csv", CSV_UPLOAD_SETTINGS, null, null).getFiles().getFirst().getId();
+            connectorId = createConnector(createPatientErrorConnectorDTO(fileId, false)).getId();
+
+            // ---- dry run: logs and counts like a real run, imports nothing ----
+            Long dryRunId = startRun(connectorId, true);
+            ConnectorRunDTO dryRun = pollRunUntilDone(dryRunId);
+            assertEquals(ImportStatusEnum.FINISHED, dryRun.getStatus());
+            assertEquals(5L, dryRun.getFailedDataEntries());
+            assertEquals(5L, dryRun.getPatientErrorCount());
+            List<ConnectorRunPatientLogDTO> dryRows = patientRows(dryRunId, null);
+            assertEquals(5, dryRows.size());
+            for (ConnectorRunPatientLogDTO row : dryRows) {
+                assertEquals(ConnectorRunPatientLogType.MAPPING, row.getLogType());
+                assertNotNull(row.getSchemaNodeId());
+                assertTrue(Set.of("14", "21").contains(row.getSourceColumn()), row.getSourceColumn());
+                assertNotNull(row.getGivenValue());
+                assertNotNull(row.getErrorKind());
+                assertNull(row.getField(), "New rows no longer write the ambiguous field");
+            }
+            assertTrue(patientExists("PE_1") == false, "A dry run imports no patient");
+            ConnectorRunMessagesDTO dryFinal = awaitMessage(dryRunId, "Dry run finished");
+            assertEquals(ConnectorRunMessageLevels.WARNING, dryFinal.getSeverity());
+
+            // ---- real run ----
+            Long runId = startRun(connectorId, false);
+            ConnectorRunDTO run = pollRunUntilDone(runId);
+            assertEquals(ImportStatusEnum.FINISHED, run.getStatus());
+            assertEquals(5L, run.getFailedDataEntries());
+
+            List<ConnectorRunPatientLogDTO> rows = patientRows(runId, null);
+            assertEquals(5, rows.stream()
+                    .filter(r -> r.getErrorKind() != null && r.getErrorKind() != ValidationErrorKind.DUPLICATE_ATOMIC)
+                    .count(), "Each bad cell is logged once, not again by the load step");
+            List<ConnectorRunPatientLogDTO> duplicates = rows.stream()
+                    .filter(r -> r.getErrorKind() == ValidationErrorKind.DUPLICATE_ATOMIC).toList();
+            // PE_6 repeats nodes 14 and 21 with the same value (collapsed silently) and conflicts only on node 13.
+            assertEquals(1, duplicates.size());
+            ConnectorRunPatientLogDTO conflict = duplicates.getFirst();
+            assertEquals("PE_6", conflict.getPatientId());
+            assertEquals(ConnectorRunPatientLogType.LOADING, conflict.getLogType());
+            assertEquals(13L, conflict.getSchemaNodeId());
+            assertEquals("13", conflict.getSourceColumn());
+            assertEquals("15, 16", conflict.getGivenValue());
+            assertTrue(patientExists("PE_6"), "PE_6 is imported with the repeated, identical values");
+
+            RunErrorLogListResponseDTO loading = given().pathParam("id", runId).queryParam("type", "LOADING")
+                    .when().get(CONNECTOR_RUNS_PATH + "/{id}/run-logs").then().statusCode(200)
+                    .extract().as(RunErrorLogListResponseDTO.class);
+            assertFalse(loading.getLogs().isEmpty());
+            assertTrue(loading.getLogs().stream().allMatch(r -> r.getLogType() == ConnectorRunPatientLogType.LOADING));
+
+            assertEquals(6L, run.getPatientErrorCount());
+            for (String id : List.of("PE_1", "PE_2", "PE_3", "PE_4", "PE_5")) {
+                assertTrue(patientExists(id), id + " is imported with its valid values");
+            }
+            boolean pe1HasInt = given().pathParam("cohortId", TEST_COHORT_ID).when()
+                    .get(patientServicePath + "/by-external-id/PE_1").then().statusCode(200)
+                    .extract().as(PatientDTO.class).getDataEntries().stream()
+                    .anyMatch(e -> INT_SCHEMA_NODE_ID.equals(e.getSchemaNodeId()) && "10".equals(String.valueOf(e.getValue()).replace(".0", "")));
+            assertTrue(pe1HasInt, "PE_1 keeps its valid value for node 13");
+
+            io.restassured.path.json.JsonPath groups = given().pathParam("id", runId).when()
+                    .get(CONNECTOR_RUNS_PATH + "/{id}/patient-error-groups").then().statusCode(200)
+                    .extract().jsonPath();
+            Integer typoGroupIndex = null;
+            List<Object> kinds = groups.getList("results.errorKind");
+            List<Object> nodes = groups.getList("results.schemaNodeId");
+            for (int i = 0; i < kinds.size(); i++) {
+                if ("NOT_ALLOWED_VALUE".equals(kinds.get(i)) && Integer.valueOf(21).equals(nodes.get(i))) {
+                    typoGroupIndex = i;
+                }
+            }
+            assertNotNull(typoGroupIndex, "typo group present: " + groups.prettify());
+            assertEquals(3, groups.getInt("results[" + typoGroupIndex + "].affectedPatients"));
+            assertEquals(List.of("21"), groups.getList("results[" + typoGroupIndex + "].sourceColumns"));
+            given().pathParam("id", runId).pathParam("groupId", groups.getLong("results[" + typoGroupIndex + "].groupId"))
+                    .when().get(CONNECTOR_RUNS_PATH + "/{id}/patient-error-groups/{groupId}/errors")
+                    .then().statusCode(200).body("results.size()", org.hamcrest.Matchers.equalTo(3));
+
+            // The count is part of every run a client can read.
+            ConnectorDTO loaded = given().pathParam("id", connectorId).when().get(CONNECTORS_PATH + "/{id}")
+                    .then().statusCode(200).extract().as(ConnectorDTO.class);
+            assertEquals(6L, loaded.getLastRun().getPatientErrorCount());
+            List<ConnectorRunDTO> runList = pollRunsUntilPresent(connectorId);
+            assertEquals(6L, runList.stream().filter(r -> runId.equals(r.getId())).findFirst().orElseThrow().getPatientErrorCount());
+            ConnectorFilesDetailDTO fileDetail = given().pathParam("fileId", fileId).when()
+                    .get(CONNECTOR_FILES_PATH + "/cohorts/" + TEST_COHORT_ID + "/files/{fileId}")
+                    .then().statusCode(200).extract().as(ConnectorFilesDetailDTO.class);
+            assertEquals(6L, fileDetail.getRuns().stream().filter(r -> runId.equals(r.getId())).findFirst().orElseThrow().getPatientErrorCount());
+
+            ConnectorRunMessagesDTO realFinal = awaitMessage(runId, "Import finished");
+            assertEquals(ConnectorRunMessageLevels.WARNING, realFinal.getSeverity());
+        } finally {
+            setDataTypeRequired(FLOAT_DATA_TYPE_ID, false);
+            csvFile.delete();
+            if (connectorId != null) {
+                given().pathParam("id", connectorId).when().delete(CONNECTORS_PATH + "/{id}");
+            }
+        }
+    }
+
+    /** A dry run never consumes the source file, even when the connector deletes it after success. */
+    @Test
+    @TestSecurity(user = "admin", roles = "admin")
+    void testConnectorDryRun_keepsSourceFileAndRealRunDeletesIt() throws Exception {
+        File csvFile = createTestCsvFile();
+        Long connectorId = null;
+        try {
+            Long fileId = uploadStream(csvFile, "text/csv", CSV_UPLOAD_SETTINGS, null, null).getFiles().getFirst().getId();
+            ConnectorDTO dto = createConnectorDTO(fileId);
+            ((FileUploadSettingsDTO) dto.getInputConfig()).setDeleteUnneededFileAfterSuccess(true);
+            connectorId = createConnector(dto).getId();
+
+            Long dryRunId = startRun(connectorId, true);
+            assertEquals(ImportStatusEnum.FINISHED, pollRunUntilDone(dryRunId).getStatus());
+            awaitMessage(dryRunId, "Dry run: the source file was kept");
+            assertTrue(fileExists(fileId), "A dry run keeps the source file");
+            ConnectorDTO afterDry = given().pathParam("id", connectorId).when().get(CONNECTORS_PATH + "/{id}")
+                    .then().statusCode(200).extract().as(ConnectorDTO.class);
+            assertTrue(((FileUploadSettingsDTO) afterDry.getInputConfig()).isFileExists());
+
+            Long runId = startRun(connectorId, false);
+            assertEquals(ImportStatusEnum.FINISHED, pollRunUntilDone(runId).getStatus());
+            long deadline = System.currentTimeMillis() + 10_000;
+            while (fileExists(fileId) && System.currentTimeMillis() < deadline) {
+                Thread.sleep(300);
+            }
+            assertFalse(fileExists(fileId), "A real run on the same file deletes it afterwards");
+
+            ConnectorDTO afterRealRun = given().pathParam("id", connectorId).when().get(CONNECTORS_PATH + "/{id}")
+                    .then().statusCode(200).extract().as(ConnectorDTO.class);
+            assertFalse(((FileUploadSettingsDTO) afterRealRun.getInputConfig()).isFileExists(),
+                    "The connector reports its deleted source file as missing");
+            int runsBefore = runCount(connectorId);
+            assertRunStartRefusedForMissingSourceFile(connectorId);
+            assertEquals(runsBefore, runCount(connectorId), "A refused run start must not create a run");
+        } finally {
+            csvFile.delete();
+            if (connectorId != null) {
+                given().pathParam("id", connectorId).when().delete(CONNECTORS_PATH + "/{id}");
+            }
+        }
+    }
+
+    /** With delete after import off the source file survives a run, and the setting can be switched on by PATCH. */
+    @Test
+    @TestSecurity(user = "admin", roles = "admin")
+    void testConnectorRun_withoutDeleteAfterImport_keepsTheFileAndSavesTheSetting() throws Exception {
+        File csvFile = createTestCsvFile();
+        Long connectorId = null;
+        try {
+            Long fileId = uploadStream(csvFile, "text/csv", CSV_UPLOAD_SETTINGS, null, null).getFiles().getFirst().getId();
+            connectorId = createConnector(createConnectorDTO(fileId)).getId();
+
+            Long firstRunId = startRun(connectorId, false);
+            assertEquals(ImportStatusEnum.FINISHED, pollRunUntilDone(firstRunId).getStatus());
+            Thread.sleep(1_000); // a deletion, if it wrongly happened, is asynchronous
+            assertTrue(fileExists(fileId), "Without delete after import the source file is kept");
+            ConnectorDTO afterRun = getConnector(connectorId);
+            assertTrue(((FileUploadSettingsDTO) afterRun.getInputConfig()).isFileExists());
+
+            Long secondRunId = startRun(connectorId, false);
+            assertNotEquals(firstRunId, secondRunId, "The guard lets a connector whose file exists run again");
+            pollRunUntilDone(secondRunId);
+
+            FileUploadSettingsDTO toSave = (FileUploadSettingsDTO) afterRun.getInputConfig();
+            toSave.setDeleteUnneededFileAfterSuccess(true);
+            given().pathParam("id", connectorId).contentType(ContentType.JSON).body(afterRun)
+                    .when().patch(CONNECTORS_PATH + "/{id}")
+                    .then().statusCode(200);
+            assertEquals(Boolean.TRUE,
+                    ((FileUploadSettingsDTO) getConnector(connectorId).getInputConfig()).getDeleteUnneededFileAfterSuccess());
+        } finally {
+            csvFile.delete();
+            if (connectorId != null) {
+                given().pathParam("id", connectorId).when().delete(CONNECTORS_PATH + "/{id}");
+            }
+        }
+    }
+
+    private ConnectorDTO getConnector(Long connectorId) {
+        return given().pathParam("id", connectorId).when().get(CONNECTORS_PATH + "/{id}")
+                .then().statusCode(200).extract().as(ConnectorDTO.class);
+    }
+
+    private int runCount(Long connectorId) {
+        return given().pathParam("connectorId", connectorId).when()
+                .get(CONNECTOR_RUNS_PATH + "/connectors/{connectorId}").then().statusCode(200)
+                .extract().body().jsonPath().getList(".", ConnectorRunDTO.class).size();
+    }
+
+    /** Posts a run start directly, because the {@code startRun} helper expects it to succeed. */
+    private void assertRunStartRefusedForMissingSourceFile(Long connectorId) {
+        given().pathParam("id", connectorId)
+                .queryParam("run-mode", "DEFAULT")
+                .queryParam("dry", false)
+                .contentType(ContentType.JSON)
+                .when().post(CONNECTORS_PATH + "/{id}/run")
+                .then()
+                .statusCode(409)
+                .body("message", equalTo(ConnectorRunBO.MISSING_SOURCE_FILE_MESSAGE));
+    }
+
     private HttpRequest multipartUpload(File file, String importId) throws IOException {
         String boundary = "----importE2E" + UUID.randomUUID();
         var body = new java.io.ByteArrayOutputStream();
@@ -1018,6 +1213,117 @@ public class ConnectorImportE2ETest {
         return objectMapper.readerForListOf(ImportEventDTO.class).readValue(response);
     }
 
+    private static final Long FLOAT_DATA_TYPE_ID = 3L;
+
+    private File createPatientErrorCsvFile() throws IOException {
+        File csvFile = Files.createTempFile("connector-e2e-patient-errors-", ".csv").toFile();
+        try (FileWriter writer = new FileWriter(csvFile)) {
+            writer.write("Unique Patient ID,13,14,21\n");
+            writer.write("PE_1,10,7.5,Diabetes Typ 1\n");
+            writer.write("PE_2,11,8.0,Diabetes Typ 1\n");
+            writer.write("PE_3,12,9.0,Diabetes Typ 1\n");
+            writer.write("PE_4,13,3.0,Diabetes Type 2\n");
+            writer.write("PE_5,14,,Diabetes Type 1\n");
+            writer.write("PE_6,15,6.0,Diabetes Type 2\n");
+            writer.write("PE_6,16,6.0,Diabetes Type 2\n");
+        }
+        return csvFile;
+    }
+
+    private ConnectorDTO createPatientErrorConnectorDTO(Long fileId, boolean deleteFileAfterSuccess) {
+        ConnectorDTO connectorDTO = createConnectorDTO(fileId);
+        ((FileUploadSettingsDTO) connectorDTO.getInputConfig()).setDeleteUnneededFileAfterSuccess(deleteFileAfterSuccess);
+        ConnectorMappingDTO categoryMapping = new ConnectorMappingDTO();
+        categoryMapping.setSchemaId(PatientDataTestResource.COMPREHENSIVE_TEST_CATEGORICAL_NODE_ID);
+        categoryMapping.setColumn("21");
+        List<ConnectorMappingDTO> mappings = new java.util.ArrayList<>(connectorDTO.getSchemaMapping());
+        mappings.add(categoryMapping);
+        connectorDTO.setSchemaMapping(mappings);
+        return connectorDTO;
+    }
+
+    private ConnectorDTO createConnector(ConnectorDTO connectorDTO) {
+        return given().contentType(ContentType.JSON).body(connectorDTO)
+                .when().post(CONNECTORS_PATH)
+                .then().statusCode(201).extract().as(ConnectorDTO.class);
+    }
+
+    /** Starts a run and returns the id of the run it created (the run endpoint streams until the run ends). */
+    private Long startRun(Long connectorId, boolean dry) {
+        Set<Long> before = given().pathParam("connectorId", connectorId).when()
+                .get(CONNECTOR_RUNS_PATH + "/connectors/{connectorId}").then().statusCode(200)
+                .extract().body().jsonPath().getList(".", ConnectorRunDTO.class).stream()
+                .map(ConnectorRunDTO::getId).collect(Collectors.toSet());
+        given().pathParam("id", connectorId)
+                .queryParam("run-mode", "DEFAULT")
+                .queryParam("dry", dry)
+                .contentType(ContentType.JSON)
+                .when().post(CONNECTORS_PATH + "/{id}/run")
+                .then().statusCode(200);
+        long deadline = System.currentTimeMillis() + 10_000;
+        while (System.currentTimeMillis() < deadline) {
+            List<ConnectorRunDTO> runs = given().pathParam("connectorId", connectorId).when()
+                    .get(CONNECTOR_RUNS_PATH + "/connectors/{connectorId}").then().statusCode(200)
+                    .extract().body().jsonPath().getList(".", ConnectorRunDTO.class);
+            for (ConnectorRunDTO candidate : runs) {
+                if (!before.contains(candidate.getId())) {
+                    return candidate.getId();
+                }
+            }
+            try {
+                Thread.sleep(200);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                fail("Interrupted while waiting for the run to start");
+            }
+        }
+        fail("No new run appeared for connector " + connectorId);
+        return null;
+    }
+
+    private List<ConnectorRunPatientLogDTO> patientRows(Long runId, String type) {
+        var request = given().pathParam("id", runId).queryParam("patient", "yes");
+        if (type != null) {
+            request = request.queryParam("type", type);
+        }
+        return request.when().get(CONNECTOR_RUNS_PATH + "/{id}/run-logs").then().statusCode(200)
+                .extract().as(RunErrorLogListResponseDTO.class).getLogs();
+    }
+
+    /** The final run messages are written after the run reaches its end status, so wait for them. */
+    private ConnectorRunMessagesDTO awaitMessage(Long runId, String startsWith) throws InterruptedException {
+        long deadline = System.currentTimeMillis() + 10_000;
+        List<ConnectorRunMessagesDTO> messages = List.of();
+        while (System.currentTimeMillis() < deadline) {
+            messages = given().pathParam("id", runId).when().get(CONNECTOR_RUNS_PATH + "/{id}/logs")
+                    .then().statusCode(200).extract().body().jsonPath().getList(".", ConnectorRunMessagesDTO.class);
+            for (ConnectorRunMessagesDTO message : messages) {
+                if (message.getMessage() != null && message.getMessage().startsWith(startsWith)) {
+                    return message;
+                }
+            }
+            Thread.sleep(200);
+        }
+        fail("No run message starting with '" + startsWith + "' in " + messages);
+        return null;
+    }
+
+    private boolean patientExists(String externalId) {
+        return given().pathParam("cohortId", TEST_COHORT_ID).when()
+                .get(patientServicePath + "/by-external-id/" + externalId).statusCode() == 200;
+    }
+
+    private boolean fileExists(Long fileId) {
+        return Boolean.TRUE.equals(given().when()
+                .get(CONNECTOR_FILES_PATH + "/cohorts/" + TEST_COHORT_ID + "/files/" + fileId)
+                .then().statusCode(200).extract().as(ConnectorFilesDetailDTO.class).getFileExists());
+    }
+
+    private void setDataTypeRequired(Long dataTypeId, boolean required) {
+        QuarkusTransaction.requiringNew().run(() ->
+                entityManager.find(DataTypeEntity.class, dataTypeId).setIsRequired(required));
+    }
+
     private File createTestCsvFile() throws IOException {
         File csvFile = Files.createTempFile("connector-e2e-test-", ".csv").toFile();
         try (FileWriter writer = new FileWriter(csvFile)) {
@@ -1062,6 +1368,10 @@ public class ConnectorImportE2ETest {
         inputConfig.setFileExists(true);
         connectorDTO.setInputConfig(inputConfig);
 
+        ConnectorMappingDTO idMapping = new ConnectorMappingDTO();
+        idMapping.setColumn("Unique Patient ID");
+        idMapping.setMapping("Unique Patient ID");
+
         ConnectorMappingDTO intMapping = new ConnectorMappingDTO();
         intMapping.setSchemaId(INT_SCHEMA_NODE_ID);
         intMapping.setColumn("13");
@@ -1070,7 +1380,7 @@ public class ConnectorImportE2ETest {
         floatMapping.setSchemaId(FLOAT_SCHEMA_NODE_ID);
         floatMapping.setColumn("14");
 
-        connectorDTO.setSchemaMapping(List.of(intMapping, floatMapping));
+        connectorDTO.setSchemaMapping(List.of(idMapping, intMapping, floatMapping));
 
         return connectorDTO;
     }

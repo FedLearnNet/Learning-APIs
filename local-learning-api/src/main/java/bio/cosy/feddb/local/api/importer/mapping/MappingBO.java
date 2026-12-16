@@ -2,6 +2,8 @@ package bio.cosy.feddb.local.api.importer.mapping;
 
 import bio.cosy.feddb.core.api.datamodler.datatype.DataTypeNodeDTO;
 import bio.cosy.feddb.local.api.importer.run.patientlog.ConnectorRunPatientLogBO;
+import bio.cosy.feddb.local.api.importer.run.patientlog.ConnectorRunPatientLogDTO;
+import bio.cosy.feddb.local.api.importer.run.patientlog.ConnectorRunPatientLogType;
 import bio.cosy.feddb.local.api.importer.validation.ConnectorValidationBO;
 import bio.cosy.feddb.local.api.importer.validation.ConnectorValidationResultDTO;
 import bio.cosy.feddb.local.api.schema.datatype.DataTypeHelper;
@@ -61,7 +63,6 @@ public class MappingBO {
     // drain maps a patient group at a time without rebuilding it (and re-querying) per patient.
     public MappingContext buildContext(List<ConnectorMappingDTO> schemaMapping) {
         Map<String, ConnectorMappingDTO> mappingByColumn = new HashMap<>();
-        Map<Long, ConnectorMappingDTO> mappingBySchemaId = new HashMap<>();
         List<ConnectorMappingDTO> advancedMappings = new ArrayList<>();
         Map<Long, DataTypeNodeDTO> validationNodeBySchemaId = loadValidationNodes(schemaMapping);
 
@@ -72,23 +73,15 @@ public class MappingBO {
                 }
                 if (mapping.getValueMappingConfig() != null) {
                     advancedMappings.add(mapping);
-                    for (ConnectorValueTargetDTO target : valueTargets(mapping)) {
-                        if (target != null && target.getSchemaId() != null) {
-                            mappingBySchemaId.put(target.getSchemaId(), targetMapping(mapping, target));
-                        }
-                    }
                     continue;
                 }
                 if (mapping.getColumn() != null) {
                     mappingByColumn.put(mapping.getColumn(), mapping);
                 }
-                if (mapping.getSchemaId() != null) {
-                    mappingBySchemaId.put(mapping.getSchemaId(), mapping);
-                }
             }
         }
         return new MappingContext(config.connector().externalIdColumn(),
-                mappingByColumn, mappingBySchemaId, validationNodeBySchemaId, advancedMappings);
+                mappingByColumn, validationNodeBySchemaId, advancedMappings);
     }
 
     public List<MappingRowResultDTO> applyMapping(
@@ -98,13 +91,13 @@ public class MappingBO {
 
         String externalIdColumn = context.externalIdColumn();
         Map<String, ConnectorMappingDTO> mappingByColumn = context.mappingByColumn();
-        Map<Long, ConnectorMappingDTO> mappingBySchemaId = context.mappingBySchemaId();
         Map<Long, DataTypeNodeDTO> validationNodeBySchemaId = context.validationNodeBySchemaId();
 
         List<MappingRowResultDTO> results = new ArrayList<>(rows.size());
         for (Map<String, Object> row : rows) {
             MappingRowResultDTO result = new MappingRowResultDTO();
             List<ConnectorValidationResultDTO> validationResults = new ArrayList<>();
+            List<InvalidCell> invalidCells = new ArrayList<>();
             for (Map.Entry<String, Object> cell : row.entrySet()) {
                 // Skip cells that are literally null. These are structural placeholders
                 // produced by the tabular reader's sheet merge: when rows from different sheets
@@ -129,34 +122,37 @@ public class MappingBO {
                     continue;
                 }
 
-                boolean isNullValue = isEmptyValue(cell.getValue()) && node != null && node.allowNullValues();
-                result.addEntry(mapping, cell.getValue(),
-                        getRowValue(row, mapping.getVisitIdMapping()),
-                        getRowValue(row, mapping.getVisitTimestampMapping()),
-                        isNullValue);
                 ConnectorValidationResultDTO validationResult = validationBO.validate(
                         cell.getValue(),
                         mapping.getSchemaId(),
                         node
                 );
                 validationResults.add(validationResult);
+                if (!validationResult.isValid()) {
+                    invalidCells.add(new InvalidCell(mapping.getSchemaId(), cell.getKey(), cell.getValue(), validationResult));
+                    continue;
+                }
 
+                boolean isNullValue = isEmptyValue(cell.getValue()) && node != null && node.allowNullValues();
+                result.addEntry(mapping, cell.getValue(),
+                        getRowValue(row, mapping.getVisitIdMapping()),
+                        getRowValue(row, mapping.getVisitTimestampMapping()),
+                        isNullValue);
             }
             for (ConnectorMappingDTO mapping : context.advancedMappings()) {
-                applyAdvancedMapping(row, mapping, result, validationResults, validationNodeBySchemaId);
+                applyAdvancedMapping(row, mapping, result, validationResults, invalidCells, validationNodeBySchemaId);
             }
             result.setValidationResult(validationResults);
+            result.setDroppedValueCount(invalidCells.size());
             if (StringUtils.isEmpty(result.getExternalPatientId())) {
-                createPatientLog("Missing external patient ID for row with data: " + row, runId, "Unknown", null);
+                logPatientError(ConnectorRunPatientLogDTO.patientError(runId, ConnectorRunPatientLogType.MAPPING,
+                        "Unknown", null, null, null, null, "Missing external patient ID for row with data: " + row));
             } else {
-                for (ConnectorValidationResultDTO validationResult : validationResults) {
-                    if (!validationResult.isValid()) {
-                        ConnectorMappingDTO mapping = mappingBySchemaId.get(validationResult.getSchemaId());
-                        String cell = mapping != null
-                                ? mapping.getColumn()
-                                : "Unknown column";
-                        createPatientLog(validationResult.getMessage(), runId, result.getExternalPatientId(), cell);
-                    }
+                for (InvalidCell invalid : invalidCells) {
+                    logPatientError(ConnectorRunPatientLogDTO.patientError(runId, ConnectorRunPatientLogType.MAPPING,
+                            result.getExternalPatientId(), invalid.schemaNodeId(), invalid.sourceColumn(),
+                            String.valueOf(invalid.givenValue()), invalid.result().getKind(),
+                            invalid.result().getMessage()));
                 }
             }
             results.add(result);
@@ -211,6 +207,7 @@ public class MappingBO {
             ConnectorMappingDTO mapping,
             MappingRowResultDTO result,
             List<ConnectorValidationResultDTO> validationResults,
+            List<InvalidCell> invalidCells,
             Map<Long, DataTypeNodeDTO> validationNodeBySchemaId) {
         ConnectorValueMappingConfigDTO valueConfig = mapping.getValueMappingConfig();
         if (valueConfig == null || valueConfig.getMode() == null) {
@@ -234,7 +231,7 @@ public class MappingBO {
             if (value == null) {
                 continue;
             }
-            addAdvancedEntry(row, mapping, target, value, result, validationResults, validationNodeBySchemaId);
+            addAdvancedEntry(row, mapping, target, value, result, validationResults, invalidCells, validationNodeBySchemaId);
         }
     }
 
@@ -245,10 +242,18 @@ public class MappingBO {
             Object value,
             MappingRowResultDTO result,
             List<ConnectorValidationResultDTO> validationResults,
+            List<InvalidCell> invalidCells,
             Map<Long, DataTypeNodeDTO> validationNodeBySchemaId) {
         ConnectorMappingDTO mapping = targetMapping(parentMapping, target);
         DataTypeNodeDTO node = validationNodeBySchemaId.get(target.getSchemaId());
         if (node != null && isEmptyValue(value) && !node.allowNullValues() && !node.isRequired()) {
+            return;
+        }
+
+        ConnectorValidationResultDTO validationResult = validationBO.validate(value, target.getSchemaId(), node);
+        validationResults.add(validationResult);
+        if (!validationResult.isValid()) {
+            invalidCells.add(new InvalidCell(target.getSchemaId(), mapping.getColumn(), value, validationResult));
             return;
         }
 
@@ -257,7 +262,6 @@ public class MappingBO {
                 getRowValue(row, parentMapping.getVisitIdMapping()),
                 getRowValue(row, parentMapping.getVisitTimestampMapping()),
                 isNullValue);
-        validationResults.add(validationBO.validate(value, target.getSchemaId(), node));
     }
 
     private ConnectorMappingDTO targetMapping(ConnectorMappingDTO parent, ConnectorValueTargetDTO target) {
@@ -305,17 +309,21 @@ public class MappingBO {
         return result != null ? result.toString() : null;
     }
 
-    private void createPatientLog(String message, Long runId, String externalPatientId, String cell) {
+    private void logPatientError(ConnectorRunPatientLogDTO error) {
         if (patientLogBO == null) {
             return;
         }
-        patientLogBO.createPatientLog(message, runId, externalPatientId, cell);
+        patientLogBO.createPatientError(error);
+    }
+
+    /** A cell that failed validation: logged once as a patient error and not passed on to the load step. */
+    private record InvalidCell(Long schemaNodeId, String sourceColumn, Object givenValue,
+                               ConnectorValidationResultDTO result) {
     }
 
     // Reusable lookup tables built once per run and shared across all patient groups.
     public record MappingContext(String externalIdColumn,
                                  Map<String, ConnectorMappingDTO> mappingByColumn,
-                                 Map<Long, ConnectorMappingDTO> mappingBySchemaId,
                                  Map<Long, DataTypeNodeDTO> validationNodeBySchemaId,
                                  List<ConnectorMappingDTO> advancedMappings) {
     }

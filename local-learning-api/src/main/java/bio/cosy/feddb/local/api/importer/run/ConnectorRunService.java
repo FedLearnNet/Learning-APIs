@@ -1,7 +1,10 @@
 package bio.cosy.feddb.local.api.importer.run;
 
-
+import bio.cosy.feddb.core.base.PagedResponse;
+import bio.cosy.feddb.core.base.sort.SortDirectionEnum;
 import bio.cosy.feddb.local.api.importer.run.message.ConnectorRunMessagesDTO;
+import bio.cosy.feddb.local.api.importer.run.patientlog.ConnectorRunPatientLogDTO;
+import bio.cosy.feddb.local.api.importer.run.patientlog.PatientErrorGroupDTO;
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.MediaType;
 import org.eclipse.microprofile.openapi.annotations.Operation;
@@ -105,6 +108,55 @@ public interface ConnectorRunService {
                     description = "Patient-related logs filter: yes, no, or unset",
                     in = ParameterIn.QUERY
             )
+            String patient
+    );
+
+    @GET
+    @Path("/{id}/patient-error-groups")
+    @Operation(summary = "Get the patient errors of a run, grouped by schema node, error kind and given value")
+    @APIResponses({
+            @APIResponse(responseCode = "200", description = "A page of patient error groups"),
+            @APIResponse(responseCode = "403", description = "Not a member of the run's cohort"),
+            @APIResponse(responseCode = "404", description = "Run not found")
+    })
+    PagedResponse<PatientErrorGroupDTO> getPatientErrorGroups(
+            @PathParam("id")
+            @Parameter(description = "Run ID", in = ParameterIn.PATH, required = true)
+            Long id,
+            @QueryParam("page") @DefaultValue("0")
+            @Parameter(description = "Zero-based page index", in = ParameterIn.QUERY)
+            int page,
+            @QueryParam("size") @DefaultValue("25")
+            @Parameter(description = "Page size (1 to 100)", in = ParameterIn.QUERY)
+            int size,
+            @QueryParam("direction") @DefaultValue("DESC")
+            @Parameter(description = "Order by affected patients: ASC or DESC", in = ParameterIn.QUERY)
+            SortDirectionEnum direction
+    );
+
+    @GET
+    @Path("/{id}/patient-error-groups/{groupId}/errors")
+    @Operation(summary = "Get the patient errors of one group, ordered by patient id")
+    @APIResponses({
+            @APIResponse(responseCode = "200", description = "A page of patient errors"),
+            @APIResponse(responseCode = "403", description = "Not a member of the run's cohort"),
+            @APIResponse(responseCode = "404", description = "Run or group not found")
+    })
+    PagedResponse<ConnectorRunPatientLogDTO> getPatientErrorGroupErrors(
+            @PathParam("id")
+            @Parameter(description = "Run ID", in = ParameterIn.PATH, required = true)
+            Long id,
+            @PathParam("groupId")
+            @Parameter(description = "Group ID, as returned by the group list", in = ParameterIn.PATH, required = true)
+            Long groupId,
+            @QueryParam("page") @DefaultValue("0")
+            @Parameter(description = "Zero-based page index", in = ParameterIn.QUERY)
+            int page,
+            @QueryParam("size") @DefaultValue("25")
+            @Parameter(description = "Page size (1 to 100)", in = ParameterIn.QUERY)
+            int size,
+            @QueryParam("patient")
+            @Parameter(description = "Case-insensitive part of the patient ID", in = ParameterIn.QUERY)
             String patient
     );
 }

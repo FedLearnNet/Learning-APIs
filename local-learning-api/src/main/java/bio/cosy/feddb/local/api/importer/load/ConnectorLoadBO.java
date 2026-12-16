@@ -11,7 +11,10 @@ import jakarta.enterprise.inject.Instance;
 import jakarta.inject.Inject;
 import jakarta.annotation.Nonnull;
 
+import bio.cosy.feddb.local.api.importer.mapping.ConnectorMappingDTO;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.List;
 import java.util.Objects;
 
@@ -35,7 +38,18 @@ public class ConnectorLoadBO {
         assert run.getCohortId() != null && run.getCohortId().equals(connectorDTO.getCohortId());
 
         setAuditContext(run.getKeycloakId(), connectorDTO.getId(), run.getId());
-        connectorLoadPatientBO.importPatient(requireSinglePatient(patientRows), run);
+        connectorLoadPatientBO.importPatient(requireSinglePatient(patientRows), run, sourceColumnsBySchemaNode(connectorDTO));
+    }
+
+    /** Source column(s) per schema node, from the direct column mappings of the connector. */
+    private Map<Long, String> sourceColumnsBySchemaNode(ConnectorDTO connectorDTO) {
+        Map<Long, String> columns = new LinkedHashMap<>();
+        for (ConnectorMappingDTO mapping : connectorDTO.getSchemaMapping()) {
+            if (mapping.getSchemaId() != null && mapping.getColumn() != null) {
+                columns.merge(mapping.getSchemaId(), mapping.getColumn(), (a, b) -> a.equals(b) ? a : a + ", " + b);
+            }
+        }
+        return columns;
     }
 
     public void validateSinglePatient(List<MappingRowResultDTO> patientRows) {

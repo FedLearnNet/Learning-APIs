@@ -8,6 +8,9 @@ import bio.cosy.feddb.local.api.importer.connector.ConnectorBO;
 import bio.cosy.feddb.local.api.importer.connector.ConnectorDTO;
 import bio.cosy.feddb.core.api.file.FileParsingType;
 import bio.cosy.feddb.local.api.importer.connector.input.FileUploadSettingsDTO;
+import bio.cosy.feddb.local.api.importer.files.ConnectorFilesAO;
+import bio.cosy.feddb.local.api.importer.files.ConnectorFilesBO;
+import bio.cosy.feddb.local.api.importer.files.ConnectorFilesEntity;
 import bio.cosy.feddb.local.api.importer.mapping.ConnectorMappingDTO;
 import bio.cosy.feddb.local.api.importer.run.ConnectorRunBO;
 import bio.cosy.feddb.local.api.importer.run.ConnectorRunDTO;
@@ -21,7 +24,11 @@ import org.junit.jupiter.api.Test;
 import rest.helper.AutoSubscribeTestHelper;
 
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileWriter;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
 import java.time.Duration;
 import java.util.Comparator;
 import java.util.List;
@@ -56,6 +63,12 @@ public class AutoSubscriberBOTest {
 
     @Inject
     ConnectorBO connectorBO;
+
+    @Inject
+    ConnectorFilesBO connectorFilesBO;
+
+    @Inject
+    ConnectorFilesAO connectorFilesAO;
 
     @Inject
     ConnectorRunBO connectorRunBO;
@@ -164,7 +177,7 @@ public class AutoSubscriberBOTest {
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
-        FileEntity uploaded = fileBO.createEntityForSystem(csv);
+        ConnectorFilesEntity uploaded = createConnectorFile(csv);
 
         ConnectorDTO dto = new ConnectorDTO();
         dto.setName(connectorName);
@@ -187,6 +200,24 @@ public class AutoSubscriberBOTest {
         assertNotNull(created, "Connector creation should not return null");
         assertNotNull(created.getId(), "Created connector must have an id");
         return created;
+    }
+
+    /**
+     * A connector's source file is a {@link ConnectorFilesEntity}; a run is refused when the connector's
+     * file id does not resolve to one (a {@code FileEntity} id does not).
+     */
+    private ConnectorFilesEntity createConnectorFile(File csv) {
+        ConnectorFilesEntity entity = new ConnectorFilesEntity();
+        entity.setKeycloakId("SYSTEM");
+        entity.setIsSupportFile(false);
+        entity.setCohort(cohortAO.findById(EXISTING_COHORT_ID));
+        try (InputStream in = new FileInputStream(csv)) {
+            connectorFilesBO.saveFile(entity, in, csv.getName(), csv.length(), "text/csv");
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        connectorFilesAO.persist(entity);
+        return entity;
     }
 
     private File createHeaderOnlyCsv(String prefix) throws Exception {

@@ -22,6 +22,7 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.when;
 
@@ -41,9 +42,9 @@ class MappingBOTest {
     void setUp() {
         when(validationBO.validate(any(), anyLong())).thenAnswer(invocation ->
                 new ConnectorValidationResultDTO(invocation.getArgument(1, Long.class)));
-        when(validationBO.validate(any(), anyLong(), any(DataTypeNodeDTO.class))).thenAnswer(invocation ->
+        when(validationBO.validate(any(), anyLong(), nullable(DataTypeNodeDTO.class))).thenAnswer(invocation ->
                 new ConnectorValidationResultDTO(invocation.getArgument(1, Long.class)));
-        doNothing().when(patientLogBO).createPatientLog(any(), anyLong(), any(), any());
+        doNothing().when(patientLogBO).createPatientError(any());
     }
 
     @Test

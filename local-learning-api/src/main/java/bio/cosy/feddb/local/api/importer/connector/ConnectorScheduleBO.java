@@ -7,6 +7,7 @@ import io.quarkus.scheduler.Scheduler;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
+import jakarta.ws.rs.WebApplicationException;
 
 import java.util.List;
 
@@ -59,10 +60,16 @@ public class ConnectorScheduleBO {
     private void registerJob(Long connectorId, String cron) {
         scheduler.newJob(JOB_PREFIX + connectorId)
                 .setCron(cron)
-                .setTask(executionContext -> {
-                    Log.infof("Scheduled run triggered for connector %d", connectorId);
-                    connectorRunBO.startRun(connectorId, false, false, UserIdentity.DEFAULT_KEYCLOAK_ID);
-                })
+                .setTask(executionContext -> startScheduledRun(connectorId))
                 .schedule();
+    }
+
+    void startScheduledRun(Long connectorId) {
+        Log.infof("Scheduled run triggered for connector %d", connectorId);
+        try {
+            connectorRunBO.startRun(connectorId, false, false, UserIdentity.DEFAULT_KEYCLOAK_ID);
+        } catch (WebApplicationException e) {
+            Log.warnf("Scheduled run of connector %d was not started: %s", connectorId, e.getMessage());
+        }
     }
 }
