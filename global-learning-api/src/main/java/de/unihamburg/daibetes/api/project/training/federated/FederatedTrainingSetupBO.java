@@ -337,9 +337,11 @@ public class FederatedTrainingSetupBO {
         return workflow.getNodes().stream().anyMatch(FederatedTrainingFlowerAggregatorBO::isFlowerNode);
     }
 
-    private void checkTreWorkflow(WorkflowDTO workflow, TreSourceDTO treSource) {
+    void checkTreWorkflow(WorkflowDTO workflow, TreSourceDTO treSource) {
         for (WorkflowNodeDetailDTO node : workflow.getNodes()) {
-            if (node.needsFederatedLearningAccess()) {
+            // A Flower tool needs the platform's SuperLink, which a TRE training never starts; checked on its own
+            // because a Flower tool need not be marked as supporting federated learning.
+            if (node.needsFederatedLearningAccess() || node.usesFlower()) {
                 throw new BadRequestException("Federated tools can not run in a TRE: " + node.getNodeId());
             }
             if (treSource != null && treSource.getAccess() == ExternalDatabaseAccess.TOOL

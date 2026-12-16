@@ -1,12 +1,15 @@
 package de.unihamburg.daibetes.api.project.training.federated;
 
 import bio.cosy.feddb.core.api.app.CommunicationEngine;
+import bio.cosy.feddb.core.api.workflow.WorkflowDTO;
+import bio.cosy.feddb.core.api.workflow.node.WorkflowNodeDetailDTO;
 import de.unihamburg.daibetes.api.app.FederatedAppEntity;
 import de.unihamburg.daibetes.api.app.version.FederatedAppVersionEntity;
 import de.unihamburg.daibetes.api.workflow.node.WorkflowNodeEntity;
 import de.unihamburg.daibetes.execution.run.ExecutionRunEntity;
 import de.unihamburg.daibetes.execution.step.ExecutionRunStepAO;
 import de.unihamburg.daibetes.execution.step.ExecutionRunStepEntity;
+import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.ClientErrorException;
 import org.junit.jupiter.api.Test;
 
@@ -76,5 +79,20 @@ class FederatedTrainingSetupBOFlowerTest {
         assertDoesNotThrow(() -> setupBO().checkNoOtherFlowerTraining(runWithStep(CommunicationEngine.FL_NET)));
 
         verify(stepAO, never()).listOtherOpenFlowerRunIds(any());
+    }
+
+    @Test
+    void aFlowerToolCannotRunInATre() {
+        WorkflowNodeDetailDTO node = new WorkflowNodeDetailDTO();
+        node.setNodeId("flower-node");
+        node.setCommunicationEngine(CommunicationEngine.FLOWER);
+        node.setSupportsFederatedLearning(false);
+        WorkflowDTO workflow = new WorkflowDTO();
+        workflow.setNodes(List.of(node));
+
+        BadRequestException e = assertThrows(BadRequestException.class,
+                () -> setupBO().checkTreWorkflow(workflow, null));
+
+        assertTrue(e.getMessage().contains("flower-node"), e.getMessage());
     }
 }

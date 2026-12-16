@@ -1,5 +1,6 @@
 package bio.cosy.feddb.core.api.workflow.node;
 
+import bio.cosy.feddb.core.api.app.CommunicationEngine;
 import bio.cosy.feddb.core.api.app.FederatedAppDetailDTO;
 import bio.cosy.feddb.core.api.app.FederatedAppVersionDTO;
 import bio.cosy.feddb.core.api.app.config.ToolInputConfigDTO;
@@ -29,7 +30,16 @@ public class WorkflowNodeDetailDTO extends WorkflowNodeDTO {
     }
 
 
+    /**
+     * A Flower tool always needs it, whatever it was published with: a clinic's SuperNode dials the
+     * platform's SuperLink at its public address, which an internal-only container network cannot
+     * reach. Asking for it here also makes a clinic decide on such a training by hand, as for any
+     * other tool that goes online.
+     */
     public boolean needsInternetAccess() {
+        if (usesFlower()) {
+            return true;
+        }
         return resolveAccessFlag(FederatedAppVersionDTO::getNeedsInternetAccess,
                 FederatedAppDetailDTO::getNeedsInternetAccess);
     }
@@ -46,6 +56,11 @@ public class WorkflowNodeDetailDTO extends WorkflowNodeDTO {
             return true;
         }
         return appDetail != null && Boolean.TRUE.equals(appDetail.getSupportsFederatedLearning());
+    }
+
+    public boolean usesFlower() {
+        return isFlowerCommunicator()
+                || appDetail != null && appDetail.getCommunicationEngine() == CommunicationEngine.FLOWER;
     }
 
     private boolean resolveAccessFlag(Function<FederatedAppVersionDTO, Boolean> fromVersion,

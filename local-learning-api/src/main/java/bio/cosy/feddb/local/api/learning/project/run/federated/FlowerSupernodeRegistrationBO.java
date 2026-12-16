@@ -6,6 +6,7 @@ import bio.cosy.feddb.core.execution.run.dto.FlowerSupernodeKeyDTO;
 import bio.cosy.feddb.core.execution.run.dto.FlowerSupernodeRegisteredDTO;
 import bio.cosy.feddb.core.execution.run.types.AppMessageTypeEnum;
 import bio.cosy.feddb.core.execution.run.types.AppRunTypeEnum;
+import bio.cosy.feddb.core.helper.PendingRequests;
 import bio.cosy.feddb.local.api.eam.WebsocketSender;
 import bio.cosy.feddb.local.api.learning.project.LearningProjectAO;
 import bio.cosy.feddb.local.api.learning.project.LearningProjectEntity;
@@ -19,9 +20,8 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 
-import java.util.Map;
+import java.time.Duration;
 import java.util.Optional;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Passes a clinic's Flower SuperNode registration through this clinic: the app's public key goes up to the
@@ -33,8 +33,12 @@ import java.util.concurrent.ConcurrentHashMap;
 @ApplicationScoped
 public class FlowerSupernodeRegistrationBO {
 
+    // The app stops asking after 600s (pyfedappwrap's SUPERNODE_REGISTRATION_TIMEOUT_SECONDS); an answer that has
+    // not come by then never will.
+    static final Duration PENDING_TIME_TO_LIVE = Duration.ofMinutes(15);
+
     // request id -> attempt whose app asked, until the answer arrives
-    private final Map<String, Long> pending = new ConcurrentHashMap<>();
+    private final PendingRequests<Long> pending = new PendingRequests<>(PENDING_TIME_TO_LIVE);
 
     @Inject
     ExecutionAttemptAO attemptAO;
@@ -67,7 +71,8 @@ public class FlowerSupernodeRegistrationBO {
 
     /** Hands the platform's answer to the attempt that asked. */
     public void forwardAnswer(FlowerSupernodeRegisteredDTO registered) {
-        Long attemptId = registered == null || registered.getRequestId() == null ? null : pending.remove(registered.getRequestId());
+        Long attemptId = registered == null || registered.getRequestId() == null ? null
+                : pending.remove(registered.getRequestId()).orElse(null);
         if (attemptId == null) {
             Log.warnf("Ignoring a Flower SuperNode registration answer nobody here is waiting for");
             return;

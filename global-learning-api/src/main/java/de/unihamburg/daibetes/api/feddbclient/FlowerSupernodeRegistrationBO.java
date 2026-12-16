@@ -7,6 +7,7 @@ import bio.cosy.feddb.core.execution.run.dto.FlowerSupernodeRegisteredDTO;
 import bio.cosy.feddb.core.execution.run.types.AppConnectionTypesEnum;
 import bio.cosy.feddb.core.execution.run.types.AppMessageTypeEnum;
 import bio.cosy.feddb.core.execution.run.types.AppRunTypeEnum;
+import bio.cosy.feddb.core.helper.PendingRequests;
 import de.unihamburg.daibetes.api.project.training.federated.FederatedTrainingFlowerAggregatorBO;
 import de.unihamburg.daibetes.execution.attempt.ExecutionAttemptWebsocketService;
 import io.quarkus.arc.log.LoggerName;
@@ -16,10 +17,9 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import org.jboss.logging.Logger;
 
-import java.util.Map;
+import java.time.Duration;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Lets a clinic's Flower SuperNode join the platform's SuperLink, which only admits registered SuperNodes once it
@@ -42,8 +42,12 @@ public class FlowerSupernodeRegistrationBO {
     record Pending(String clinicConnectionId, Long aggregatorAttemptId) {
     }
 
+    // A clinic stops asking after 600s (pyfedappwrap's SUPERNODE_REGISTRATION_TIMEOUT_SECONDS); an answer that has
+    // not come by then never will - the aggregator went away.
+    static final Duration PENDING_TIME_TO_LIVE = Duration.ofMinutes(15);
+
     // request id -> who asked and which aggregator was asked, until the aggregator answers
-    private final Map<String, Pending> pending = new ConcurrentHashMap<>();
+    private final PendingRequests<Pending> pending = new PendingRequests<>(PENDING_TIME_TO_LIVE);
 
     @Inject
     FLNetClientBroadcastBO broadcastBO;
@@ -101,7 +105,7 @@ public class FlowerSupernodeRegistrationBO {
         if (registered == null || registered.getRequestId() == null) {
             return;
         }
-        Pending asked = pending.get(registered.getRequestId());
+        Pending asked = pending.get(registered.getRequestId()).orElse(null);
         if (asked == null || !Objects.equals(asked.aggregatorAttemptId(), aggregatorAttemptId)) {
             logger.warnf("Ignoring a Flower SuperNode registration answer of attempt %d nobody is waiting for", aggregatorAttemptId);
             return;
