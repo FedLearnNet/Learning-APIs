@@ -8,15 +8,9 @@ import lombok.EqualsAndHashCode;
 @Data
 @EqualsAndHashCode(callSuper = true)
 public class ContainerLogDTO extends BaseDTO {
-    private Long appId;
+    private Long executionAttemptId;
 
     private String appImage;
-
-    private Long workflowId;
-
-    private Long workflowStep;
-
-    private Long workflowMaxSteps;
 
     private String containerName;
 

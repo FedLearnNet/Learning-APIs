@@ -67,10 +67,6 @@ public interface VolumeServiceClient {
     Response moveFilesToOutput(@PathParam("workflowId") Long workflowId,
                                @PathParam("workflowNodeId") Long workflowNodeId);
 
-    @GET
-    @Path("{name}/size")
-    Response volumeSize(@PathParam("name") String name);
-
     @DELETE
     @Path("{name}")
     Response removeVolume(@PathParam("name") String name);

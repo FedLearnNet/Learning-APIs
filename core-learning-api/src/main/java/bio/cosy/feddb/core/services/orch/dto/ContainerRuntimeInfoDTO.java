@@ -9,7 +9,7 @@ import java.util.List;
 @Data
 public class ContainerRuntimeInfoDTO {
 
-    // docker or kubernetes
+    // DOCKER or KUBERNETES
     private String runtime;
 
     private String version;

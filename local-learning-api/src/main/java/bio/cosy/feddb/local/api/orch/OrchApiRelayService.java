@@ -82,13 +82,13 @@ public interface OrchApiRelayService {
     Response removeVolume(@PathParam("name") String name);
 
     @GET
-    @Path("fc")
+    @Path("container/fc")
     @Operation(summary = "List all FeatureCloud containers")
     @APIResponse(responseCode = "200", description = "List of FeatureCloud containers")
     List<ContainerDTO> listFeatureCloud();
 
     @DELETE
-    @Path("fc")
+    @Path("container/fc")
     @Operation(summary = "Stop and remove multiple containers")
     @APIResponse(responseCode = "200", description = "Container cleanup initiated in background")
     Response cleanupContainers(List<String> containerIds, @QueryParam("cleanup") boolean cleanup);
