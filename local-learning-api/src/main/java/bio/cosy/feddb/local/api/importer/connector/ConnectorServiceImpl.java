@@ -11,6 +11,7 @@ import bio.cosy.feddb.local.api.importer.run.*;
 import bio.cosy.feddb.local.api.importer.run.preview.ConnectorPreviewBO;
 import bio.cosy.feddb.local.api.importer.run.preview.cache.ConnectorPreviewTransformationCacheBO;
 import bio.cosy.feddb.local.api.importer.run.preview.PreviewResponseDTO;
+import bio.cosy.feddb.local.api.importer.run.preview.TransformedPreviewSampleBO;
 import bio.cosy.feddb.local.api.importer.validation.ConnectorValidationBO;
 import bio.cosy.feddb.local.api.importer.validation.ConnectorValidationBulkRequestDTO;
 import bio.cosy.feddb.local.api.importer.validation.ConnectorValidationResultDTO;
@@ -46,6 +47,9 @@ public class ConnectorServiceImpl implements ConnectorService {
 
     @Inject
     PreviewValidationBO previewValidationBO;
+
+    @Inject
+    TransformedPreviewSampleBO previewSampleBO;
 
     @Inject
     ConnectorRunBO runBO;
@@ -164,11 +168,10 @@ public class ConnectorServiceImpl implements ConnectorService {
     }
 
     @Override
-    @Transactional
     public PreviewResponseDTO previewConnector(ConnectorConfigDTO connectorConfigDTO) {
         String keycloakId = userIdentity.getKeycloakId();
         cohortMemberAuthBO.checkForEdit(connectorConfigDTO.getCohortId(), keycloakId);
-        return previewBO.preview(connectorConfigDTO);
+        return previewSampleBO.preview(connectorConfigDTO, keycloakId);
     }
 
     @Override
@@ -219,7 +222,7 @@ public class ConnectorServiceImpl implements ConnectorService {
         String keycloakId = userIdentity.getKeycloakId();
         return Multi.createFrom().deferred(() -> {
                     cohortMemberAuthBO.checkForEdit(request.getCohortId(), keycloakId);
-                    return previewValidationBO.validate(request);
+                    return previewValidationBO.validate(request, keycloakId);
                 })
                 .runSubscriptionOn(Infrastructure.getDefaultExecutor());
     }

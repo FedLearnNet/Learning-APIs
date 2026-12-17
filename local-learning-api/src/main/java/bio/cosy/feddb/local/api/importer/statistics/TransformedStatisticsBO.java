@@ -59,8 +59,9 @@ import java.util.stream.Stream;
  * re-profiles the transformed rows. Untouched columns use their complete upload-time profiles in
  * {@code PreviewValidationBO}; only transformed values use this interactive sample.</p>
  *
- * <p>Remote app-based transformers require the execution subsystem and are not executed here; the
- * caller warns about columns they produce and lets the user add categories manually.</p>
+ * <p>App-based transformers are not executed here; a request with Custom code goes through
+ * {@code TransformedPreviewSampleBO} and {@link #profilesOf}. For other app-based transformers the caller
+ * warns about the columns they produce and lets the user add categories manually.</p>
  */
 @ApplicationScoped
 public class TransformedStatisticsBO {
@@ -181,6 +182,13 @@ public class TransformedStatisticsBO {
             fileEntity.setTransformedStatisticsCacheKey(cacheKey);
             fileEntity.setTransformedStatistics(profiles);
             return profiles;
+        }
+    }
+
+    public List<ColumnProfile> profilesOf(List<String> columns, List<Map<String, Object>> rows) {
+        List<String> sourceColumns = columns == null ? List.of() : columns;
+        try (TableData transformed = new TableData(resultColumns(sourceColumns, rows), rows, null)) {
+            return fileHandlerBO.getColumnProfiles(transformed);
         }
     }
 

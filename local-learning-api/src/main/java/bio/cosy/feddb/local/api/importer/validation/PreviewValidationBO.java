@@ -6,6 +6,8 @@ import bio.cosy.feddb.local.api.importer.files.read.TableDataProfileBO;
 import bio.cosy.feddb.local.api.importer.files.table.SheetMergePlan;
 import bio.cosy.feddb.local.api.importer.files.table.TableData;
 import bio.cosy.feddb.local.api.importer.mapping.ConnectorMappingDTO;
+import bio.cosy.feddb.local.api.importer.run.preview.TransformedPreviewSample;
+import bio.cosy.feddb.local.api.importer.run.preview.TransformedPreviewSampleBO;
 import bio.cosy.feddb.local.api.importer.mapping.ConnectorValueMappingConfigDTO;
 import bio.cosy.feddb.local.api.importer.statistics.TransformedStatisticsBO;
 import bio.cosy.feddb.local.api.importer.transformer.ConnectorTransformerDTO;
@@ -17,12 +19,17 @@ import org.apache.commons.lang3.math.NumberUtils;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 import java.util.*;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Supplier;
 
 @ApplicationScoped
 public class PreviewValidationBO {
 
     @Inject
     TransformedStatisticsBO transformedStatisticsBO;
+
+    @Inject
+    TransformedPreviewSampleBO previewSampleBO;
 
     @Inject
     ConnectorValidationBO validationBO;
@@ -36,16 +43,18 @@ public class PreviewValidationBO {
     @ConfigProperty(name = "connector.preview-validation.max-categorical-values", defaultValue = "50")
     int maxCategoricalValues;
 
-    public Multi<PreviewValidationResponseDTO> validate(PreviewValidationRequestDTO request) {
-        return Multi.createFrom().deferred(() -> validationStream(request));
+    public Multi<PreviewValidationResponseDTO> validate(PreviewValidationRequestDTO request, String keycloakId) {
+        return Multi.createFrom().deferred(() -> validationStream(request, keycloakId));
     }
 
-    private Multi<PreviewValidationResponseDTO> validationStream(PreviewValidationRequestDTO request) {
+    private Multi<PreviewValidationResponseDTO> validationStream(PreviewValidationRequestDTO request, String keycloakId) {
+        // Set once the Custom code steps ran on the sample; the warnings read it when a column is validated.
+        AtomicReference<TransformedPreviewSample> codeSample = new AtomicReference<>();
         Map<String, ConnectorMappingDTO> mappingByColumn = mappingByColumn(request.getSchemaMapping());
         Map<String, PreviewValidationRequestElementDTO> elementByMapping =
                 elementByMapping(request.getElements());
         ColumnWarningContext warningContext = buildWarningContext(
-                request.getSchemaMapping(), request.getTransformer());
+                request.getSchemaMapping(), request.getTransformer(), codeSample::get);
 
         TransformationImpact impact = transformationImpact(request);
         List<ColumnProfile> sourceProfiles = impact.structuralChange()
@@ -79,15 +88,7 @@ public class PreviewValidationBO {
                 || impact.hasTransformers()
                 || sourceProfiles.isEmpty();
         Multi<PreviewValidationResponseDTO> transformedResults = needsTransformedProfiles
-                ? Multi.createFrom().item(() -> transformedStatisticsBO.getTransformedStatistics(
-                        request.getCohortId(),
-                        request.getInputConfig(),
-                        request.getUploadInfo(),
-                        request.getMergeConfig(),
-                        request.getPivotConfig(),
-                        request.getTransformer(),
-                        request.getSchemaMapping()
-                ))
+                ? Multi.createFrom().item(() -> transformedProfiles(request, keycloakId, codeSample))
                 .onItem().transformToMultiAndConcatenate(profiles -> Multi.createFrom().iterable(
                         profiles == null ? List.<ColumnProfile>of() : profiles))
                 .filter(Objects::nonNull)
@@ -106,6 +107,24 @@ public class PreviewValidationBO {
                 fastResults,
                 transformedResults
         );
+    }
+
+    private List<ColumnProfile> transformedProfiles(PreviewValidationRequestDTO request,
+                                                    String keycloakId,
+                                                    AtomicReference<TransformedPreviewSample> codeSample) {
+        if (TransformedPreviewSampleBO.hasCodeTransformer(request.getTransformer())) {
+            TransformedPreviewSample sample = previewSampleBO.sample(request.toConnectorConfig(), keycloakId);
+            codeSample.set(sample);
+            return transformedStatisticsBO.profilesOf(sample.columns(), sample.rows());
+        }
+        return transformedStatisticsBO.getTransformedStatistics(
+                request.getCohortId(),
+                request.getInputConfig(),
+                request.getUploadInfo(),
+                request.getMergeConfig(),
+                request.getPivotConfig(),
+                request.getTransformer(),
+                request.getSchemaMapping());
     }
 
     private PreviewValidationResponseDTO pendingResponse(String column) {
@@ -339,18 +358,25 @@ public class PreviewValidationBO {
      * why. See {@link PreviewValidationWarningType}.
      */
     private ColumnWarningContext buildWarningContext(
-            List<ConnectorMappingDTO> schemaMapping, List<ConnectorTransformerDTO> transformers) {
+            List<ConnectorMappingDTO> schemaMapping, List<ConnectorTransformerDTO> transformers,
+            Supplier<TransformedPreviewSample> codeSample) {
         Set<String> transformerOutputs = new HashSet<>();
-        Set<String> appTransformerOutputs = new HashSet<>();
+        Map<String, Integer> appTransformerOutputs = new HashMap<>();
+        Set<Integer> codeSteps = new HashSet<>();
         if (transformers != null) {
-            for (ConnectorTransformerDTO transformer : transformers) {
+            for (int index = 0; index < transformers.size(); index++) {
+                int step = index + 1;
+                ConnectorTransformerDTO transformer = transformers.get(index);
                 if (transformer == null) {
                     continue;
                 }
                 Set<String> outputs = transformerOutputColumns(transformer);
                 transformerOutputs.addAll(outputs);
                 if (transformer.isAppBased()) {
-                    appTransformerOutputs.addAll(outputs);
+                    outputs.forEach(output -> appTransformerOutputs.put(output, step));
+                    if (transformer.isCodeTransformer()) {
+                        codeSteps.add(step);
+                    }
                 }
             }
         }
@@ -374,7 +400,7 @@ public class PreviewValidationBO {
             }
         }
 
-        return new ColumnWarningContext(transformerOutputs, appTransformerOutputs, referenceCount, keyColumns);
+        return new ColumnWarningContext(transformerOutputs, appTransformerOutputs, codeSteps, codeSample, referenceCount, keyColumns);
     }
 
     private Set<String> transformerOutputColumns(ConnectorTransformerDTO transformer) {
@@ -415,18 +441,27 @@ public class PreviewValidationBO {
      */
     private record ColumnWarningContext(
             Set<String> transformerOutputs,
-            Set<String> appTransformerOutputs,
+            Map<String, Integer> appTransformerOutputs,
+            Set<Integer> codeSteps,
+            Supplier<TransformedPreviewSample> codeSample,
             Map<String, Integer> referenceCount,
             Set<String> keyColumns
     ) {
         List<PreviewValidationWarningDTO> warningsFor(String column) {
             List<PreviewValidationWarningDTO> warnings = new ArrayList<>();
 
-            if (appTransformerOutputs.contains(column)) {
-                warnings.add(new PreviewValidationWarningDTO(
-                        PreviewValidationWarningType.APP_TRANSFORMER_OUTPUT,
-                        "Column '" + column + "' is produced by an app-based transformer, so its "
-                                + "categories cannot be computed here. Add expected values manually."));
+            Integer appStep = appTransformerOutputs.get(column);
+            if (appStep != null) {
+                TransformedPreviewSample sample = codeSample.get();
+                boolean applied = codeSteps.contains(appStep) && sample != null && sample.applied(appStep);
+                if (!applied) {
+                    String reason = sample == null ? null : sample.reasonFor(appStep).orElse(null);
+                    warnings.add(new PreviewValidationWarningDTO(
+                            PreviewValidationWarningType.APP_TRANSFORMER_OUTPUT,
+                            "Column '" + column + "' is produced by an app-based transformer, so its "
+                                    + "categories cannot be computed here. Add expected values manually."
+                                    + (reason == null ? "" : " " + reason)));
+                }
             }
             if (keyColumns.contains(column) && transformerOutputs.contains(column)) {
                 warnings.add(new PreviewValidationWarningDTO(

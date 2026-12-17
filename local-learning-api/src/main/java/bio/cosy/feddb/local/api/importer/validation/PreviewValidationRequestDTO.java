@@ -1,5 +1,6 @@
 package bio.cosy.feddb.local.api.importer.validation;
 
+import bio.cosy.feddb.local.api.importer.connector.ConnectorConfigDTO;
 import bio.cosy.feddb.local.api.importer.connector.SafeUploadInfoDeserializer;
 import bio.cosy.feddb.local.api.importer.connector.input.ConnectorInputConfigDTO;
 import bio.cosy.feddb.local.api.importer.extract.PivotConfigDTO;
@@ -18,6 +19,8 @@ import java.util.Map;
 public class PreviewValidationRequestDTO {
     private List<PreviewValidationRequestElementDTO> elements;
 
+    private Long connectorId;
+
     @NotNull(message = "Cohort ID is required")
     private Long cohortId;
 
@@ -33,4 +36,13 @@ public class PreviewValidationRequestDTO {
 
     /** Transformer pipeline, so categories are computed on the transformed data. */
     private List<ConnectorTransformerDTO> transformer;
+
+    private Integer previewRows;
+
+    public ConnectorConfigDTO toConnectorConfig() {
+        ConnectorConfigDTO config = new ConnectorConfigDTO(
+                connectorId, cohortId, inputConfig, uploadInfo, transformer, schemaMapping, mergeConfig, pivotConfig);
+        config.setPreviewRows(previewRows);
+        return config;
+    }
 }
