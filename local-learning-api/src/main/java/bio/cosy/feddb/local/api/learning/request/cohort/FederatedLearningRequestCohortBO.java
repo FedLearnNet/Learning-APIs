@@ -57,6 +57,7 @@ public class FederatedLearningRequestCohortBO {
             } else if (permissionBO.grantsAutoTrainingAccess(permissions, mode, certificationLevel,
                     needsInternetAccess, needsHostAccess)) {
                 decision.setStatus(FederatedLearningRequestCohortStatus.APPROVED);
+                decision.setCoOwnershipConsent(true);
             } else {
                 decision.setStatus(FederatedLearningRequestCohortStatus.PENDING);
             }
@@ -126,8 +127,9 @@ public class FederatedLearningRequestCohortBO {
 
     public int decidePending(Long requestId,
                              Set<Long> cohortIds,
-                             FederatedLearningRequestCohortStatus status) {
-        return ao.decidePending(requestId, cohortIds, status);
+                             FederatedLearningRequestCohortStatus status,
+                             boolean coOwnershipConsent) {
+        return ao.decidePending(requestId, cohortIds, status, coOwnershipConsent);
     }
 
     private boolean canDecide(Long cohortId, String keycloakId) {

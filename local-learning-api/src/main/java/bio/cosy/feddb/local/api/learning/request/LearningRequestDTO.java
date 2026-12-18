@@ -23,6 +23,7 @@ public class LearningRequestDTO extends BaseDTO {
 
     private Boolean modelNeedToBePublic;
     private Boolean modelCanBePublic;
+    private Boolean coOwnershipConsent;
     private Boolean platformIsCoordinator;
     private ExecutionMode executionMode;
 

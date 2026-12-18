@@ -28,6 +28,9 @@ import bio.cosy.feddb.local.api.learning.project.LearningProjectAO;
 import bio.cosy.feddb.local.api.learning.project.LearningProjectEntity;
 import bio.cosy.feddb.local.api.learning.project.run.LearningRunBO;
 import bio.cosy.feddb.local.api.learning.request.*;
+import bio.cosy.feddb.local.api.learning.request.cohort.FederatedLearningRequestCohortAO;
+import bio.cosy.feddb.local.api.learning.request.cohort.FederatedLearningRequestCohortEntity;
+import bio.cosy.feddb.local.api.learning.request.cohort.FederatedLearningRequestCohortStatus;
 import bio.cosy.feddb.local.api.query.LocalQueryDTO;
 import bio.cosy.feddb.local.api.query.QueryBO;
 import bio.cosy.feddb.local.api.query.QueryResultDTO;
@@ -91,6 +94,9 @@ class FederatedLearningRequestE2ETest {
 
     @Inject
     PatientLearningAO patientLearningAO;
+
+    @Inject
+    FederatedLearningRequestCohortAO cohortDecisionAO;
 
     @InjectMock
     WebsocketSender websocketSender;
@@ -163,6 +169,7 @@ class FederatedLearningRequestE2ETest {
         LearningRequestDTO update = new LearningRequestDTO();
         update.setStatus(LearningRequestStatus.APPROVED);
         update.setModelCanBePublic(false);
+        update.setCoOwnershipConsent(true);
 
         given()
                 .contentType(ContentType.JSON)
@@ -189,6 +196,69 @@ class FederatedLearningRequestE2ETest {
 
     @Test
     @TestSecurity(user = "admin", roles = "admin")
+    void approvingWithoutCoOwnershipConsentIsRefusedAndKeepsTheRequestPending() {
+        String globalExperimentId = "no-consent-" + UUID.randomUUID();
+        requestBO.handleLearningRequest(buildIncomingRequest(globalExperimentId, false));
+
+        Long requestId = inTransaction(() -> requestAO
+                .findByGlobalFLExperimentUniqueId(globalExperimentId)
+                .orElseThrow()
+                .getId());
+
+        LearningRequestDTO update = new LearningRequestDTO();
+        update.setStatus(LearningRequestStatus.APPROVED);
+        update.setModelCanBePublic(false);
+
+        given()
+                .contentType(ContentType.JSON)
+                .body(update)
+                .when()
+                .put("/{id}", requestId)
+                .then()
+                .statusCode(400);
+
+        assertEquals(LearningRequestStatus.PENDING,
+                inTransaction(() -> requestAO.findById(requestId).getStatus()));
+        assertTrue(inTransaction(() -> cohortDecisionAO.findByRequest(requestId).stream()
+                .noneMatch(FederatedLearningRequestCohortEntity::isCoOwnershipConsent)));
+        verify(websocketSender, never()).sendLearningClientResponse(anyInt(), eq(globalExperimentId), anyString(), any());
+    }
+
+    @Test
+    @TestSecurity(user = "admin", roles = "admin")
+    void approvingRecordsTheCoOwnershipConsent() {
+        String globalExperimentId = "consent-" + UUID.randomUUID();
+        requestBO.handleLearningRequest(buildIncomingRequest(globalExperimentId, false));
+
+        Long requestId = inTransaction(() -> requestAO
+                .findByGlobalFLExperimentUniqueId(globalExperimentId)
+                .orElseThrow()
+                .getId());
+
+        LearningRequestDTO update = new LearningRequestDTO();
+        update.setStatus(LearningRequestStatus.APPROVED);
+        update.setModelCanBePublic(false);
+        update.setCoOwnershipConsent(true);
+
+        given()
+                .contentType(ContentType.JSON)
+                .body(update)
+                .when()
+                .put("/{id}", requestId)
+                .then()
+                .statusCode(200)
+                .body("status", is("APPROVED"));
+
+        List<FederatedLearningRequestCohortEntity> decisions =
+                inTransaction(() -> cohortDecisionAO.findByRequest(requestId));
+        assertFalse(decisions.isEmpty());
+        decisions.stream()
+                .filter(decision -> decision.getStatus() == FederatedLearningRequestCohortStatus.APPROVED)
+                .forEach(decision -> assertTrue(decision.isCoOwnershipConsent()));
+    }
+
+    @Test
+    @TestSecurity(user = "admin", roles = "admin")
     void approvingWithASelectionKeepsOnlyTheSelectedPatients() {
         String globalExperimentId = "trim-" + UUID.randomUUID();
         requestBO.handleLearningRequest(buildIncomingRequest(globalExperimentId, true));
@@ -208,6 +278,7 @@ class FederatedLearningRequestE2ETest {
         LearningRequestDTO update = new LearningRequestDTO();
         update.setStatus(LearningRequestStatus.APPROVED);
         update.setModelCanBePublic(true);
+        update.setCoOwnershipConsent(true);
         update.setRequestPatients(List.of(selected));
 
         given()
@@ -276,6 +347,7 @@ class FederatedLearningRequestE2ETest {
         LearningRequestDTO approval = new LearningRequestDTO();
         approval.setStatus(LearningRequestStatus.APPROVED);
         approval.setModelCanBePublic(true);
+        approval.setCoOwnershipConsent(true);
 
         given()
                 .contentType(ContentType.JSON)
