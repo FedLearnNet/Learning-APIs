@@ -116,6 +116,13 @@ public class FLNetClientBroadcastBO {
                 });
     }
 
+    /** Tells the clinics of a training that the platform's Flower aggregator of a step finished. */
+    public void flowerRunEnded(final String globalUniqueExperimentId, final String currentNodeId) {
+        logger.infof("Flower run of node %s of experiment %s ended", currentNodeId, globalUniqueExperimentId);
+        sendMessageToExperiment(new FedDBClientDataDTO<>(FedDBClientTypeEnum.FLOWER_RUN_ENDED,
+                new FlowerRunEndedDTO(globalUniqueExperimentId, currentNodeId)), globalUniqueExperimentId);
+    }
+
     /**
      * Answers a relay certificate signing request on the connection it was received from.
      */

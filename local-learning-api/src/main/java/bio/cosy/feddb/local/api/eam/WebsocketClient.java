@@ -6,6 +6,7 @@ import bio.cosy.feddb.core.api.socket.*;
 import bio.cosy.feddb.local.api.learning.project.run.LearningRunBO;
 import bio.cosy.feddb.core.execution.run.dto.FlowerSupernodeRegisteredDTO;
 import bio.cosy.feddb.local.api.learning.project.run.federated.FederatedLearningProgressBO;
+import bio.cosy.feddb.local.api.learning.project.run.federated.FlowerRunEndBO;
 import bio.cosy.feddb.local.api.learning.project.run.federated.FlowerSupernodeRegistrationBO;
 import bio.cosy.feddb.local.api.learning.request.LearningRequestBO;
 import bio.cosy.feddb.local.api.learning.request.metrics.RequestRunMetricsBO;
@@ -45,6 +46,9 @@ public class WebsocketClient {
 
     @Inject
     FlowerSupernodeRegistrationBO flowerSupernodeRegistrationBO;
+
+    @Inject
+    FlowerRunEndBO flowerRunEndBO;
 
     @Inject
     WebSocketClientState state;
@@ -201,6 +205,10 @@ public class WebsocketClient {
             }
             if (m.getMessageType().equals(FedDBClientTypeEnum.FLOWER_SUPERNODE_REGISTERED)) {
                 flowerSupernodeRegistrationBO.forwardAnswer(objectMapper.convertValue(m.getMessage(), FlowerSupernodeRegisteredDTO.class));
+                return noResponse();
+            }
+            if (m.getMessageType().equals(FedDBClientTypeEnum.FLOWER_RUN_ENDED)) {
+                flowerRunEndBO.forwardEndTransactional(objectMapper.convertValue(m.getMessage(), FlowerRunEndedDTO.class));
                 return noResponse();
             }
             if (m.getMessageType().equals(FedDBClientTypeEnum.RELAY_CERT)) {

@@ -5,6 +5,7 @@ import bio.cosy.feddb.core.api.socket.LearningClientSyncResponseDTO;
 import bio.cosy.feddb.core.execution.ExecutionMode;
 import bio.cosy.feddb.core.execution.event.ExecutionEventPublisher;
 import bio.cosy.feddb.core.execution.run.types.RunStatusTypes;
+import de.unihamburg.daibetes.api.feddbclient.FLNetClientBroadcastBO;
 import de.unihamburg.daibetes.api.project.membership.ProjectMembershipAO;
 import de.unihamburg.daibetes.execution.attempt.ExecutionAttemptAO;
 import de.unihamburg.daibetes.execution.attempt.ExecutionAttemptEntity;
@@ -65,6 +66,9 @@ public class FederatedTrainingBO {
 
     @Inject
     FederatedTrainingCleanupBO cleanupBO;
+
+    @Inject
+    FLNetClientBroadcastBO broadcastBO;
 
     @Transactional
     public List<ExecutionRunDetailDTO> listTransactional(Long projectId, ExecutionMode mode, String keycloakId) {
@@ -163,7 +167,16 @@ public class FederatedTrainingBO {
         if (aggregator.getStatus() != RunStatusTypes.FINISHED) {
             Log.errorf("Aggregator of step %d of training %d ended as %s", step.getId(), run.getId(), aggregator.getStatus());
             cleanupBO.stopTraining(experiment, run, ProjectStatus.ERROR);
-        } else if (run.participantStatus() == ProjectStatus.FINISHED) {
+            announceChanged(run);
+            return;
+        }
+        if (FederatedTrainingFlowerAggregatorBO.isFlowerStep(step)) {
+            String globalUniqueId = experiment.getGlobalUniqueId();
+            String nodeId = step.getWorkflowNode().getNodeId();
+            broadcastBO.sendAfterCommit("End of the Flower run of step " + step.getId(),
+                    () -> broadcastBO.flowerRunEnded(globalUniqueId, nodeId));
+        }
+        if (run.participantStatus() == ProjectStatus.FINISHED) {
             Log.infof("Aggregator and all clinics finished step %d of training %d", step.getId(), run.getId());
             nextStep(experiment, run, step);
         }
