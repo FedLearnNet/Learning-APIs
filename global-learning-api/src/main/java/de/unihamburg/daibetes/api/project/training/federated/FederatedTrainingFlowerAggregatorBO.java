@@ -1,13 +1,11 @@
 package de.unihamburg.daibetes.api.project.training.federated;
 
-import bio.cosy.feddb.core.api.app.CommunicationEngine;
 import bio.cosy.feddb.core.execution.event.ExecutionEventPublisher;
 import bio.cosy.feddb.core.execution.run.dto.FederatedRunConfigDTO;
 import bio.cosy.feddb.core.execution.run.dto.FederatedRunEnricher;
 import bio.cosy.feddb.core.execution.run.dto.StartRunDTO;
 import bio.cosy.feddb.core.execution.run.types.RunStatusTypes;
 import bio.cosy.feddb.core.services.orch.dto.StartWorkflowNodeDTO;
-import de.unihamburg.daibetes.api.workflow.node.WorkflowNodeEntity;
 import de.unihamburg.daibetes.config.FLNetConfig;
 import de.unihamburg.daibetes.execution.attempt.ExecutionAttemptAO;
 import de.unihamburg.daibetes.execution.attempt.ExecutionAttemptEntity;
@@ -23,11 +21,8 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * The platform's aggregator for a Flower-based step: one more attempt of the step, without a clinic, that runs in a
- * container on the platform like any other attempt - unlike {@link FederatedTrainingAggregatorBO}, it never joins
- * the FL-Net relay or Controller. Flower's SuperNode&lt;-&gt;SuperLink connection is reached directly through the
- * SuperLink's own exposed port, authenticated at the application layer by Flower itself, so there is nothing to
- * register with the Controller and no CSR to sign - that's why this class is much smaller than the FL-Net one.
+ * The platform's aggregator for a Flower step: one more attempt of the step, without a clinic, that runs the Flower
+ * SuperLink. Unlike {@link FederatedTrainingAggregatorBO} it joins neither the FL-Net relay nor the controller.
  */
 @ApplicationScoped
 public class FederatedTrainingFlowerAggregatorBO {
@@ -44,27 +39,26 @@ public class FederatedTrainingFlowerAggregatorBO {
     @Inject
     FLNetConfig config;
 
-    /** True for a workflow node built from a Flower-tagged tool. */
-    public static boolean isFlowerNode(WorkflowNodeEntity node) {
-        return node != null && node.getToolVersion() != null
-                && node.getToolVersion().getFederatedApp().getCommunicationEngine() == CommunicationEngine.FLOWER;
-    }
-
-    public static boolean isFlowerStep(ExecutionRunStepEntity step) {
-        return isFlowerNode(step.getWorkflowNode());
+    /**
+     * True for a step of a Flower tool.
+     *
+     * @param step the step
+     * @return whether the step's tool uses Flower
+     */
+    public static boolean isFlowerStep(final ExecutionRunStepEntity step) {
+        return step.getWorkflowNode() != null && step.getWorkflowNode().usesFlower();
     }
 
     /**
-     * The platform's own attempt of a Flower step - one of {@link FederatedTrainingAggregatorBO#isAggregator}, but
-     * never carrying a relay config, which is what tells it apart from the FL-Net aggregator attempt.
+     * The platform's own attempt of a Flower step: an aggregator attempt without a relay config.
      */
     public static boolean isFlowerAggregator(ExecutionAttemptEntity attempt) {
         return FederatedTrainingAggregatorBO.isAggregator(attempt) && attempt.getFederation().getRelayConfig() == null;
     }
 
     /**
-     * The Flower aggregator attempt of the step of a training that a clinic takes part in, for registering that
-     * clinic's SuperNode with it - empty if the clinic is no participant, or the step isn't a Flower step.
+     * The Flower aggregator attempt of a training's step that the clinic takes part in, to register the clinic's
+     * SuperNode with; empty if the clinic is no participant or the step is no Flower step.
      */
     @Transactional
     public Optional<Long> findAggregatorAttemptIdTransactional(String globalUniqueId, String nodeId, String clinicId) {
@@ -90,7 +84,7 @@ public class FederatedTrainingFlowerAggregatorBO {
         attempt.setTrialIndex(step.getAttempts().size());
         attempt.setParams(new LinkedHashMap<>(params));
         attempt.setStatus(RunStatusTypes.PENDING);
-        // No relay config at all - this is what distinguishes it from FederatedTrainingAggregatorBO's attempt.
+        // No relay config: that tells it apart from the FL-Net aggregator attempt.
         attempt.federationOrNew();
         step.getAttempts().add(attempt);
         // The aggregator holds the model the step trained.
@@ -102,12 +96,9 @@ public class FederatedTrainingFlowerAggregatorBO {
     }
 
     /**
-     * Publishes the SuperLink's port on the platform's host, so clinics' SuperNodes can reach the
-     * configured superlinkAddress. Without an address no clinic is told where to connect, so
-     * nothing is published. Publishing implies unrestricted outbound access (orch-api: Docker
-     * cannot combine a published port with an internal-only network), set explicitly here.
-     * One host port means one Flower training at a time can run on the platform (enforced by
-     * FederatedTrainingSetupBO#checkNoOtherFlowerTraining).
+     * Publishes the SuperLink's port on the platform's host at the port of the configured superlinkAddress; nothing
+     * without an address. A published port needs internet access in orch-api. One host port allows one Flower
+     * training at a time (FederatedTrainingSetupBO#checkNoOtherFlowerTraining).
      */
     public void customizeContainerStart(StartWorkflowNodeDTO start) {
         FLNetConfig.FlowerConfig flower = config.federatedLearning().flower();
@@ -139,13 +130,8 @@ public class FederatedTrainingFlowerAggregatorBO {
     }
 
     /**
-     * The platform holds no patient data, its aggregator only aggregates - it needs no SuperLink
-     * address to reach, since it runs the SuperLink directly. It gets its own configured address on
-     * the same {@code superlinkAddress} field a clinic's config uses (for its logs), and the step's
-     * TLS material generated at step start (FederatedTrainingSetupBO#flowerClinicSlots): the CA
-     * certificate its clinics trust, and the SuperLink's leaf certificate and key signed by that CA.
-     * A step without stored certificates (only possible for a step started before they existed)
-     * starts its SuperLink without TLS, and its clinics, given no CA either, connect without TLS.
+     * The aggregator's run config: the SuperLink address and the step's certificates generated at step start
+     * (FederatedTrainingSetupBO#flowerClinicSlots): the CA certificate, and the SuperLink's certificate and key.
      */
     public void customizeStartup(ExecutionAttemptEntity attempt, StartRunDTO start) {
         start.setInputFilePaths(new LinkedHashMap<>());

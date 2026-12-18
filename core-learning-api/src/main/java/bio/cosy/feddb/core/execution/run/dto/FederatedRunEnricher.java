@@ -32,13 +32,14 @@ public final class FederatedRunEnricher {
     }
 
     /**
-     * Tags a start as Flower instead of FL-Net: one participant (AGGREGATOR or CLIENT), no relay
-     * and no round count - Flower drives its own rounds through the app's own server_app.py
-     * config, not the platform's hyperparams. {@code config} carries nothing for the aggregator
-     * (it runs its own SuperLink directly); for a clinic it carries where to reach it
-     * ({@link FederatedRunConfigDTO#getSuperlinkAddress()}).
+     * Tags a start as Flower: one participant (AGGREGATOR or CLIENT), no relay and no round count, since the Flower
+     * app sets its own rounds. {@code config} carries the SuperLink address and the step's certificates.
+     *
+     * @param start       the start to tag
+     * @param coordinator whether this is the platform's aggregator
+     * @param config      the Flower part of the run config
      */
-    public static void enrichWithFlower(StartRunDTO start, boolean coordinator, FederatedRunConfigDTO config) {
+    public static void enrichWithFlower(final StartRunDTO start, final boolean coordinator, final FederatedRunConfigDTO config) {
         start.setCommunicationEngine(CommunicationEngine.FLOWER);
         start.setParticipants(List.of(new FederatedRunParticipantDTO(coordinator ? "aggregator" : "clinic",
                 coordinator ? "AGGREGATOR" : "CLIENT", start.getHyperParams(), start.getInputFilePaths())));

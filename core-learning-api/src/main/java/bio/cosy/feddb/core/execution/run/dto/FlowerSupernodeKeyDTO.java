@@ -6,10 +6,8 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 /**
- * A clinic SuperNode's OpenSSH EC public key on its way to the platform's Flower aggregator app, which
- * registers it with its SuperLink ({@code flwr supernode register}) so the SuperNode may connect. Sent by the
- * clinic's app to local and by global to the aggregator's app; the app-side counterpart is pyfedappwrap's
- * {@code FlowerSupernodeKeyDTO}. The clinic re-sends it under the same request id until it gets an answer.
+ * A clinic SuperNode's OpenSSH EC public key on its way to the platform's Flower aggregator app, which registers it
+ * with its SuperLink. Sent by the clinic's app to local, and by global to the aggregator's app.
  */
 @Data
 @NoArgsConstructor

@@ -6,9 +6,8 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 /**
- * The platform's answer to a {@link FlowerSupernodeKeyDTO}, matched by its request id: sent by the aggregator's
- * app to global, by global to the clinic's local and by local to the clinic's app. A failed answer is usually
- * "not ready yet" and the clinic simply asks again.
+ * The platform's answer to a {@link FlowerSupernodeKeyDTO}, matched by its request id. After a failed answer the
+ * clinic asks again.
  */
 @Data
 @NoArgsConstructor

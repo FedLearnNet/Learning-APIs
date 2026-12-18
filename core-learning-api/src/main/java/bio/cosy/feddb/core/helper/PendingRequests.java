@@ -8,9 +8,8 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 
 /**
- * Requests waiting for an answer, by request id. An entry whose answer never comes - the side that should answer
- * went away - is dropped once it is older than the time to live, so the map cannot grow for the lifetime of the
- * server. Expired entries are swept whenever a new request is added: no scheduler needed.
+ * Requests waiting for an answer, by request id. An entry older than the time to live is dropped when a new request
+ * is added.
  */
 public class PendingRequests<V> {
 

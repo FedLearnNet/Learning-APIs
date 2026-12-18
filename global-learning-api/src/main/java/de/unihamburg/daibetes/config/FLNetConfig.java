@@ -273,10 +273,8 @@ public interface FLNetConfig {
 
     interface FlowerConfig {
 
-        // The platform's own externally-reachable SuperLink address (host:port) - what a clinic's
-        // SuperNode connects to for a Flower-tagged step. Empty until the team sets up that
-        // exposure (see Flower_Integration_Plan.md); a Flower step then fails its relay setup with
-        // a clear error instead of silently sending clinics no address at all.
+        // The platform's SuperLink address (host:port) that clinics' SuperNodes connect to. Without it a Flower step
+        // fails at its start.
         Optional<String> superlinkAddress();
 
         // The host port orch-api publishes the platform aggregator's SuperLink on. Defaults to

@@ -21,16 +21,11 @@ public class FederatedLearningRelayInfoDTO {
     private Set<String> orderClientIds;
     private RelayServerAppVersions appVersion;
 
-    // Flower-only: set instead of every other field above when the step's app uses Flower - there
-    // is no FL-Net relay to join, just the platform's own SuperLink to reach. Doubles as the
-    // discriminator {@link #getRunConfig()}'s caller needs to tell a Flower slot from an FL-Net one
-    // (see LearningSetupBO#customizeStartup), since channel/id/key are all null for a Flower slot.
+    // Flower only, set instead of the fields above: the platform's SuperLink address. Tells a Flower slot from an
+    // FL-Net one (LearningSetupBO#customizeStartup).
     private String superlinkAddress;
 
-    // Flower-only: the platform's cached SuperLink CA certificate (PEM text), if one has been
-    // generated and cached yet - see FederatedTrainingSetupBO#flowerClinicSlots. Null on the
-    // platform's very first Flower run ever (nothing cached yet, clinic falls back to
-    // --insecure, same as before this field existed); populated on every run after that.
+    // Flower only: the CA certificate (PEM) generated for this step.
     private String caCertificate;
 
     /**

@@ -39,7 +39,12 @@ public class WorkflowNodeDTO extends BaseDTO {
     //will be calculated on create/update
     private Integer executionOrder;
 
-    public boolean isFlowerCommunicator() {
+    /**
+     * True for a node of a Flower tool.
+     *
+     * @return whether the node's tool uses Flower
+     */
+    public boolean usesFlower() {
         return communicationEngine == CommunicationEngine.FLOWER;
     }
 }

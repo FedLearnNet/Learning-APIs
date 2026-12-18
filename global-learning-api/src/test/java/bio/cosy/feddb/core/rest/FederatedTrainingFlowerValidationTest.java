@@ -21,9 +21,8 @@ import java.util.UUID;
 import static org.hamcrest.Matchers.containsString;
 
 /**
- * Ticket #13's Task 2: a workflow containing a Flower-based tool requires the platform to coordinate - Flower's
- * aggregator (Tool/SuperLink bundle) needs its Fleet API port reachable by clinics' SuperNodes, which only the
- * platform is set up to expose.
+ * A workflow with a Flower tool requires the platform as aggregator: only the platform publishes the SuperLink's
+ * port for the clinics' SuperNodes.
  */
 // Pins platform-aggregator.enabled explicitly: the "platform coordinates a Flower workflow" case needs it, and
 // enabling it does not change the other two cases (checkPlatformIsCoordinatorAllowed only guards the true branch).

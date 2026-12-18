@@ -40,9 +40,6 @@ public class StartRunDTO {
     private Integer totalRounds;
     private boolean distributedTest;
 
-    // Which engine's path the app (pyfedappwrap FederatedWorkerManager) dispatches this start to.
-    // Defaults to FL_NET, same as the app's own default, so every start that is not a Flower one
-    // (including non-federated starts, where this field is simply ignored) keeps behaving exactly
-    // as before this field existed - never serialized as a bare null (see FederatedRunEnricher).
+    // The app (pyfedappwrap) runs a federated start with FL-Net or Flower; ignored for other starts.
     private CommunicationEngine communicationEngine = CommunicationEngine.FL_NET;
 }

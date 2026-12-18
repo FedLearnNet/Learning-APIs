@@ -24,11 +24,9 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
- * Covers the {@code customizeStartup} branch added for ticket #13: a clinic's own step dispatches
- * to {@code FederatedRunEnricher.enrichWithFlower} instead of the FL-Net relay enrichment whenever
- * the step's federation config carries a {@code superlinkAddress} - the discriminator
- * {@link FederatedRunConfigDTO#getSuperlinkAddress()} exists for, since local's own
- * {@code WorkflowNodeEntity} does not (and does not need to) carry a communicationEngine field.
+ * {@code customizeStartup}: a clinic's step uses {@code FederatedRunEnricher.enrichWithFlower} instead of the FL-Net
+ * relay enrichment when the step's federation config carries a {@code superlinkAddress}
+ * ({@link FederatedRunConfigDTO#getSuperlinkAddress()}).
  */
 class LearningSetupBOTest {
 

@@ -24,11 +24,9 @@ import java.time.Duration;
 import java.util.Optional;
 
 /**
- * Passes a clinic's Flower SuperNode registration through this clinic: the app's public key goes up to the
- * global server, the platform aggregator's answer comes back down to the same attempt. Nothing is persisted -
- * the app re-sends its key under the same request id until it gets an answer, so a lost message or a restart
- * here only costs one retry. Unlike FL-Net's relay certificate (see FederatedLearningProgressBO), there is no
- * scheduled retry on this side.
+ * Passes a clinic's Flower SuperNode registration through: the app's public key goes to the global server, the
+ * platform aggregator's answer back to the same attempt. Nothing is persisted: the app re-sends its key under the
+ * same request id until it gets an answer.
  */
 @ApplicationScoped
 public class FlowerSupernodeRegistrationBO {

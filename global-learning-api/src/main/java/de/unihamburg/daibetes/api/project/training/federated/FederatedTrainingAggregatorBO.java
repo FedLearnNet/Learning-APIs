@@ -65,11 +65,8 @@ public class FederatedTrainingAggregatorBO {
     }
 
     /**
-     * True for the platform's own attempt of a federated step, whichever communication engine the tool uses - a
-     * clinic's attempt always has a participant (see addAttempts), the platform's own never does. A Flower-based
-     * step's platform attempt is one of these too (see FederatedTrainingFlowerAggregatorBO#isFlowerAggregator) even
-     * though it carries no relay config at all; callers that need FL-Net's relay/Controller specifically (a relay
-     * config is present) should check that in addition to this.
+     * True for the platform's own attempt of a federated step, FL-Net or Flower: only a clinic's attempt has a
+     * participant. Only the FL-Net one has a relay config.
      */
     public static boolean isAggregator(ExecutionAttemptEntity attempt) {
         return attempt.getFederation() != null && attempt.getFederation().getParticipant() == null;
