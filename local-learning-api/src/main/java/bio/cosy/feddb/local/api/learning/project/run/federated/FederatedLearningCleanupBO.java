@@ -6,6 +6,7 @@ import bio.cosy.feddb.local.api.learning.project.run.LearningCleanupBO;
 import bio.cosy.feddb.local.execution.federation.ExecutionFederationAO;
 import bio.cosy.feddb.local.execution.federation.ExecutionFederationEntity;
 import bio.cosy.feddb.local.execution.run.ExecutionRunEntity;
+import bio.cosy.feddb.local.services.controller.LocalControllerFlowerService;
 import bio.cosy.feddb.local.services.controller.LocalControllerLearningService;
 import io.quarkus.logging.Log;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -26,6 +27,10 @@ public class FederatedLearningCleanupBO extends LearningCleanupBO {
     @RestClient
     LocalControllerLearningService controllerService;
 
+    @Inject
+    @RestClient
+    LocalControllerFlowerService controllerFlowerService;
+
     public void stopTraining(ExecutionRunEntity run) {
         stopControllerRuns(run);
         super.stopTraining(run);
@@ -38,8 +43,14 @@ public class FederatedLearningCleanupBO extends LearningCleanupBO {
 
     // Never throws: a controller that cannot be reached must not break the training, its run stays open.
     public void stopController(ExecutionFederationEntity federation) {
-        if (federation == null || federation.getConfig() == null || federation.getRelayCsr() == null
-                || Boolean.TRUE.equals(federation.getRelayStopped())) {
+        if (federation == null || federation.getConfig() == null || Boolean.TRUE.equals(federation.getRelayStopped())) {
+            return;
+        }
+        if (federation.getConfig().getFlowerRunId() != null) {
+            closeFlowerRun(federation);
+            return;
+        }
+        if (federation.getRelayCsr() == null) {
             return;
         }
         int status;
@@ -57,6 +68,16 @@ public class FederatedLearningCleanupBO extends LearningCleanupBO {
             federation.setRelayStopped(true);
         } else {
             Log.warnf("Controller answered %d when stopping the run of step %d", status, federation.getStep().getId());
+        }
+    }
+
+    private void closeFlowerRun(final ExecutionFederationEntity federation) {
+        String runId = federation.getConfig().getFlowerRunId();
+        try (Response response = controllerFlowerService.close(runId)) {
+            federation.setRelayStopped(true);
+            Log.infof("Closed Flower run %s on the controller (%d)", runId, response.getStatus());
+        } catch (RuntimeException e) {
+            Log.warnf(e, "Could not close Flower run %s on the controller", runId);
         }
     }
 

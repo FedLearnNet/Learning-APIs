@@ -19,6 +19,7 @@ import bio.cosy.feddb.local.execution.federation.ExecutionFederationEntity;
 import bio.cosy.feddb.local.execution.run.ExecutionRunEntity;
 import bio.cosy.feddb.local.execution.step.ExecutionRunStepAO;
 import bio.cosy.feddb.local.execution.step.ExecutionRunStepEntity;
+import bio.cosy.feddb.local.services.controller.LocalControllerFlowerService;
 import bio.cosy.feddb.local.services.controller.LocalControllerLearningService;
 import jakarta.persistence.LockModeType;
 import jakarta.ws.rs.WebApplicationException;
@@ -31,6 +32,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -68,6 +70,7 @@ class FederatedLearningProgressBOTest {
         }
         bo.websocketSender = mock(WebsocketSender.class);
         bo.controllerService = mock(LocalControllerLearningService.class);
+        bo.controllerFlowerService = mock(LocalControllerFlowerService.class);
         bo.config = mock(FLNetClientConfig.class, RETURNS_DEEP_STUBS);
         when(bo.config.relay().certSign().timeout()).thenReturn(Duration.ofMinutes(5));
         when(bo.config.relay().certSign().maxAttempts()).thenReturn(3);
@@ -134,16 +137,34 @@ class FederatedLearningProgressBOTest {
     }
 
     @Test
-    void flowerStepStartsNoControllerAndRequestsNoCertificate() {
+    void flowerStepOpensItsRunOnTheControllerAndRequestsNoCertificate() {
         FederatedLearningProgressBO bo = progressBO();
         FederatedRunConfigDTO flower = new FederatedRunConfigDTO();
-        flower.setSuperlinkAddress("platform.example.org:9300");
+        flower.setFlowerRunId("run-1");
+        flower.setFlowerRelayAddress("platform.example.org:9142");
         federation.setConfig(flower);
+        when(bo.controllerFlowerService.open(new LocalControllerFlowerService.FlowerRunOpenDTO("run-1", "platform.example.org:9142")))
+                .thenReturn(new LocalControllerFlowerService.FlowerRunOpenedDTO("0123456789ab", 8100, "controller-cert"));
 
         bo.startController(step, step.getAttempts().iterator().next());
 
+        assertEquals("0123456789ab:8100", federation.getConfig().getSuperlinkAddress());
+        assertEquals("controller-cert", federation.getConfig().getCaCertificate());
         verifyNoInteractions(bo.controllerService);
         verify(bo.websocketSender, never()).sendRelayCertRequest(any());
+    }
+
+    @Test
+    void flowerStepFailsWhenTheControllerOpensNoListener() {
+        FederatedLearningProgressBO bo = progressBO();
+        FederatedRunConfigDTO flower = new FederatedRunConfigDTO();
+        flower.setFlowerRunId("run-1");
+        flower.setFlowerRelayAddress("platform.example.org:9142");
+        federation.setConfig(flower);
+        when(bo.controllerFlowerService.open(any())).thenReturn(null);
+        ExecutionAttemptEntity attempt = step.getAttempts().iterator().next();
+
+        assertThrows(IllegalStateException.class, () -> bo.startController(step, attempt));
     }
 
     @Test

@@ -35,6 +35,9 @@ public class FederatedTrainingCleanupBO {
     @RestClient
     GlobalRelayService globalRelayService;
 
+    @Inject
+    FederatedTrainingFlowerAggregatorBO flowerAggregatorBO;
+
     public void finishTraining(ExecutionExperimentEntity experiment, ExecutionRunEntity run) {
         run.getParticipants().forEach(participant -> {
             participant.setStatus(RunStatusTypes.FINISHED);
@@ -91,13 +94,15 @@ public class FederatedTrainingCleanupBO {
     }
 
     /**
-     * Ends what a step set up across sites: its relay run, and for a Flower step the SuperLink's private key.
+     * Ends what a step set up across sites: its relay run, and for a Flower step its route at the relay and the
+     * SuperLink's private key.
      *
      * @param federation the step's federation, may be null
      */
     public void endFederation(final ExecutionFederationEntity federation) {
         stopRelay(federation);
         if (federation != null) {
+            flowerAggregatorBO.removeRoute(federation);
             federation.forgetFlowerPrivateKey();
         }
     }

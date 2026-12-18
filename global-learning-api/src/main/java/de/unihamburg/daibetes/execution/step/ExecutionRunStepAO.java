@@ -51,17 +51,6 @@ public class ExecutionRunStepAO extends BaseExecutionRunStepAO<ExecutionRunStepE
     }
 
     /**
-     * Ids of the started trainings other than {@code runId} whose workflow has a Flower step. The platform publishes
-     * a single SuperLink port, so only one of them can run at a time.
-     */
-    public List<Long> listOtherOpenFlowerRunIds(Long runId) {
-        return find("select distinct run.id from ExecutionRunStepEntity where run.id <> ?1 and run.status in ?2 "
-                        + "and workflowNode.federatedAppVersion.federatedApp.communicationEngine = ?3 order by run.id",
-                runId, List.of(RunStatusTypes.STARTED, RunStatusTypes.RUNNING), CommunicationEngine.FLOWER)
-                .project(Long.class).list();
-    }
-
-    /**
      * Ids of the started trainings with a Flower step that started before the given time.
      *
      * @param startedBefore the time

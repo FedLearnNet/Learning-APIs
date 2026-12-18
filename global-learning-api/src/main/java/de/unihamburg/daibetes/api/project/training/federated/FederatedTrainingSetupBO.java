@@ -37,7 +37,6 @@ import de.unihamburg.daibetes.execution.federation.ExecutionFederationMapper;
 import de.unihamburg.daibetes.execution.federation.ExecutionParticipantEntity;
 import de.unihamburg.daibetes.execution.run.ExecutionRunEntity;
 import de.unihamburg.daibetes.execution.run.WorkflowExecutionBO;
-import de.unihamburg.daibetes.execution.step.ExecutionRunStepAO;
 import de.unihamburg.daibetes.execution.step.ExecutionRunStepEntity;
 import de.unihamburg.daibetes.helper.HashUtil;
 import de.unihamburg.daibetes.services.GlobalRelayService;
@@ -45,9 +44,7 @@ import io.quarkus.logging.Log;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.BadRequestException;
-import jakarta.ws.rs.ClientErrorException;
 import jakarta.ws.rs.NotAllowedException;
-import jakarta.ws.rs.core.Response;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.eclipse.microprofile.rest.client.inject.RestClient;
 
@@ -90,8 +87,6 @@ public class FederatedTrainingSetupBO {
     @Inject
     ExecutionAttemptAO attemptAO;
 
-    @Inject
-    ExecutionRunStepAO stepAO;
 
     @Inject
     FederatedTrainingAggregatorBO aggregatorBO;
@@ -139,7 +134,7 @@ public class FederatedTrainingSetupBO {
         }
         WorkflowEntity workflow = workflowBO.cloneWorkflow(workflowBO.getById(project.getWorkflowId()));
         if (!Boolean.TRUE.equals(create.getPlatformIsCoordinator()) && workflowHasFlowerNode(workflow)) {
-            // Clinics' SuperNodes must reach the aggregator's SuperLink; only the platform publishes its port.
+            // The SuperLink runs on the platform, its aggregator; no clinic runs one.
             throw new BadRequestException("This workflow contains a Flower-based tool, which requires the "
                     + "platform to be the aggregator; random-clinic aggregation is not supported for it.");
         }
@@ -232,7 +227,6 @@ public class FederatedTrainingSetupBO {
             throw new NotAllowedException("Platform aggregator support is disabled on this deployment; "
                     + "cannot start this experiment with the platform as coordinator.");
         }
-        checkNoOtherFlowerTraining(run);
         String coordinatorId = experiment.isPlatformIsCoordinator() ? null : chooseClinicCoordinator(run);
         experiment.setStatus(ProjectStatus.RUNNING);
         run.begin(RunStatusTypes.RUNNING);
@@ -292,42 +286,28 @@ public class FederatedTrainingSetupBO {
         return clinics;
     }
 
-    // Every clinic gets the SuperLink address and the step's CA certificate instead of a relay slot. The CA and the
-    // SuperLink's certificate are generated here and stored on the step's federation, where the aggregator's start
-    // reads them.
+    // Every clinic gets the step's Flower run and the relay's Flower address instead of a relay slot; its controller
+    // passes its SuperNode's requests through the relay to the run's SuperLink. The CA and the SuperLink's certificate
+    // are generated here and stored on the step's federation, where the aggregator's start and its route read them.
     private Map<String, FederatedLearningRelayInfoDTO> flowerClinicSlots(ExecutionRunEntity run, ExecutionRunStepEntity step) {
-        String superlinkAddress = config.federatedLearning().flower().superlinkAddress()
+        String relayAddress = config.federatedLearning().flower().relayAddress()
                 .orElseThrow(() -> new IllegalStateException(
-                        "flnet.federated-learning.flower.superlink-address is not configured; step " + step.getId()
+                        "flnet.federated-learning.flower.relay-address is not configured; step " + step.getId()
                                 + " uses a Flower tool and needs it to reach clinics"));
         ExecutionFederationEntity federation = step.federationOrNew();
         if (federation.getFlowerCaCertificate() == null) {
-            federation.setFlowerCertificates(FlowerRunCertificates.generate(superlinkAddress));
+            federation.setFlowerCertificates(FlowerRunCertificates.generate());
             Log.infof("Generated the Flower CA and SuperLink certificate of step %d", step.getId());
         }
-        String caCertificate = federation.getFlowerCaCertificate();
+        String runId = FederatedTrainingFlowerAggregatorBO.flowerRunId(step);
         Map<String, FederatedLearningRelayInfoDTO> clinics = new HashMap<>();
         run.getParticipants().forEach(participant -> {
             FederatedLearningRelayInfoDTO slot = new FederatedLearningRelayInfoDTO();
-            slot.setSuperlinkAddress(superlinkAddress);
-            slot.setCaCertificate(caCertificate);
+            slot.setFlowerRunId(runId);
+            slot.setFlowerRelayAddress(relayAddress);
             clinics.put(participant.getParticipantId(), slot);
         });
         return clinics;
-    }
-
-    // The platform publishes one SuperLink port, so a training with a Flower step waits until no other one runs.
-    void checkNoOtherFlowerTraining(ExecutionRunEntity run) {
-        if (run.getSteps().stream().noneMatch(FederatedTrainingFlowerAggregatorBO::isFlowerStep)) {
-            return;
-        }
-        List<Long> running = stepAO.listOtherOpenFlowerRunIds(run.getId());
-        if (!running.isEmpty()) {
-            throw new ClientErrorException("Another training with a Flower tool is running (training "
-                    + running.stream().map(String::valueOf).collect(Collectors.joining(", "))
-                    + "). Only one can run on the platform at a time; start this one when it has finished.",
-                    Response.Status.CONFLICT);
-        }
     }
 
     private boolean workflowHasFlowerNode(WorkflowEntity workflow) {

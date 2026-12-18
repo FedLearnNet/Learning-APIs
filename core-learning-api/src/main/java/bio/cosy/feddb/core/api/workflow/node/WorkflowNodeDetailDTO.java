@@ -1,5 +1,6 @@
 package bio.cosy.feddb.core.api.workflow.node;
 
+import bio.cosy.feddb.core.api.app.CommunicationEngine;
 import bio.cosy.feddb.core.api.app.FederatedAppDetailDTO;
 import bio.cosy.feddb.core.api.app.FederatedAppVersionDTO;
 import bio.cosy.feddb.core.api.app.config.ToolInputConfigDTO;
@@ -30,15 +31,16 @@ public class WorkflowNodeDetailDTO extends WorkflowNodeDTO {
 
 
     /**
-     * A Flower tool always needs it: a clinic's SuperNode connects to the platform's SuperLink over the internet. It
-     * also makes clinics decide on such a training by hand.
+     * True for a node of a Flower tool: the node says so, or its app does when the node does not carry the engine.
      *
-     * @return whether the node's tool needs internet access
+     * @return whether the node's tool uses Flower
      */
+    @Override
+    public boolean usesFlower() {
+        return super.usesFlower() || appDetail != null && appDetail.getCommunicationEngine() == CommunicationEngine.FLOWER;
+    }
+
     public boolean needsInternetAccess() {
-        if (usesFlower()) {
-            return true;
-        }
         return resolveAccessFlag(FederatedAppVersionDTO::getNeedsInternetAccess,
                 FederatedAppDetailDTO::getNeedsInternetAccess);
     }

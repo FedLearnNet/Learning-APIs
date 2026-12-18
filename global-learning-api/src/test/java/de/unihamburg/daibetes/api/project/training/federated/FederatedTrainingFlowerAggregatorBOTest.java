@@ -4,36 +4,39 @@ import bio.cosy.feddb.core.api.app.CommunicationEngine;
 import bio.cosy.feddb.core.execution.event.ExecutionEventPublisher;
 import bio.cosy.feddb.core.execution.run.dto.FederatedRunConfigDTO;
 import bio.cosy.feddb.core.execution.run.dto.StartRunDTO;
-import bio.cosy.feddb.core.services.orch.dto.StartWorkflowNodeDTO;
-import de.unihamburg.daibetes.config.FLNetConfig;
 import de.unihamburg.daibetes.execution.attempt.ExecutionAttemptAO;
 import de.unihamburg.daibetes.execution.attempt.ExecutionAttemptEntity;
 import de.unihamburg.daibetes.execution.step.ExecutionRunStepEntity;
+import de.unihamburg.daibetes.services.GlobalRelayFlowerService;
+import jakarta.ws.rs.core.Response;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 
 import java.util.Optional;
+import java.util.UUID;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class FederatedTrainingFlowerAggregatorBOTest {
 
-    private FLNetConfig.FederatedLearningConfig federatedLearningConfig;
+    private static final String CONTAINER_ID = "0123456789ab" + "c".repeat(52);
 
-    private FederatedTrainingFlowerAggregatorBO flowerAggregatorBO(Optional<String> ownSuperlinkAddress) {
+    private FederatedTrainingFlowerAggregatorBO flowerAggregatorBO() {
         FederatedTrainingFlowerAggregatorBO bo = new FederatedTrainingFlowerAggregatorBO();
         bo.attemptAO = mock(ExecutionAttemptAO.class);
         bo.events = mock(ExecutionEventPublisher.class);
-        bo.config = mock(FLNetConfig.class);
-        federatedLearningConfig = mock(FLNetConfig.FederatedLearningConfig.class);
-        FLNetConfig.FlowerConfig flowerConfig = mock(FLNetConfig.FlowerConfig.class);
-        when(bo.config.federatedLearning()).thenReturn(federatedLearningConfig);
-        when(federatedLearningConfig.flower()).thenReturn(flowerConfig);
-        when(flowerConfig.superlinkAddress()).thenReturn(ownSuperlinkAddress);
+        bo.relayFlowerService = mock(GlobalRelayFlowerService.class);
         return bo;
     }
 
@@ -43,16 +46,31 @@ class FederatedTrainingFlowerAggregatorBOTest {
         return attempt;
     }
 
+    private static ExecutionRunStepEntity flowerStep() {
+        ExecutionRunStepEntity step = new ExecutionRunStepEntity();
+        step.setPublicId(UUID.fromString("00000000-0000-0000-0000-000000000007"));
+        step.federationOrNew().setFlowerCertificates(
+                new FlowerRunCertificates.Material("ca-cert-pem", "leaf-cert-pem", "leaf-key-pem"));
+        step.getFederation().setStep(step);
+        return step;
+    }
+
+    /** The platform's aggregator: its federation has no participant and no relay config. */
+    private static ExecutionAttemptEntity aggregatorOf(ExecutionRunStepEntity step) {
+        ExecutionAttemptEntity attempt = attemptOfStep(step);
+        attempt.federationOrNew();
+        return attempt;
+    }
+
     /**
      * The platform's own attempt runs the SuperLink directly and never joins an FL-Net relay. A
      * step without stored certificates gets no TLS material, so its SuperLink runs without TLS.
      */
     @Test
     void customizeStartupTagsTheStartAsFlowerAggregatorWithoutCertificatesWhenTheStepHasNone() {
-        FederatedTrainingFlowerAggregatorBO bo = flowerAggregatorBO(Optional.empty());
         StartRunDTO start = new StartRunDTO();
 
-        bo.customizeStartup(attemptOfStep(new ExecutionRunStepEntity()), start);
+        flowerAggregatorBO().customizeStartup(attemptOfStep(new ExecutionRunStepEntity()), start);
 
         assertEquals(CommunicationEngine.FLOWER, start.getCommunicationEngine());
         assertTrue(start.getInputFilePaths().isEmpty());
@@ -64,21 +82,14 @@ class FederatedTrainingFlowerAggregatorBOTest {
         assertNull(start.getConfig().getSuperlinkPrivateKey());
     }
 
-    /**
-     * The aggregator gets the step's CA certificate (the one its clinics were given at step start),
-     * the SuperLink leaf signed by it and the leaf's key, all from the step's federation row.
-     */
+    /** The aggregator gets the step's CA certificate, the SuperLink leaf signed by it and the leaf's key. */
     @Test
     void customizeStartupHandsTheStepsCertificatesToTheAggregator() {
-        FederatedTrainingFlowerAggregatorBO bo = flowerAggregatorBO(Optional.of("flower.platform.example:8000"));
-        ExecutionRunStepEntity step = new ExecutionRunStepEntity();
-        step.federationOrNew().setFlowerCertificates(
-                new FlowerRunCertificates.Material("ca-cert-pem", "leaf-cert-pem", "leaf-key-pem"));
         StartRunDTO start = new StartRunDTO();
 
-        bo.customizeStartup(attemptOfStep(step), start);
+        flowerAggregatorBO().customizeStartup(attemptOfStep(flowerStep()), start);
 
-        assertEquals("flower.platform.example:8000", start.getConfig().getSuperlinkAddress());
+        assertNull(start.getConfig().getSuperlinkAddress());
         assertEquals("ca-cert-pem", start.getConfig().getCaCertificate());
         assertEquals("leaf-cert-pem", start.getConfig().getSuperlinkCertificate());
         assertEquals("leaf-key-pem", start.getConfig().getSuperlinkPrivateKey());
@@ -94,59 +105,70 @@ class FederatedTrainingFlowerAggregatorBOTest {
         assertFalse(new FlowerRunCertificates.Material("a", "b", "leaf-key-pem").toString().contains("leaf-key-pem"));
     }
 
-    /** Without an address no clinic knows where to connect, so there is nothing to publish. */
+    /** The relay reaches the SuperLink by the container's short id and checks it against the step's CA. */
     @Test
-    void customizeContainerStartPublishesNothingWithoutASuperlinkAddress() {
-        FederatedTrainingFlowerAggregatorBO bo = flowerAggregatorBO(Optional.empty());
-        StartWorkflowNodeDTO start = new StartWorkflowNodeDTO();
+    void routeAtRelayRoutesTheRunToTheContainersSuperlink() {
+        FederatedTrainingFlowerAggregatorBO bo = flowerAggregatorBO();
+        when(bo.attemptAO.findByIdOptional(5L)).thenReturn(Optional.of(aggregatorOf(flowerStep())));
+        when(bo.relayFlowerService.route(any())).thenReturn(Response.noContent().build());
 
-        bo.customizeContainerStart(start);
+        bo.routeAtRelay(5L, CONTAINER_ID);
 
-        assertNull(start.getPublishContainerPort());
-        assertNull(start.getPublishHostPort());
-        assertFalse(start.getNeedsInternetAccess());
+        ArgumentCaptor<GlobalRelayFlowerService.FlowerRouteDTO> route =
+                ArgumentCaptor.forClass(GlobalRelayFlowerService.FlowerRouteDTO.class);
+        verify(bo.relayFlowerService).route(route.capture());
+        assertEquals("00000000-0000-0000-0000-000000000007", route.getValue().runId());
+        assertEquals("0123456789ab:8000", route.getValue().superlinkAddress());
+        assertEquals("ca-cert-pem", route.getValue().caCertificate());
+        assertEquals(FlowerRunCertificates.SUPERLINK_SERVER_NAME, route.getValue().serverName());
     }
 
-    /** The SuperLink's port is published on the port clinics dial, with outbound access. */
+    /** A route the relay refused fails the attempt, whose clinics could never reach its SuperLink. */
     @Test
-    void customizeContainerStartPublishesTheSuperlinkOnTheAddressesPort() {
-        FederatedTrainingFlowerAggregatorBO bo = flowerAggregatorBO(Optional.of("flower.platform.example:9300"));
-        StartWorkflowNodeDTO start = new StartWorkflowNodeDTO();
+    void routeAtRelayThrowsWhenTheRelayRefuses() {
+        FederatedTrainingFlowerAggregatorBO bo = flowerAggregatorBO();
+        when(bo.attemptAO.findByIdOptional(5L)).thenReturn(Optional.of(aggregatorOf(flowerStep())));
+        when(bo.relayFlowerService.route(any())).thenReturn(Response.status(Response.Status.BAD_REQUEST).build());
 
-        bo.customizeContainerStart(start);
-
-        assertEquals(FederatedTrainingFlowerAggregatorBO.SUPERLINK_CONTAINER_PORT, start.getPublishContainerPort());
-        assertEquals(9300, start.getPublishHostPort());
-        assertTrue(start.getNeedsInternetAccess());
+        assertThrows(IllegalStateException.class, () -> bo.routeAtRelay(5L, CONTAINER_ID));
     }
 
-    /** Behind a proxy or NAT the host port can differ from the one clinics dial. */
+    /** Every other attempt, a clinic's or an FL-Net aggregator's, is left alone. */
     @Test
-    void customizeContainerStartPrefersAConfiguredHostPort() {
-        FederatedTrainingFlowerAggregatorBO bo = flowerAggregatorBO(Optional.of("flower.platform.example:443"));
-        when(federatedLearningConfig.flower().superlinkHostPort()).thenReturn(Optional.of(9300));
-        StartWorkflowNodeDTO start = new StartWorkflowNodeDTO();
+    void routeAtRelayIgnoresOtherAttempts() {
+        FederatedTrainingFlowerAggregatorBO bo = flowerAggregatorBO();
+        when(bo.attemptAO.findByIdOptional(5L)).thenReturn(Optional.of(attemptOfStep(flowerStep())));
 
-        bo.customizeContainerStart(start);
+        bo.routeAtRelay(5L, CONTAINER_ID);
 
-        assertEquals(9300, start.getPublishHostPort());
-    }
-
-    @Test
-    void customizeContainerStartPublishesNothingWhenNoPortIsKnown() {
-        FederatedTrainingFlowerAggregatorBO bo = flowerAggregatorBO(Optional.of("flower.platform.example"));
-        StartWorkflowNodeDTO start = new StartWorkflowNodeDTO();
-
-        bo.customizeContainerStart(start);
-
-        assertNull(start.getPublishHostPort());
+        verify(bo.relayFlowerService, never()).route(any());
     }
 
     @Test
-    void portOfReadsTheLastColonSeparatedPart() {
-        assertEquals(8000, FederatedTrainingFlowerAggregatorBO.portOf("host.docker.internal:8000"));
-        assertNull(FederatedTrainingFlowerAggregatorBO.portOf("host"));
-        assertNull(FederatedTrainingFlowerAggregatorBO.portOf("host:"));
-        assertNull(FederatedTrainingFlowerAggregatorBO.portOf("host:abc"));
+    void removeRouteRemovesTheStepsRunAndNeverThrows() {
+        FederatedTrainingFlowerAggregatorBO bo = flowerAggregatorBO();
+        ExecutionRunStepEntity step = flowerStep();
+        when(bo.relayFlowerService.remove(anyString())).thenThrow(new IllegalStateException("relay down"));
+
+        assertDoesNotThrow(() -> bo.removeRoute(step.getFederation()));
+
+        verify(bo.relayFlowerService).remove("00000000-0000-0000-0000-000000000007");
+    }
+
+    @Test
+    void removeRouteSkipsAStepWithoutFlowerRun() {
+        FederatedTrainingFlowerAggregatorBO bo = flowerAggregatorBO();
+        ExecutionRunStepEntity step = new ExecutionRunStepEntity();
+        step.federationOrNew().setStep(step);
+
+        bo.removeRoute(step.getFederation());
+
+        verify(bo.relayFlowerService, never()).remove(anyString());
+    }
+
+    @Test
+    void shortIdKeepsTheFirstTwelveCharacters() {
+        assertEquals("0123456789ab", FederatedTrainingFlowerAggregatorBO.shortId(CONTAINER_ID));
+        assertEquals("abc", FederatedTrainingFlowerAggregatorBO.shortId("abc"));
     }
 }

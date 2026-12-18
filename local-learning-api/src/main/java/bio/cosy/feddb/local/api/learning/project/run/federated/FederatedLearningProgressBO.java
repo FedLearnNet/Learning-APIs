@@ -2,6 +2,7 @@ package bio.cosy.feddb.local.api.learning.project.run.federated;
 
 import bio.cosy.feddb.core.api.socket.RelayCertSignRequestDTO;
 import bio.cosy.feddb.core.api.socket.RelayCertSignResponseDTO;
+import bio.cosy.feddb.core.execution.run.dto.FederatedRunConfigDTO;
 import bio.cosy.feddb.core.services.controller.ControllerStartLearningRequestDTO;
 import bio.cosy.feddb.core.services.controller.ControllerStartLearningResponseDTO;
 import bio.cosy.feddb.core.services.controller.ControllerStartRelayingRequestDTO;
@@ -15,6 +16,7 @@ import bio.cosy.feddb.local.execution.federation.ExecutionFederationEntity;
 import bio.cosy.feddb.local.execution.run.ExecutionRunEntity;
 import bio.cosy.feddb.local.execution.step.ExecutionRunStepAO;
 import bio.cosy.feddb.local.execution.step.ExecutionRunStepEntity;
+import bio.cosy.feddb.local.services.controller.LocalControllerFlowerService;
 import bio.cosy.feddb.local.services.controller.LocalControllerLearningService;
 import io.quarkus.logging.Log;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -49,6 +51,10 @@ public class FederatedLearningProgressBO extends LearningProgressBO {
     @Inject
     @RestClient
     LocalControllerLearningService controllerService;
+
+    @Inject
+    @RestClient
+    LocalControllerFlowerService controllerFlowerService;
 
     @Inject
     FLNetClientConfig config;
@@ -141,8 +147,8 @@ public class FederatedLearningProgressBO extends LearningProgressBO {
         if (federation == null || federation.getConfig() == null) {
             throw new IllegalStateException("Step " + step.getId() + " has no relay to learn through");
         }
-        if (federation.getConfig().getSuperlinkAddress() != null) {
-            // Flower: the app's SuperNode dials the platform's SuperLink itself, the controller and relay take no part.
+        if (federation.getConfig().getFlowerRunId() != null) {
+            openFlowerRun(federation);
             return;
         }
         String csr;
@@ -157,6 +163,22 @@ public class FederatedLearningProgressBO extends LearningProgressBO {
             throw new IllegalStateException("controller returned no certificate signing request");
         }
         requestCertificate(federation, csr);
+    }
+
+    // Flower: the controller opens a listener for the run, which the app's SuperNode connects to and which passes its
+    // requests through the relay to the platform's SuperLink.
+    private void openFlowerRun(final ExecutionFederationEntity federation) {
+        FederatedRunConfigDTO runConfig = federation.getConfig();
+        LocalControllerFlowerService.FlowerRunOpenedDTO opened = controllerFlowerService.open(
+                new LocalControllerFlowerService.FlowerRunOpenDTO(runConfig.getFlowerRunId(), runConfig.getFlowerRelayAddress()));
+        if (opened == null || opened.host() == null || opened.port() == null || opened.certificate() == null) {
+            throw new IllegalStateException("controller opened no listener for Flower run " + runConfig.getFlowerRunId());
+        }
+        runConfig.setSuperlinkAddress(opened.host() + ":" + opened.port());
+        runConfig.setCaCertificate(opened.certificate());
+        federation.setConfig(runConfig);
+        Log.infof("Flower run %s of step %d listens on the controller at %s", runConfig.getFlowerRunId(),
+                federation.getStep().getId(), runConfig.getSuperlinkAddress());
     }
 
     private void sendCertRequest(ExecutionFederationEntity federation) {

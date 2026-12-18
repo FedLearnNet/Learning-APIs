@@ -33,8 +33,8 @@ class FlowerRunCertificatesTest {
     }
 
     @Test
-    void theLeafIsSignedByTheCaAndCoversTheSuperlinkHostAndLoopback() throws Exception {
-        FlowerRunCertificates.Material material = FlowerRunCertificates.generate("flower.platform.example:9300");
+    void theLeafIsSignedByTheCaAndCoversTheSuperlinkNameAndLoopback() throws Exception {
+        FlowerRunCertificates.Material material = FlowerRunCertificates.generate();
         X509Certificate ca = certificate(material.caCertificate());
         X509Certificate leaf = certificate(material.superlinkCertificate());
 
@@ -46,14 +46,14 @@ class FlowerRunCertificatesTest {
         assertTrue(leaf.getExtendedKeyUsage().contains("1.3.6.1.5.5.7.3.1"), "the leaf is a server certificate");
         Set<String> sans = leaf.getSubjectAlternativeNames().stream()
                 .map(name -> (String) name.get(1)).collect(Collectors.toSet());
-        assertEquals(Set.of("flower.platform.example", "127.0.0.1", "localhost"), sans);
+        assertEquals(Set.of(FlowerRunCertificates.SUPERLINK_SERVER_NAME, "127.0.0.1", "localhost"), sans);
         ca.checkValidity(new Date());
         leaf.checkValidity(new Date());
     }
 
     @Test
     void theKeyBelongsToTheLeaf() throws Exception {
-        FlowerRunCertificates.Material material = FlowerRunCertificates.generate("host.docker.internal:9300");
+        FlowerRunCertificates.Material material = FlowerRunCertificates.generate();
         assertTrue(material.superlinkPrivateKey().startsWith("-----BEGIN PRIVATE KEY-----"));
         PrivateKey key = new JcaPEMKeyConverter().getPrivateKey((PrivateKeyInfo) parse(material.superlinkPrivateKey()));
         X509Certificate leaf = certificate(material.superlinkCertificate());
@@ -70,27 +70,19 @@ class FlowerRunCertificatesTest {
 
     @Test
     void everyRunGetsADifferentCa() throws Exception {
-        String first = FlowerRunCertificates.generate("a:1").caCertificate();
-        String second = FlowerRunCertificates.generate("a:1").caCertificate();
+        String first = FlowerRunCertificates.generate().caCertificate();
+        String second = FlowerRunCertificates.generate().caCertificate();
 
         assertNotEquals(certificate(first).getPublicKey(), certificate(second).getPublicKey());
     }
 
     @Test
-    void anIpAddressBecomesAnIpSan() throws Exception {
-        X509Certificate leaf = certificate(FlowerRunCertificates.generate("10.0.0.5:9300").superlinkCertificate());
+    void loopbackIsAnIpSan() throws Exception {
+        X509Certificate leaf = certificate(FlowerRunCertificates.generate().superlinkCertificate());
 
         List<Integer> types = leaf.getSubjectAlternativeNames().stream()
-                .filter(name -> "10.0.0.5".equals(name.get(1)))
+                .filter(name -> "127.0.0.1".equals(name.get(1)))
                 .map(name -> (Integer) name.get(0)).toList();
         assertEquals(List.of(7), types, "GeneralName.iPAddress");
-    }
-
-    @Test
-    void hostOfStripsThePort() {
-        assertEquals("host.docker.internal", FlowerRunCertificates.hostOf("host.docker.internal:9300"));
-        assertEquals("flower.example", FlowerRunCertificates.hostOf("flower.example"));
-        assertEquals("::1", FlowerRunCertificates.hostOf("[::1]:9300"));
-        assertEquals("::1", FlowerRunCertificates.hostOf("::1"));
     }
 }

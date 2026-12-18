@@ -20,13 +20,14 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
  * {@code customizeStartup}: a clinic's step uses {@code FederatedRunEnricher.enrichWithFlower} instead of the FL-Net
- * relay enrichment when the step's federation config carries a {@code superlinkAddress}
- * ({@link FederatedRunConfigDTO#getSuperlinkAddress()}).
+ * relay enrichment when the step's federation config carries a Flower run
+ * ({@link FederatedRunConfigDTO#getFlowerRunId()}).
  */
 class LearningSetupBOTest {
 
@@ -67,7 +68,10 @@ class LearningSetupBOTest {
         ExecutionRunStepEntity step = stepWithNoDatabase();
         stubNoInputsNoTreSource(bo, step);
         FederatedRunConfigDTO config = new FederatedRunConfigDTO();
-        config.setSuperlinkAddress("platform.example:8000");
+        config.setFlowerRunId("run-1");
+        config.setFlowerRelayAddress("platform.example:9142");
+        config.setSuperlinkAddress("0123456789ab:8100");
+        config.setCaCertificate("controller-cert");
         ExecutionFederationEntity federation = new ExecutionFederationEntity();
         federation.setConfig(config);
         federation.setStartAggregator(true); // must be ignored - a clinic is never the Flower aggregator
@@ -81,7 +85,28 @@ class LearningSetupBOTest {
         assertEquals(CommunicationEngine.FLOWER, start.getCommunicationEngine());
         assertEquals(1, start.getParticipants().size());
         assertEquals("CLIENT", start.getParticipants().get(0).getRole());
-        assertEquals(config, start.getConfig());
+        // The app gets the controller's listener and certificate, nothing about the relay.
+        assertEquals("0123456789ab:8100", start.getConfig().getSuperlinkAddress());
+        assertEquals("controller-cert", start.getConfig().getCaCertificate());
+        assertNull(start.getConfig().getFlowerRunId());
+        assertNull(start.getConfig().getFlowerRelayAddress());
+    }
+
+    @Test
+    void aFlowerRunNotOpenOnTheControllerCannotStart() {
+        LearningSetupBO bo = setupBO();
+        ExecutionRunStepEntity step = stepWithNoDatabase();
+        stubNoInputsNoTreSource(bo, step);
+        FederatedRunConfigDTO config = new FederatedRunConfigDTO();
+        config.setFlowerRunId("run-1");
+        ExecutionFederationEntity federation = new ExecutionFederationEntity();
+        federation.setConfig(config);
+        step.setFederation(federation);
+        ExecutionAttemptEntity attempt = new ExecutionAttemptEntity();
+        attempt.setStep(step);
+
+        assertThrows(IllegalStateException.class,
+                () -> bo.customizeStartup(attempt, new StartRunDTO()));
     }
 
     @Test

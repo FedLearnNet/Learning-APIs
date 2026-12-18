@@ -5,16 +5,17 @@ import bio.cosy.feddb.core.execution.run.dto.FederatedRunConfigDTO;
 import bio.cosy.feddb.core.execution.run.dto.FederatedRunEnricher;
 import bio.cosy.feddb.core.execution.run.dto.StartRunDTO;
 import bio.cosy.feddb.core.execution.run.types.RunStatusTypes;
-import bio.cosy.feddb.core.services.orch.dto.StartWorkflowNodeDTO;
-import de.unihamburg.daibetes.config.FLNetConfig;
 import de.unihamburg.daibetes.execution.attempt.ExecutionAttemptAO;
 import de.unihamburg.daibetes.execution.attempt.ExecutionAttemptEntity;
 import de.unihamburg.daibetes.execution.federation.ExecutionFederationEntity;
 import de.unihamburg.daibetes.execution.step.ExecutionRunStepEntity;
+import de.unihamburg.daibetes.services.GlobalRelayFlowerService;
 import io.quarkus.logging.Log;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
+import jakarta.ws.rs.core.Response;
+import org.eclipse.microprofile.rest.client.inject.RestClient;
 
 import java.util.LinkedHashMap;
 import java.util.Optional;
@@ -22,13 +23,17 @@ import java.util.UUID;
 
 /**
  * The platform's aggregator for a Flower step: one more attempt of the step, without a clinic, that runs the Flower
- * SuperLink. Unlike {@link FederatedTrainingAggregatorBO} it joins neither the FL-Net relay nor the controller.
+ * SuperLink. Unlike {@link FederatedTrainingAggregatorBO} it joins no FL-Net relay run: the relay's Flower proxy passes
+ * the clinics' requests to its SuperLink.
  */
 @ApplicationScoped
 public class FederatedTrainingFlowerAggregatorBO {
 
     /** The port the app's SuperLink listens on inside its container (pyfedappwrap's default). */
     static final int SUPERLINK_CONTAINER_PORT = 8000;
+
+    /** The length of a container's short id, the name Docker's DNS knows it by on its networks. */
+    private static final int SHORT_ID_LENGTH = 12;
 
     @Inject
     ExecutionAttemptAO attemptAO;
@@ -37,7 +42,8 @@ public class FederatedTrainingFlowerAggregatorBO {
     ExecutionEventPublisher events;
 
     @Inject
-    FLNetConfig config;
+    @RestClient
+    GlobalRelayFlowerService relayFlowerService;
 
     /**
      * True for a step of a Flower tool.
@@ -96,47 +102,92 @@ public class FederatedTrainingFlowerAggregatorBO {
     }
 
     /**
-     * Publishes the SuperLink's port on the platform's host at the port of the configured superlinkAddress; nothing
-     * without an address. A published port needs internet access in orch-api. One host port allows one Flower
-     * training at a time (FederatedTrainingSetupBO#checkNoOtherFlowerTraining).
+     * The step's Flower run, as the relay and the clinics' controllers know it: the step's public id.
+     *
+     * @param step a Flower step
+     * @return the run id
      */
-    public void customizeContainerStart(StartWorkflowNodeDTO start) {
-        FLNetConfig.FlowerConfig flower = config.federatedLearning().flower();
-        Optional<String> address = flower.superlinkAddress();
-        if (address.isEmpty()) {
-            return;
-        }
-        Integer hostPort = flower.superlinkHostPort().orElseGet(() -> portOf(address.get()));
-        if (hostPort == null) {
-            Log.warnf("Not publishing the Flower SuperLink: no port in superlink-address '%s' and no "
-                    + "superlink-host-port configured", address.get());
-            return;
-        }
-        start.setPublishContainerPort(SUPERLINK_CONTAINER_PORT);
-        start.setPublishHostPort(hostPort);
-        start.setNeedsInternetAccess(true);
+    public static String flowerRunId(final ExecutionRunStepEntity step) {
+        return step.getPublicId().toString();
     }
 
-    static Integer portOf(String address) {
-        int colon = address.lastIndexOf(':');
-        if (colon < 0 || colon == address.length() - 1) {
-            return null;
-        }
-        try {
-            return Integer.valueOf(address.substring(colon + 1));
-        } catch (NumberFormatException e) {
-            return null;
-        }
+    /** A Flower run's id and CA, read in a transaction of its own; empty for every other attempt. */
+    @Transactional(Transactional.TxType.REQUIRES_NEW)
+    public Optional<FlowerRun> flowerRunOfTransactional(final Long attemptId) {
+        return attemptAO.findByIdOptional(attemptId)
+                .filter(FederatedTrainingFlowerAggregatorBO::isFlowerAggregator)
+                .map(ExecutionAttemptEntity::getStep)
+                .map(step -> {
+                    ExecutionFederationEntity federation = step.getFederation();
+                    if (federation == null || federation.getFlowerCaCertificate() == null) {
+                        throw new IllegalStateException("Flower step " + step.getId() + " has no certificates");
+                    }
+                    return new FlowerRun(flowerRunId(step), federation.getFlowerCaCertificate());
+                });
     }
 
     /**
-     * The aggregator's run config: the SuperLink address and the step's certificates generated at step start
+     * Routes the clinics' requests of the aggregator's Flower run through the relay to its SuperLink, once its
+     * container runs; nothing for any other attempt. The relay joins the aggregator's network (orch-api's
+     * container.network.relay) and reaches it by the container's short id, which Docker's DNS resolves there.
+     *
+     * @param attemptId   the attempt that started
+     * @param containerId its container
+     */
+    public void routeAtRelay(final Long attemptId, final String containerId) {
+        Optional<FlowerRun> run = flowerRunOfTransactional(attemptId);
+        if (run.isEmpty()) {
+            return;
+        }
+        String superlink = shortId(containerId) + ":" + SUPERLINK_CONTAINER_PORT;
+        try (Response response = relayFlowerService.route(new GlobalRelayFlowerService.FlowerRouteDTO(run.get().runId(),
+                superlink, run.get().caCertificate(), FlowerRunCertificates.SUPERLINK_SERVER_NAME))) {
+            if (response.getStatus() != Response.Status.NO_CONTENT.getStatusCode()) {
+                throw new IllegalStateException("The relay answered " + response.getStatus() + " when routing Flower run "
+                        + run.get().runId());
+            }
+        }
+        Log.infof("Flower run %s of attempt %d routed through the relay to %s", run.get().runId(), attemptId, superlink);
+    }
+
+    /**
+     * Removes the route of a Flower step at the relay; never throws, a route left behind leads to a SuperLink that is
+     * gone.
+     *
+     * @param federation the step's federation
+     */
+    public void removeRoute(final ExecutionFederationEntity federation) {
+        if (federation == null || federation.getFlowerCaCertificate() == null || federation.getStep() == null) {
+            return;
+        }
+        String runId = flowerRunId(federation.getStep());
+        try (Response response = relayFlowerService.remove(runId)) {
+            Log.infof("Removed the relay route of Flower run %s (%d)", runId, response.getStatus());
+        } catch (RuntimeException e) {
+            Log.warnf(e, "Could not remove the relay route of Flower run %s", runId);
+        }
+    }
+
+    static String shortId(final String containerId) {
+        return containerId.length() > SHORT_ID_LENGTH ? containerId.substring(0, SHORT_ID_LENGTH) : containerId;
+    }
+
+    /**
+     * A Flower run at the relay.
+     *
+     * @param runId         the run id
+     * @param caCertificate the run's CA (PEM)
+     */
+    public record FlowerRun(String runId, String caCertificate) {
+    }
+
+    /**
+     * The aggregator's run config: the step's certificates generated at step start
      * (FederatedTrainingSetupBO#flowerClinicSlots): the CA certificate, and the SuperLink's certificate and key.
      */
     public void customizeStartup(ExecutionAttemptEntity attempt, StartRunDTO start) {
         start.setInputFilePaths(new LinkedHashMap<>());
         FederatedRunConfigDTO flowerConfig = new FederatedRunConfigDTO();
-        flowerConfig.setSuperlinkAddress(config.federatedLearning().flower().superlinkAddress().orElse(null));
         ExecutionFederationEntity federation = attempt.getStep().getFederation();
         if (federation != null && federation.getFlowerCaCertificate() != null) {
             flowerConfig.setCaCertificate(federation.getFlowerCaCertificate());

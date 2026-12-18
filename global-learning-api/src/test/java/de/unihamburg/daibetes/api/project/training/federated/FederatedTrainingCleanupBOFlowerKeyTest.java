@@ -14,8 +14,9 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 
-/** The SuperLink's private key of a Flower step is dropped once the step ended. */
+/** The SuperLink's private key and the relay route of a Flower step are dropped once the step ended. */
 class FederatedTrainingCleanupBOFlowerKeyTest {
 
     private final FederatedTrainingCleanupBO bo = new FederatedTrainingCleanupBO();
@@ -24,6 +25,7 @@ class FederatedTrainingCleanupBOFlowerKeyTest {
         bo.broadcastBO = mock(FLNetClientBroadcastBO.class);
         bo.events = mock(ExecutionEventPublisher.class);
         bo.globalRelayService = mock(GlobalRelayService.class);
+        bo.flowerAggregatorBO = mock(FederatedTrainingFlowerAggregatorBO.class);
     }
 
     private static ExecutionFederationEntity flowerFederation() {
@@ -41,6 +43,7 @@ class FederatedTrainingCleanupBOFlowerKeyTest {
         assertNull(federation.getFlowerSuperlinkPrivateKey());
         assertEquals("ca", federation.getFlowerCaCertificate());
         assertEquals("leaf", federation.getFlowerSuperlinkCertificate());
+        verify(bo.flowerAggregatorBO).removeRoute(federation);
     }
 
     @Test
@@ -57,6 +60,7 @@ class FederatedTrainingCleanupBOFlowerKeyTest {
         bo.stopTraining(new ExecutionExperimentEntity(), run, ProjectStatus.STOPPED);
 
         assertNull(federation.getFlowerSuperlinkPrivateKey());
+        verify(bo.flowerAggregatorBO).removeRoute(federation);
     }
 
     @Test

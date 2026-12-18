@@ -29,19 +29,23 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Date;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 
 /**
  * The TLS material of one Flower step: a CA of its own, and the SuperLink's leaf certificate signed by it. Generated
- * when the step starts, so every run is TLS - the first one included - and no CA is shared between runs. Clinics get
- * only the CA certificate (their SuperNode's {@code --root-certificates}); the platform's aggregator gets the CA
- * certificate, the leaf and its key. The CA's private key never leaves {@link #generate}: nothing needs it once the
+ * when the step starts, so every run is TLS - the first one included - and no CA is shared between runs. The relay
+ * gets the CA certificate, to check the SuperLink it passes the clinics' requests to; the platform's aggregator gets
+ * the CA certificate, the leaf and its key. Clinics get none of it: their SuperNodes trust their own controller. The CA's private key never leaves {@link #generate}: nothing needs it once the
  * leaf is signed.
  * <p>
  * Flower's TLS is one-way (only the SuperLink has a certificate); SuperNodes authenticate separately with their own
  * key pair (SuperNode authentication), which has nothing to do with this CA.
  */
 public final class FlowerRunCertificates {
+
+    /** The name the SuperLink's certificate is issued for; the relay reaches the SuperLink by another name. */
+    public static final String SUPERLINK_SERVER_NAME = "superlink";
 
     // Long enough for any training, including retries of the aggregator attempt; the certificates die with the step.
     static final Duration VALIDITY = Duration.ofDays(30);
@@ -70,12 +74,12 @@ public final class FlowerRunCertificates {
     }
 
     /**
-     * A new CA and a SuperLink leaf whose SANs cover {@code superlinkAddress}'s host (what clinics dial) and loopback
-     * (what the aggregator's own Flower CLI and ServerApp dial inside the container).
+     * A new CA and a SuperLink leaf for {@link #SUPERLINK_SERVER_NAME} (what the relay checks) and loopback (what the
+     * aggregator's own Flower CLI and ServerApp dial inside the container).
      *
-     * @param superlinkAddress the configured {@code host:port} clinics connect to
+     * @return the CA certificate and the SuperLink's certificate and key
      */
-    public static Material generate(String superlinkAddress) {
+    public static Material generate() {
         try {
             Instant now = Instant.now();
             Date notBefore = Date.from(now.minus(CLOCK_SKEW));
@@ -89,7 +93,7 @@ public final class FlowerRunCertificates {
             ca.addExtension(Extension.keyUsage, true, new KeyUsage(KeyUsage.keyCertSign | KeyUsage.cRLSign));
             X509CertificateHolder caCertificate = sign(ca, caKeys.getPrivate());
 
-            Set<String> hosts = leafHosts(superlinkAddress);
+            Set<String> hosts = new LinkedHashSet<>(List.of(SUPERLINK_SERVER_NAME, "127.0.0.1", "localhost"));
             KeyPair leafKeys = newKeyPair();
             JcaX509v3CertificateBuilder leaf = new JcaX509v3CertificateBuilder(
                     caName, serial(), notBefore, notAfter, new X500Name("CN=" + hosts.iterator().next()),
@@ -104,27 +108,6 @@ public final class FlowerRunCertificates {
         } catch (GeneralSecurityException | OperatorCreationException | IOException e) {
             throw new IllegalStateException("Could not generate the Flower run's certificates", e);
         }
-    }
-
-    /** The superlink address's host first (it becomes the leaf's CN), then loopback. */
-    static Set<String> leafHosts(String superlinkAddress) {
-        Set<String> hosts = new LinkedHashSet<>();
-        if (superlinkAddress != null && !superlinkAddress.isBlank()) {
-            hosts.add(hostOf(superlinkAddress.trim()));
-        }
-        hosts.add("127.0.0.1");
-        hosts.add("localhost");
-        return hosts;
-    }
-
-    // host:port, [v6]:port, or a bare host.
-    static String hostOf(String address) {
-        if (address.startsWith("[")) {
-            int end = address.indexOf(']');
-            return end > 0 ? address.substring(1, end) : address;
-        }
-        int colon = address.lastIndexOf(':');
-        return colon > 0 && address.indexOf(':') == colon ? address.substring(0, colon) : address;
     }
 
     private static GeneralNames subjectAlternativeNames(Set<String> hosts) {

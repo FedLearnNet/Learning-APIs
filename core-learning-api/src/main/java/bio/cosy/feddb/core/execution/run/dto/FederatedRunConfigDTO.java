@@ -29,10 +29,16 @@ public class FederatedRunConfigDTO {
     private Integer maxPolls;
     private Boolean useContainerizedController;
 
-    // Flower only: the platform's SuperLink address (host:port) that the clinics' SuperNodes connect to.
+    // Flower, a clinic only: the step's Flower run at the relay, and the relay's Flower address the clinic's
+    // controller passes the run's requests on to.
+    private String flowerRunId;
+    private String flowerRelayAddress;
+
+    // Flower, a clinic only: what its SuperNode connects to, the run's listener on the clinic's controller (host:port).
     private String superlinkAddress;
 
-    // Flower only: the CA certificate (PEM) generated for this step.
+    // Flower: the certificate (PEM) the SuperNode trusts, the controller's for the run; for the platform's
+    // aggregator the CA generated for the step.
     private String caCertificate;
 
     // Flower, the platform's aggregator only: the SuperLink's certificate, signed by the CA, and its private key (PEM).

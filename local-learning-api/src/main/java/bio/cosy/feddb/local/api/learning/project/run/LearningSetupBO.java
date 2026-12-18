@@ -9,6 +9,7 @@ import bio.cosy.feddb.core.execution.event.ExecutionEventPublisher;
 import bio.cosy.feddb.core.execution.executor.ExecutionStartDTO;
 import bio.cosy.feddb.core.execution.file.ExecutionFileDirection;
 import bio.cosy.feddb.core.execution.orchestrator.WorkflowOrchestrator;
+import bio.cosy.feddb.core.execution.run.dto.FederatedRunConfigDTO;
 import bio.cosy.feddb.core.execution.run.dto.FederatedRunEnricher;
 import bio.cosy.feddb.core.execution.run.dto.StartRunDTO;
 import bio.cosy.feddb.core.execution.run.types.RunStatusTypes;
@@ -131,11 +132,16 @@ public class LearningSetupBO {
         if (federation == null || federation.getConfig() == null) {
             return;
         }
-        if (federation.getConfig().getSuperlinkAddress() != null) {
-            // Flower: this clinic is always a CLIENT, never the coordinator - a Flower step's
-            // aggregator is always the platform's own attempt (see FederatedTrainingFlowerAggregatorBO),
-            // never a clinic, so there is no relay-style coordinator slot for this to check.
-            FederatedRunEnricher.enrichWithFlower(start, false, federation.getConfig());
+        if (federation.getConfig().getFlowerRunId() != null) {
+            // Flower: this clinic is always a CLIENT, the platform runs the aggregator. Its SuperNode connects to the
+            // run's listener on the controller, opened when the step started (FederatedLearningProgressBO).
+            FederatedRunConfigDTO flower = new FederatedRunConfigDTO();
+            flower.setSuperlinkAddress(federation.getConfig().getSuperlinkAddress());
+            flower.setCaCertificate(federation.getConfig().getCaCertificate());
+            if (flower.getSuperlinkAddress() == null) {
+                throw new IllegalStateException("Flower run of step " + step.getId() + " is not open on the controller");
+            }
+            FederatedRunEnricher.enrichWithFlower(start, false, flower);
             return;
         }
         // A clinic always trains on its own data, also when it coordinates.

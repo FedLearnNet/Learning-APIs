@@ -21,12 +21,10 @@ public class FederatedLearningRelayInfoDTO {
     private Set<String> orderClientIds;
     private RelayServerAppVersions appVersion;
 
-    // Flower only, set instead of the fields above: the platform's SuperLink address. Tells a Flower slot from an
-    // FL-Net one (LearningSetupBO#customizeStartup).
-    private String superlinkAddress;
-
-    // Flower only: the CA certificate (PEM) generated for this step.
-    private String caCertificate;
+    // Flower only, set instead of the fields above: the step's run at the relay, and the relay's public Flower
+    // address. The run id tells a Flower slot from an FL-Net one.
+    private String flowerRunId;
+    private String flowerRelayAddress;
 
     /**
      * Null-safe accessor. The flag is a nullable Boolean (the mapper may leave it unset), so callers
@@ -49,8 +47,8 @@ public class FederatedLearningRelayInfoDTO {
         config.setMaxNumClients(maxNumClients);
         config.setOrderClientIds(orderClientIds != null ? new ArrayList<>(orderClientIds) : null);
         config.setAppVersion(appVersion != null ? appVersion.name() : null);
-        config.setSuperlinkAddress(superlinkAddress);
-        config.setCaCertificate(caCertificate);
+        config.setFlowerRunId(flowerRunId);
+        config.setFlowerRelayAddress(flowerRelayAddress);
         return config;
     }
 }

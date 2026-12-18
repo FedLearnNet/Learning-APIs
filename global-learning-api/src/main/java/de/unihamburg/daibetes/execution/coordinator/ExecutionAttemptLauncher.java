@@ -126,9 +126,12 @@ public class ExecutionAttemptLauncher extends BaseAttemptLauncher<ExecutionAttem
         if (attempt.getStep().getRun().getPurpose() == ExecutionPurpose.TEST_HOSTING) {
             testEngineBO.customizeStart(attempt, start);
         }
-        if (FederatedTrainingFlowerAggregatorBO.isFlowerAggregator(attempt)) {
-            flowerAggregatorBO.customizeContainerStart(start);
-        }
+    }
+
+    // The clinics reach a Flower aggregator's SuperLink through the relay once its container runs.
+    @Override
+    protected void afterStart(final Long attemptId, final String containerId) {
+        flowerAggregatorBO.routeAtRelay(attemptId, containerId);
     }
 
     @Incoming(ExecutionChannels.ATTEMPT_LAUNCH)

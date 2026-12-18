@@ -76,7 +76,9 @@ public abstract class BaseAttemptLauncher<
             String containerId = orchestrator.startWorkflow(launch.getValue(), launch.getKey());
             if (!markStartedTransactional(attemptId, containerId)) {
                 stopContainer(attemptId, containerId);
+                return;
             }
+            afterStart(attemptId, containerId);
         } catch (RuntimeException e) {
             Log.errorf(e, "Could not launch attempt %d", attemptId);
             toolApiKeyService.revokeExecution(attemptId);
@@ -184,6 +186,15 @@ public abstract class BaseAttemptLauncher<
     }
 
     protected void stageInputs(Attempt attempt) {
+    }
+
+    /**
+     * The attempt's container runs; what throws here fails the attempt, which stops the container.
+     *
+     * @param attemptId   the attempt
+     * @param containerId its container
+     */
+    protected void afterStart(final Long attemptId, final String containerId) {
     }
 
     // False when the attempt ended while its container was starting, so the container is not needed anymore.

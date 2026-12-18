@@ -17,21 +17,34 @@ class WorkflowNodeDetailDTOTest {
         assertFalse(node.needsInternetAccess());
     }
 
+    /** A Flower tool reaches the SuperLink through its controller and the relay, not over the internet. */
     @Test
-    void aFlowerNodeNeedsInternetAccessToReachTheSuperLink() {
+    void aFlowerToolGetsNoInternetAccessOfItsOwn() {
+        FederatedAppDetailDTO app = new FederatedAppDetailDTO();
+        app.setCommunicationEngine(CommunicationEngine.FLOWER);
         WorkflowNodeDetailDTO node = new WorkflowNodeDetailDTO();
         node.setCommunicationEngine(CommunicationEngine.FLOWER);
+        node.setAppDetail(app);
 
-        assertTrue(node.needsInternetAccess());
+        assertFalse(node.needsInternetAccess());
     }
 
+    /** The node of a Flower app is a Flower node even when the node itself does not carry the engine. */
     @Test
-    void aFlowerAppNeedsInternetAccessEvenWhenTheNodeIsNotTagged() {
+    void aNodeUsesFlowerWhenItsAppDoes() {
         FederatedAppDetailDTO app = new FederatedAppDetailDTO();
         app.setCommunicationEngine(CommunicationEngine.FLOWER);
         WorkflowNodeDetailDTO node = new WorkflowNodeDetailDTO();
         node.setAppDetail(app);
 
-        assertTrue(node.needsInternetAccess());
+        assertTrue(node.usesFlower());
+    }
+
+    @Test
+    void anFlNetNodeDoesNotUseFlower() {
+        WorkflowNodeDetailDTO node = new WorkflowNodeDetailDTO();
+        node.setAppDetail(new FederatedAppDetailDTO());
+
+        assertFalse(node.usesFlower());
     }
 }
