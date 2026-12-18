@@ -1,5 +1,6 @@
 package de.unihamburg.daibetes.api.app;
 
+import bio.cosy.feddb.core.api.app.CommunicationEngine;
 import bio.cosy.feddb.core.api.app.FederatedAppType;
 import bio.cosy.feddb.core.base.BaseEntity;
 import de.unihamburg.daibetes.api.app.author.FederatedAppAuthorEntity;
@@ -40,6 +41,10 @@ public class FederatedAppEntity extends BaseEntity {
     private String sourceUrl;
 
     private String icon;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "communication_engine")
+    private CommunicationEngine communicationEngine;
 
     @ManyToMany
     @JoinTable(

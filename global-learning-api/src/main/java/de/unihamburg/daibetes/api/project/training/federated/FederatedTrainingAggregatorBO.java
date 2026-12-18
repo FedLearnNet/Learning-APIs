@@ -64,8 +64,12 @@ public class FederatedTrainingAggregatorBO {
         return step.getAttempts().stream().filter(FederatedTrainingAggregatorBO::isAggregator).findFirst();
     }
 
+    /**
+     * True for the platform's own attempt of a federated step, FL-Net or Flower: only a clinic's attempt has a
+     * participant. Only the FL-Net one has a relay config.
+     */
     public static boolean isAggregator(ExecutionAttemptEntity attempt) {
-        return attempt.getFederation() != null && attempt.getFederation().getRelayConfig() != null;
+        return attempt.getFederation() != null && attempt.getFederation().getParticipant() == null;
     }
 
     /** Adds the aggregator to the step with the coordinator slot of the relay; it starts once the step is committed. */

@@ -3,6 +3,7 @@ config:
   input: [ ]
   output: [ ]
 info:
+  communicationEngine: {app.communicationEngine ?: 'FL_NET'}
   name: {app.name}
   shortDescription: {app.shortDescription}
   slug: {app.slug}

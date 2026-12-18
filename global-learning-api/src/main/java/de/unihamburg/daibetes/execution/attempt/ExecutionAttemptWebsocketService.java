@@ -17,6 +17,8 @@ import jakarta.inject.Inject;
 import de.unihamburg.daibetes.api.development.run.federated.HostedFederatedTestBO;
 import de.unihamburg.daibetes.api.development.run.federated.FederatedParticipantUpdateDTO;
 import de.unihamburg.daibetes.api.development.run.federated.FederatedRoundMessageCreateDTO;
+import de.unihamburg.daibetes.api.feddbclient.FlowerSupernodeRegistrationBO;
+import bio.cosy.feddb.core.execution.run.dto.FlowerSupernodeRegisteredDTO;
 import bio.cosy.feddb.core.execution.message.ExecutionMessageLogDTO;
 import bio.cosy.feddb.core.execution.message.ExecutionMessageMetricDTO;
 
@@ -33,6 +35,9 @@ public class ExecutionAttemptWebsocketService extends BaseAttemptAppServer {
     ExecutionAttemptLifecycle lifecycle;
 
     @Inject HostedFederatedTestBO hostedTests;
+
+    @Inject
+    FlowerSupernodeRegistrationBO flowerSupernodeRegistrationBO;
 
     @OnOpen
     @Blocking
@@ -102,5 +107,11 @@ public class ExecutionAttemptWebsocketService extends BaseAttemptAppServer {
     @Override
     protected WebSocketConnection connection() {
         return connection;
+    }
+
+    /** The platform's Flower aggregator answered a clinic's SuperNode registration; pass it back to the clinic. */
+    @Override
+    protected void onFlowerSupernodeRegistered(Long attemptId, FlowerSupernodeRegisteredDTO registered) {
+        flowerSupernodeRegistrationBO.answer(attemptId, registered);
     }
 }

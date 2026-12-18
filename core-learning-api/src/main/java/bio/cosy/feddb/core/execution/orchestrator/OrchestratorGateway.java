@@ -5,6 +5,7 @@ import bio.cosy.feddb.core.services.orch.clients.ContainerServiceClient;
 import bio.cosy.feddb.core.services.orch.clients.DockerServiceClient;
 import bio.cosy.feddb.core.services.orch.clients.VolumeServiceClient;
 import bio.cosy.feddb.core.services.orch.clients.WorkflowServiceClient;
+import bio.cosy.feddb.core.services.orch.dto.ContainerRunDTO;
 import bio.cosy.feddb.core.services.orch.dto.CreateContainerResponseDTO;
 import bio.cosy.feddb.core.services.orch.dto.OpenRunsDTO;
 import bio.cosy.feddb.core.services.orch.dto.StartWorkflowNodeDTO;
@@ -20,6 +21,7 @@ import org.jboss.resteasy.reactive.ClientWebApplicationException;
 
 import java.io.File;
 import java.nio.file.Path;
+import java.util.Optional;
 
 /**
  * OrchestratorGateway provides a foundation for orchestrating
@@ -156,6 +158,21 @@ public class OrchestratorGateway {
                 throw e;
             }
             Log.debug("orch-api run cleanup still runs, this call is skipped");
+        }
+    }
+
+    /**
+     * What orch-api knows of the run of a container; empty if it has none or could not be asked.
+     *
+     * @param containerId the container
+     * @return its run
+     */
+    public Optional<ContainerRunDTO> findRunOfContainer(final String containerId) {
+        try {
+            return Optional.ofNullable(containers.getRunOfContainer(containerId));
+        } catch (RuntimeException e) {
+            Log.debugf("No run of container %s in orch-api: %s", containerId, e.getMessage());
+            return Optional.empty();
         }
     }
 

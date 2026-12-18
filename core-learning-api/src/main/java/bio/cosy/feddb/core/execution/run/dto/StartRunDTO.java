@@ -1,5 +1,6 @@
 package bio.cosy.feddb.core.execution.run.dto;
 
+import bio.cosy.feddb.core.api.app.CommunicationEngine;
 import bio.cosy.feddb.core.execution.run.types.RunStatusTypes;
 import lombok.Data;
 import lombok.ToString;
@@ -38,4 +39,7 @@ public class StartRunDTO {
     private Boolean aggregatorOnly;
     private Integer totalRounds;
     private boolean distributedTest;
+
+    // The app (pyfedappwrap) runs a federated start with FL-Net or Flower; ignored for other starts.
+    private CommunicationEngine communicationEngine = CommunicationEngine.FL_NET;
 }

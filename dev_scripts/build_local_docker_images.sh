@@ -8,8 +8,9 @@ cd "$(dirname "$0")/.."
 # so keep the tag if you wanna use it in the testing bundle
 TAG="${1:-testingtag}"
 
-# Build Quarkus applications
-./mvnw -B -ntp package -DskipTests
+# Build Quarkus applications. clean: without it, classes and Flyway migrations deleted from the source
+# stay in target/ and end up in the image (Flyway then refuses to start on duplicate versions)
+./mvnw -B -ntp clean package -DskipTests
 
 # global-learning-api
 docker build -t "global-learning-api:$TAG" \

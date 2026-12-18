@@ -22,7 +22,11 @@ public class ExecutionFederationAO implements PanacheRepository<ExecutionFederat
     }
 
     public List<ExecutionFederationEntity> listOpenControllerRuns(Long runId) {
-        return list("step.run.id = ?1 and relayCsr is not null and (relayStopped is null or relayStopped = false)", runId);
+        // A Flower run has no CSR; its id is in the JSON config.
+        return list("step.run.id = ?1 and (relayStopped is null or relayStopped = false)", runId).stream()
+                .filter(federation -> federation.getRelayCsr() != null
+                        || federation.getConfig() != null && federation.getConfig().getFlowerRunId() != null)
+                .toList();
     }
 
     // The relay data the platform set up for this clinic in the step.

@@ -267,6 +267,24 @@ public interface FLNetConfig {
         @WithDefault("false")
         @WithName("platform-aggregator.enabled")
         boolean platformAggregatorEnabled();
+
+        FlowerConfig flower();
+    }
+
+    interface FlowerConfig {
+
+        // The relay's public Flower address (host:port) that clinics' controllers pass their SuperNodes' requests
+        // to. Without it a Flower step fails at its start.
+        Optional<String> relayAddress();
+
+        // A training with a Flower step that runs longer than this fails, so one whose clinics or aggregator hang
+        // ends. Federated learning can take long, so it is generous.
+        @WithDefault("P7D")
+        Duration maxRunDuration();
+
+        // How often running trainings with a Flower step are checked against maxRunDuration.
+        @WithDefault("10m")
+        String maxRunDurationCheckEvery();
     }
 
 

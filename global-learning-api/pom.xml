@@ -192,6 +192,11 @@
             <artifactId>lombok-mapstruct-binding</artifactId>
             <version>${org.projectlombok.binding.version}</version>
         </dependency>
+        <!-- Flower: each step's CA and SuperLink certificate (FlowerRunCertificates); version from the Quarkus BOM -->
+        <dependency>
+            <groupId>org.bouncycastle</groupId>
+            <artifactId>bcpkix-jdk18on</artifactId>
+        </dependency>
         <dependency>
             <groupId>org.apache.commons</groupId>
             <artifactId>commons-lang3</artifactId>

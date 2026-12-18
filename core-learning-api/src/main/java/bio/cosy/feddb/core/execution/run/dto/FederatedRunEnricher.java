@@ -1,5 +1,6 @@
 package bio.cosy.feddb.core.execution.run.dto;
 
+import bio.cosy.feddb.core.api.app.CommunicationEngine;
 import bio.cosy.feddb.core.execution.helper.NodeHyperParams;
 
 import java.util.List;
@@ -27,6 +28,21 @@ public final class FederatedRunEnricher {
         start.setStartAggregator(coordinator);
         start.setAggregatorOnly(aggregatorOnly);
         start.setTotalRounds(NodeHyperParams.totalRounds(start.getHyperParams()));
+        start.setConfig(config);
+    }
+
+    /**
+     * Tags a start as Flower: one participant (AGGREGATOR or CLIENT), no relay and no round count, since the Flower
+     * app sets its own rounds. {@code config} carries the SuperLink address and the step's certificates.
+     *
+     * @param start       the start to tag
+     * @param coordinator whether this is the platform's aggregator
+     * @param config      the Flower part of the run config
+     */
+    public static void enrichWithFlower(final StartRunDTO start, final boolean coordinator, final FederatedRunConfigDTO config) {
+        start.setCommunicationEngine(CommunicationEngine.FLOWER);
+        start.setParticipants(List.of(new FederatedRunParticipantDTO(coordinator ? "aggregator" : "clinic",
+                coordinator ? "AGGREGATOR" : "CLIENT", start.getHyperParams(), start.getInputFilePaths())));
         start.setConfig(config);
     }
 }

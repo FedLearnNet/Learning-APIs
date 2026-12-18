@@ -22,6 +22,7 @@ import de.unihamburg.daibetes.execution.attempt.ExecutionAttemptEntity;
 import de.unihamburg.daibetes.execution.step.ExecutionRunStepEntity;
 import io.smallrye.common.annotation.RunOnVirtualThread;
 import de.unihamburg.daibetes.api.project.training.federated.FederatedTrainingAggregatorBO;
+import de.unihamburg.daibetes.api.project.training.federated.FederatedTrainingFlowerAggregatorBO;
 import de.unihamburg.daibetes.api.project.training.platform.PlatformTrainingBO;
 import de.unihamburg.daibetes.api.workflow.WorkflowBO;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -47,6 +48,9 @@ public class ExecutionAttemptLauncher extends BaseAttemptLauncher<ExecutionAttem
 
     @Inject
     FederatedTrainingAggregatorBO aggregatorBO;
+
+    @Inject
+    FederatedTrainingFlowerAggregatorBO flowerAggregatorBO;
 
     @Inject HostedFederatedTestBO hostedTests;
     @Inject ExecutionRunStepAO stepAO;
@@ -105,6 +109,8 @@ public class ExecutionAttemptLauncher extends BaseAttemptLauncher<ExecutionAttem
     protected void stageInputs(ExecutionAttemptEntity attempt) {
         if (HostedFederatedTestBO.isHosted(attempt)) {
             aggregatorBO.connectController(attempt, attempt.getFederation().getParticipant().getParticipantId());
+        } else if (FederatedTrainingFlowerAggregatorBO.isFlowerAggregator(attempt)) {
+            // Flower's SuperLink needs no CSR/relay join - nothing to stage before it starts.
         } else if (FederatedTrainingAggregatorBO.isAggregator(attempt)) {
             aggregatorBO.connectController(attempt);
         } else if (attempt.getStep().getRun().getPurpose() == ExecutionPurpose.TRAINING) {
@@ -120,6 +126,12 @@ public class ExecutionAttemptLauncher extends BaseAttemptLauncher<ExecutionAttem
         if (attempt.getStep().getRun().getPurpose() == ExecutionPurpose.TEST_HOSTING) {
             testEngineBO.customizeStart(attempt, start);
         }
+    }
+
+    // The clinics reach a Flower aggregator's SuperLink through the relay once its container runs.
+    @Override
+    protected void afterStart(final Long attemptId, final String containerId) {
+        flowerAggregatorBO.routeAtRelay(attemptId, containerId);
     }
 
     @Incoming(ExecutionChannels.ATTEMPT_LAUNCH)

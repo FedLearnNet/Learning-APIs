@@ -35,6 +35,9 @@ public class FederatedTrainingCleanupBO {
     @RestClient
     GlobalRelayService globalRelayService;
 
+    @Inject
+    FederatedTrainingFlowerAggregatorBO flowerAggregatorBO;
+
     public void finishTraining(ExecutionExperimentEntity experiment, ExecutionRunEntity run) {
         run.getParticipants().forEach(participant -> {
             participant.setStatus(RunStatusTypes.FINISHED);
@@ -45,13 +48,28 @@ public class FederatedTrainingCleanupBO {
     }
 
     public void stopTraining(ExecutionExperimentEntity experiment, ExecutionRunEntity run, ProjectStatus reason) {
+        stopTraining(experiment, run, reason, null);
+    }
+
+    /**
+     * Stops the training; it and its running steps end with the given cause, or without one with what a clinic
+     * reported.
+     *
+     * @param experiment the training's experiment, locked
+     * @param run        the training's run
+     * @param reason     STOPPED on request, ERROR when it failed
+     * @param cause      why it failed, may be null
+     */
+    public void stopTraining(final ExecutionExperimentEntity experiment, final ExecutionRunEntity run,
+                             final ProjectStatus reason, final ExecutionFailure cause) {
         Log.infof("Stopping training %d as %s", run.getId(), reason);
         RunStatusTypes status = reason == ProjectStatus.ERROR ? RunStatusTypes.ERROR : RunStatusTypes.STOPPED;
         ExecutionFailure stopped = new ExecutionFailure(FailureCategory.CANCELLED, "Training stopped as " + reason.name());
         run.getSteps().forEach(step -> {
-            stopRelay(step.getFederation());
+            endFederation(step.getFederation());
             if (!step.hasEnded() && step.getStatus() != RunStatusTypes.PENDING) {
-                ExecutionFailure cause = failureOf(step).orElse(status == RunStatusTypes.ERROR ? null : stopped);
+                ExecutionFailure stepCause = cause != null ? cause
+                        : failureOf(step).orElse(status == RunStatusTypes.ERROR ? null : stopped);
                 step.getAttempts().stream().filter(attempt -> !attempt.hasEnded()).forEach(attempt -> {
                     attempt.end(RunStatusTypes.STOPPED, stopped);
                     // The platform's aggregator runs in a container of its own, stopped with its attempt.
@@ -59,7 +77,7 @@ public class FederatedTrainingCleanupBO {
                         events.attemptFinished(attempt);
                     }
                 });
-                step.end(status, cause);
+                step.end(status, stepCause);
             }
         });
         run.getParticipants().forEach(participant -> {
@@ -68,13 +86,28 @@ public class FederatedTrainingCleanupBO {
         });
         experiment.setStatus(reason);
         if (!run.hasEnded()) {
-            finishRun(run, status, run.getSteps().stream().map(ExecutionRunStepEntity::getFailure).filter(Objects::nonNull).findFirst().orElse(null));
+            finishRun(run, status, cause != null ? cause
+                    : run.getSteps().stream().map(ExecutionRunStepEntity::getFailure).filter(Objects::nonNull).findFirst().orElse(null));
         }
         String globalUniqueId = experiment.getGlobalUniqueId();
         broadcastBO.sendAfterCommit("Stop of training " + run.getId(), () -> broadcastBO.stopLearning(globalUniqueId));
     }
 
-    public void stopRelay(ExecutionFederationEntity federation) {
+    /**
+     * Ends what a step set up across sites: its relay run, and for a Flower step its route at the relay and the
+     * SuperLink's private key.
+     *
+     * @param federation the step's federation, may be null
+     */
+    public void endFederation(final ExecutionFederationEntity federation) {
+        stopRelay(federation);
+        if (federation != null) {
+            flowerAggregatorBO.removeRoute(federation);
+            federation.forgetFlowerPrivateKey();
+        }
+    }
+
+    private void stopRelay(final ExecutionFederationEntity federation) {
         if (federation == null || federation.getConfig() == null || federation.getConfig().getChannel() == null
                 || Boolean.TRUE.equals(federation.getRelayStopped())) {
             return;

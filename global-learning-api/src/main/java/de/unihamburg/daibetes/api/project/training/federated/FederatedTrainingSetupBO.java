@@ -87,8 +87,12 @@ public class FederatedTrainingSetupBO {
     @Inject
     ExecutionAttemptAO attemptAO;
 
+
     @Inject
     FederatedTrainingAggregatorBO aggregatorBO;
+
+    @Inject
+    FederatedTrainingFlowerAggregatorBO flowerAggregatorBO;
 
     @Inject
     QueryResponseBO queryResponseBO;
@@ -129,6 +133,11 @@ public class FederatedTrainingSetupBO {
             connectionId = queryResponseBO.findConnectionId(create.getQueryResponseId(), project.getQueryId());
         }
         WorkflowEntity workflow = workflowBO.cloneWorkflow(workflowBO.getById(project.getWorkflowId()));
+        if (!Boolean.TRUE.equals(create.getPlatformIsCoordinator()) && workflowHasFlowerNode(workflow)) {
+            // The SuperLink runs on the platform, its aggregator; no clinic runs one.
+            throw new BadRequestException("This workflow contains a Flower-based tool, which requires the "
+                    + "platform to be the aggregator; random-clinic aggregation is not supported for it.");
+        }
         project.setWorkflowId(workflow.getId());
 
         ExecutionExperimentEntity experiment = experimentMapper.federatedCreateDtoToEntity(create, keycloakId, projectAO.findById(projectId),
@@ -277,9 +286,38 @@ public class FederatedTrainingSetupBO {
         return clinics;
     }
 
-    private void checkTreWorkflow(WorkflowDTO workflow, TreSourceDTO treSource) {
+    // Every clinic gets the step's Flower run and the relay's Flower address instead of a relay slot; its controller
+    // passes its SuperNode's requests through the relay to the run's SuperLink. The CA and the SuperLink's certificate
+    // are generated here and stored on the step's federation, where the aggregator's start and its route read them.
+    private Map<String, FederatedLearningRelayInfoDTO> flowerClinicSlots(ExecutionRunEntity run, ExecutionRunStepEntity step) {
+        String relayAddress = config.federatedLearning().flower().relayAddress()
+                .orElseThrow(() -> new IllegalStateException(
+                        "flnet.federated-learning.flower.relay-address is not configured; step " + step.getId()
+                                + " uses a Flower tool and needs it to reach clinics"));
+        ExecutionFederationEntity federation = step.federationOrNew();
+        if (federation.getFlowerCaCertificate() == null) {
+            federation.setFlowerCertificates(FlowerRunCertificates.generate());
+            Log.infof("Generated the Flower CA and SuperLink certificate of step %d", step.getId());
+        }
+        String runId = FederatedTrainingFlowerAggregatorBO.flowerRunId(step);
+        Map<String, FederatedLearningRelayInfoDTO> clinics = new HashMap<>();
+        run.getParticipants().forEach(participant -> {
+            FederatedLearningRelayInfoDTO slot = new FederatedLearningRelayInfoDTO();
+            slot.setFlowerRunId(runId);
+            slot.setFlowerRelayAddress(relayAddress);
+            clinics.put(participant.getParticipantId(), slot);
+        });
+        return clinics;
+    }
+
+    private boolean workflowHasFlowerNode(WorkflowEntity workflow) {
+        return workflow.getNodes().stream().anyMatch(WorkflowNodeEntity::usesFlower);
+    }
+
+    void checkTreWorkflow(WorkflowDTO workflow, TreSourceDTO treSource) {
         for (WorkflowNodeDetailDTO node : workflow.getNodes()) {
-            if (node.needsFederatedLearningAccess()) {
+            // A Flower tool needs the platform's SuperLink, which a TRE training never starts.
+            if (node.needsFederatedLearningAccess() || node.usesFlower()) {
                 throw new BadRequestException("Federated tools can not run in a TRE: " + node.getNodeId());
             }
             if (treSource != null && treSource.getAccess() == ExternalDatabaseAccess.TOOL
@@ -320,7 +358,10 @@ public class FederatedTrainingSetupBO {
                 step.setSelectedAttempt(attempt);
             }
         }
-        if (platformSlot != null) {
+        if (FederatedTrainingFlowerAggregatorBO.isFlowerStep(step)) {
+            // A training with a Flower step always has the platform as aggregator (checked at creation).
+            flowerAggregatorBO.addAttempt(step, params);
+        } else if (platformSlot != null) {
             aggregatorBO.addAttempt(step, platformSlot, params);
         }
     }
@@ -335,6 +376,11 @@ public class FederatedTrainingSetupBO {
         FederatedAppVersionEntity appVersion = step.getWorkflowNode().getToolVersion();
         if (appVersion == null) {
             throw new IllegalStateException("Step " + step.getId() + " has no app version");
+        }
+        if (FederatedTrainingFlowerAggregatorBO.isFlowerStep(step)) {
+            // No relay for Flower; checked first, since a Flower app also supports federated learning.
+            Log.infof("App version %d of step %d uses Flower, no FL-Net relay run needed", appVersion.getId(), step.getId());
+            return new RelaySetup(flowerClinicSlots(run, step), null);
         }
         if (!appVersion.getFederatedApp().isSupportsFederatedLearning()) {
             Log.infof("App version %d of step %d needs no relay run", appVersion.getId(), step.getId());
