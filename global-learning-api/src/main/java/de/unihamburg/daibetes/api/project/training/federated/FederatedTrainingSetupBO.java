@@ -141,7 +141,7 @@ public class FederatedTrainingSetupBO {
         if (!Boolean.TRUE.equals(create.getPlatformIsCoordinator()) && workflowHasFlowerNode(workflow)) {
             // Flower's aggregator (Tool/SuperLink bundle) needs its Fleet API port reachable by clinics'
             // SuperNodes; only the platform is set up to expose a port like that.
-            throw new NotAllowedException("This workflow contains a Flower-based tool, which requires the "
+            throw new BadRequestException("This workflow contains a Flower-based tool, which requires the "
                     + "platform to be the aggregator; random-clinic aggregation is not supported for it.");
         }
         project.setWorkflowId(workflow.getId());

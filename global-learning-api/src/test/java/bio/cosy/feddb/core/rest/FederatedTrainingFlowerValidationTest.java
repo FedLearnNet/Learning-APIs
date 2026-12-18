@@ -18,6 +18,8 @@ import org.junit.jupiter.api.Test;
 import java.util.Set;
 import java.util.UUID;
 
+import static org.hamcrest.Matchers.containsString;
+
 /**
  * Ticket #13's Task 2: a workflow containing a Flower-based tool requires the platform to coordinate - Flower's
  * aggregator (Tool/SuperLink bundle) needs its Fleet API port reachable by clinics' SuperNodes, which only the
@@ -46,7 +48,8 @@ class FederatedTrainingFlowerValidationTest extends FederatedTrainingPlatformCoo
     void rejectsRandomClinicCoordinationOfAFlowerWorkflow() {
         long projectId = createProjectWithFlowerWorkflowTransactional();
 
-        postTraining(projectId, create(false)).statusCode(405);
+        postTraining(projectId, create(false)).statusCode(400)
+                .body("message", containsString("requires the platform to be the aggregator"));
     }
 
     @Test

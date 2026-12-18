@@ -67,4 +67,9 @@ public class ExecutionFederationEntity extends BaseEntity {
         flowerSuperlinkCertificate = material.superlinkCertificate();
         flowerSuperlinkPrivateKey = material.superlinkPrivateKey();
     }
+
+    /** Drops the SuperLink's private key once the step ended: nothing needs it any more. */
+    public void forgetFlowerPrivateKey() {
+        flowerSuperlinkPrivateKey = null;
+    }
 }

@@ -25,7 +25,7 @@ public class AppCreateDTO {
 
     private Boolean supportsFederatedLearning;
 
-    @NotNull(message = "Communication engine is required")
-    private CommunicationEngine communicationEngine;
+    // Left out by callers from before Flower, which all meant FL-Net.
+    private CommunicationEngine communicationEngine = CommunicationEngine.FL_NET;
 }
 

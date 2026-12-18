@@ -63,7 +63,7 @@ public class FederatedTrainingCleanupBO {
         RunStatusTypes status = reason == ProjectStatus.ERROR ? RunStatusTypes.ERROR : RunStatusTypes.STOPPED;
         ExecutionFailure stopped = new ExecutionFailure(FailureCategory.CANCELLED, "Training stopped as " + reason.name());
         run.getSteps().forEach(step -> {
-            stopRelay(step.getFederation());
+            endFederation(step.getFederation());
             if (!step.hasEnded() && step.getStatus() != RunStatusTypes.PENDING) {
                 ExecutionFailure stepCause = cause != null ? cause
                         : failureOf(step).orElse(status == RunStatusTypes.ERROR ? null : stopped);
@@ -90,7 +90,19 @@ public class FederatedTrainingCleanupBO {
         broadcastBO.sendAfterCommit("Stop of training " + run.getId(), () -> broadcastBO.stopLearning(globalUniqueId));
     }
 
-    public void stopRelay(ExecutionFederationEntity federation) {
+    /**
+     * Ends what a step set up across sites: its relay run, and for a Flower step the SuperLink's private key.
+     *
+     * @param federation the step's federation, may be null
+     */
+    public void endFederation(final ExecutionFederationEntity federation) {
+        stopRelay(federation);
+        if (federation != null) {
+            federation.forgetFlowerPrivateKey();
+        }
+    }
+
+    private void stopRelay(final ExecutionFederationEntity federation) {
         if (federation == null || federation.getConfig() == null || federation.getConfig().getChannel() == null
                 || Boolean.TRUE.equals(federation.getRelayStopped())) {
             return;

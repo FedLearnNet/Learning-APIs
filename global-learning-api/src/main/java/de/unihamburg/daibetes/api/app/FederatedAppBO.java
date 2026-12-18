@@ -22,6 +22,7 @@ import io.quarkus.logging.Log;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
+import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.ForbiddenException;
 import jakarta.ws.rs.NotFoundException;
 import org.apache.commons.lang3.StringUtils;
@@ -239,6 +240,7 @@ public class FederatedAppBO extends BaseBo<FederatedAppDTO, FederatedAppEntity, 
     }
 
     public FederatedAppDetailDTO create(AppCreateDTO data, String keycloakId) {
+        checkFlowerSupportsFederatedLearning(data.getCommunicationEngine(), data.getSupportsFederatedLearning());
 
         // Save data (assuming there is a create method in the base class)
         FederatedAppDTO newApp = mapper.createDtoToDto(data);
@@ -299,6 +301,8 @@ public class FederatedAppBO extends BaseBo<FederatedAppDTO, FederatedAppEntity, 
         }
         Set<FederatedAppTagDTO> tags = new HashSet<>(data.getTags());
 
+        keepCommunicationEngine(data);
+
         // always update latest version
         FederatedAppVersionDTO updatedVersion = versionBO.update(data);
 
@@ -332,6 +336,31 @@ public class FederatedAppBO extends BaseBo<FederatedAppDTO, FederatedAppEntity, 
         }
 
         return update(data);
+    }
+
+    // A tool keeps the engine it was created with: an update without one, e.g. from an app.yml written before Flower,
+    // leaves it as it is, one that names another engine is refused.
+    void keepCommunicationEngine(final FederatedAppDetailDTO data) {
+        FederatedAppEntity stored = ao.findByIdOptional(data.getId()).orElseThrow(NotFoundException::new);
+        CommunicationEngine current = engineOrFlNet(stored.getCommunicationEngine());
+        if (data.getCommunicationEngine() == null) {
+            data.setCommunicationEngine(stored.getCommunicationEngine());
+        } else if (data.getCommunicationEngine() != current) {
+            throw new BadRequestException("This tool was created with the communication engine " + current
+                    + " and can not change it, but the update names " + data.getCommunicationEngine()
+                    + ". Set communicationEngine: " + current + " under info in the tool's app.yml.");
+        }
+        checkFlowerSupportsFederatedLearning(data.getCommunicationEngine(), data.getSupportsFederatedLearning());
+    }
+
+    static void checkFlowerSupportsFederatedLearning(final CommunicationEngine engine, final Boolean federated) {
+        if (engine == CommunicationEngine.FLOWER && !Boolean.TRUE.equals(federated)) {
+            throw new BadRequestException("A Flower tool runs federated learning, so it must support federated learning.");
+        }
+    }
+
+    private static CommunicationEngine engineOrFlNet(final CommunicationEngine engine) {
+        return engine == null ? CommunicationEngine.FL_NET : engine;
     }
 
     public void delete(Object idOrSlug, String keycloakId) {

@@ -225,7 +225,7 @@ public class FederatedTrainingBO {
 
     // All clinics finished the step: the next one is set up, or the training finished.
     private void nextStep(ExecutionExperimentEntity experiment, ExecutionRunEntity run, ExecutionRunStepEntity current) {
-        cleanupBO.stopRelay(current.getFederation());
+        cleanupBO.endFederation(current.getFederation());
         progressBO.finishStep(run, current).ifPresentOrElse(next -> setupBO.prepareStep(experiment, run, next),
                 () -> cleanupBO.finishTraining(experiment, run));
     }
