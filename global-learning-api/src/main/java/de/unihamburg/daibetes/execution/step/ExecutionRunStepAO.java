@@ -7,6 +7,7 @@ import bio.cosy.feddb.core.execution.step.BaseExecutionRunStepAO;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.persistence.LockModeType;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -57,6 +58,21 @@ public class ExecutionRunStepAO extends BaseExecutionRunStepAO<ExecutionRunStepE
         return find("select distinct run.id from ExecutionRunStepEntity where run.id <> ?1 and run.status in ?2 "
                         + "and workflowNode.federatedAppVersion.federatedApp.communicationEngine = ?3 order by run.id",
                 runId, List.of(RunStatusTypes.STARTED, RunStatusTypes.RUNNING), CommunicationEngine.FLOWER)
+                .project(Long.class).list();
+    }
+
+    /**
+     * Ids of the started trainings with a Flower step that started before the given time.
+     *
+     * @param startedBefore the time
+     * @return their ids
+     */
+    public List<Long> listOpenFlowerRunIdsStartedBefore(final Instant startedBefore) {
+        return find("select distinct run.id from ExecutionRunStepEntity where run.status in ?1 and run.startedAt < ?2 "
+                        + "and run.purpose = ?3 "
+                        + "and workflowNode.federatedAppVersion.federatedApp.communicationEngine = ?4 order by run.id",
+                List.of(RunStatusTypes.STARTED, RunStatusTypes.RUNNING), startedBefore, ExecutionPurpose.TRAINING,
+                CommunicationEngine.FLOWER)
                 .project(Long.class).list();
     }
 }
