@@ -140,7 +140,7 @@ public class CohortServiceImpl implements CohortService {
             throw e;
         } catch (Exception e) {
             Log.error("Cohort deletion failed", e);
-            return Response.status(Response.Status.INTERNAL_SERVER_ERROR).entity(e.getMessage()).build();
+            return Response.status(Response.Status.INTERNAL_SERVER_ERROR).entity("Cohort deletion failed").build();
         }
     }
 }
