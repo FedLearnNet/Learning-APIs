@@ -89,12 +89,12 @@ public class ConnectorFileUploadBO
                 null,
                 previewRows,
                 importId);
-        List<ConnectorFileUploadInfoDTO> uploadInfo = analysis.uploadInfo();
+        List<ConnectorFileUploadInfoDTO> uploadInfo = analysis.getUploadInfo();
         if (uploadInfo.isEmpty()) {
             throw new BadRequestException("The uploaded file contains no readable tabular data");
         }
         entity.setUploadInfo(uploadInfo);
-        entity.setPreviewData(analysis.previewData());
+        entity.setPreviewData(analysis.getPreviewData());
         uploadTimer.done("file %s profiled into %d logical table(s)", entity.getId(), uploadInfo.size());
         return entity;
     }
@@ -150,10 +150,10 @@ public class ConnectorFileUploadBO
                         ConnectorFileUploadSettingsDTO.DEFAULT_PREVIEW_ROWS, true, true),
                 null,
                 ConnectorFileUploadSettingsDTO.DEFAULT_PREVIEW_ROWS);
-        entity.setUploadInfo(analysis.uploadInfo());
-        entity.setPreviewData(analysis.previewData());
+        entity.setUploadInfo(analysis.getUploadInfo());
+        entity.setPreviewData(analysis.getPreviewData());
         uploadTimer.done("file %s profiled into %d logical table(s)",
-                entity.getId(), analysis.uploadInfo().size());
+                entity.getId(), analysis.getUploadInfo().size());
         return mapper.entityToDto(entity);
     }
 

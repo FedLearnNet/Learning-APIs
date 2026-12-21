@@ -60,7 +60,7 @@ public abstract class TableReaderSupport {
         }
         long missing = 0L;
         for (ColumnProfile profile : table.getColumnProfiles()) {
-            missing += profile.missing();
+            missing += profile.getMissing();
         }
         return missing;
     }
@@ -96,14 +96,14 @@ public abstract class TableReaderSupport {
      * Announces the tables a file holds, so all of them can be shown before any is read.
      */
     protected void reportTables(TableReadSpec spec, List<String> names) {
-        progress.tablesFound(spec.importId(), names);
+        progress.tablesFound(spec.getImportId(), names);
     }
 
     /**
      * Reports one table's state. Called from the threads reading them, several at a time.
      */
     protected void reportTable(TableReadSpec spec, ImportTableDTO table) {
-        progress.table(spec.importId(), table);
+        progress.table(spec.getImportId(), table);
     }
 
     /**
@@ -116,7 +116,7 @@ public abstract class TableReaderSupport {
      */
     protected RowScanListener rowReporter(TableReadSpec spec, String table, int position, int total,
                                           List<String> columns) {
-        if (spec.importId() == null) {
+        if (spec.getImportId() == null) {
             return RowScanListener.NONE;
         }
         int columnCount = columns == null ? 0 : columns.size();
@@ -129,7 +129,7 @@ public abstract class TableReaderSupport {
      * disk otherwise, because a full read has no upper bound the heap could be sized for.
      */
     protected TableData createTable(List<String> columns, TableReadSpec spec) {
-        return spec.maxRows() != null
+        return spec.getMaxRows() != null
                 ? new TableData(columns, new ArrayList<>(), new ArrayList<>())
                 : TableData.diskBacked(columns, new ArrayList<>(), workDirectory());
     }
@@ -138,7 +138,7 @@ public abstract class TableReaderSupport {
      * Moves a growing in-memory table to disk once it has outgrown the configured row limit.
      */
     protected void spillIfNeeded(TableData table, TableReadSpec spec) {
-        if (table == null || table.isDiskBacked() || spec.maxRows() != null) {
+        if (table == null || table.isDiskBacked() || spec.getMaxRows() != null) {
             return;
         }
         int rowLimit = config == null ? 0 : config.connector().importRowLimitForDiskCache();
@@ -161,10 +161,10 @@ public abstract class TableReaderSupport {
             TableReadSpec spec,
             String source
     ) {
-        TableData merged = spec.preview()
-                ? merges.mergePreview(tables, mergeConfig, spec.maxRows())
+        TableData merged = spec.isPreview()
+                ? merges.mergePreview(tables, mergeConfig, spec.getMaxRows())
                 : merges.mergeForRun(tables, mergeConfig);
-        return spec.profile() ? profiles.enrich(merged, source) : merged;
+        return spec.isProfile() ? profiles.enrich(merged, source) : merged;
     }
 
     protected Path workDirectory() {

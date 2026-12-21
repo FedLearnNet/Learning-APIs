@@ -116,7 +116,7 @@ public class ConnectorImportE2ETest {
             assertTrue(previewSize <= 10);
             assertFalse(uploaded.getUploadInfo().getFirst().getColumnProfiles().isEmpty());
             assertTrue(uploaded.getUploadInfo().getFirst().getColumnProfiles().stream()
-                    .allMatch(profile -> profile.count() >= previewSize));
+                    .allMatch(profile -> profile.getCount() >= previewSize));
         } finally {
             Files.deleteIfExists(csvFile.toPath());
         }
@@ -583,7 +583,7 @@ public class ConnectorImportE2ETest {
                 try {
                     return objectMapper.readTree(info.getJson()).size() == 2
                             && !info.getColumnProfiles().isEmpty()
-                            && info.getColumnProfiles().stream().allMatch(profile -> profile.count() == 3);
+                            && info.getColumnProfiles().stream().allMatch(profile -> profile.getCount() == 3);
                 } catch (JacksonException exception) {
                     throw new AssertionError(exception);
                 }

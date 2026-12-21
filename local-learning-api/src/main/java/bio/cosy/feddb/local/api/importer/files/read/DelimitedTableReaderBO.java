@@ -240,7 +240,7 @@ public class DelimitedTableReaderBO extends TableReaderSupport {
         // Created only once the columns are known, so the spill file can store rows positionally
         // instead of repeating every column name on every record.
         TableData tableData = createTable(columns, spec);
-        try (ShardedRowProfiler profiler = spec.profile()
+        try (ShardedRowProfiler profiler = spec.isProfile()
                 ? profiles.rowProfiler(columns, source, profileWorkers,
                 rowReporter(spec, table, position, total, columns))
                 : null) {
@@ -307,14 +307,14 @@ public class DelimitedTableReaderBO extends TableReaderSupport {
             Log.infof("Merged ZIP CSV tables into %d rows and %d columns",
                     merged.longSize(), merged.getColumns().size());
 
-            if (spec.preview()) {
-                TableData collapsed = merges.collapse(merged, plan.uidColumn(), spec.maxRows());
+            if (spec.isPreview()) {
+                TableData collapsed = merges.collapse(merged, plan.uidColumn(), spec.getMaxRows());
                 if (collapsed != merged) {
                     merged.close();
                 }
                 merged = collapsed;
             }
-            return spec.profile() ? profiles.enrich(merged, sourceName(file, mergedTableName())) : merged;
+            return spec.isProfile() ? profiles.enrich(merged, sourceName(file, mergedTableName())) : merged;
         } catch (IOException e) {
             Log.warnf(e, "Could not read ZIP file: %s", file.getAbsolutePath());
             return null;

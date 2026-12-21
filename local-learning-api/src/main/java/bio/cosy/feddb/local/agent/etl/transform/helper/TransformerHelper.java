@@ -66,8 +66,8 @@ public class TransformerHelper {
         }
         // The preview holds only the first rows, the profile counts the patients of the whole file
         ColumnProfile profile = fileProfiles.get(patientIdColumn);
-        if (profile != null && profile.uniqueValues() > 0) {
-            return profile.uniqueValues() < profile.count() - profile.missing();
+        if (profile != null && profile.getUniqueValues() > 0) {
+            return profile.getUniqueValues() < profile.getCount() - profile.getMissing();
         }
         List<Object> patientIds = preview.getRows().stream()
                 .filter(Objects::nonNull)
@@ -107,7 +107,7 @@ public class TransformerHelper {
                 .collect(Collectors.toCollection(ArrayList::new));
         List<Map.Entry<String, Integer>> markers = missingValues(profile);
         markers.forEach(marker -> values.add(marker.getKey()));
-        if (profile.missing() > markers.stream().mapToLong(Map.Entry::getValue).sum()) {
+        if (profile.getMissing() > markers.stream().mapToLong(Map.Entry::getValue).sum()) {
             values.add(null);
         }
         return values;
@@ -139,14 +139,14 @@ public class TransformerHelper {
     }
 
     public static String describeFileValues(ColumnProfile profile, int maxValues) {
-        StringBuilder text = new StringBuilder("(").append(profile.count()).append(" rows, ")
-                .append(profile.missing()).append(" empty");
+        StringBuilder text = new StringBuilder("(").append(profile.getCount()).append(" rows, ")
+                .append(profile.getMissing()).append(" empty");
         List<Map.Entry<String, Integer>> markers = missingValues(profile);
         if (!markers.isEmpty()) {
             text.append(" or a missing-value marker ").append(counted(markers, markers.size()));
         }
-        if (profile.min() != null && profile.max() != null) {
-            text.append(", ").append(profile.min()).append(" to ").append(profile.max());
+        if (profile.getMin() != null && profile.getMax() != null) {
+            text.append(", ").append(profile.getMin()).append(" to ").append(profile.getMax());
         }
         text.append(')');
         List<Map.Entry<String, Integer>> counts = valueCounts(profile);
@@ -155,7 +155,7 @@ public class TransformerHelper {
         }
         text.append(": ").append(counted(counts, maxValues));
         if (counts.size() > maxValues) {
-            text.append(", ... ").append(profile.uniqueValues()).append(" distinct values");
+            text.append(", ... ").append(profile.getUniqueValues()).append(" distinct values");
         }
         text.append(PackedValues.note(counts.stream().map(Map.Entry::getKey).toList()));
         return text.toString();
@@ -169,11 +169,11 @@ public class TransformerHelper {
     }
 
     public static List<Map.Entry<String, Integer>> missingValues(ColumnProfile profile) {
-        return profile.missingValues() == null ? List.of() : profile.missingValues();
+        return profile.getMissingValues() == null ? List.of() : profile.getMissingValues();
     }
 
     public static List<Map.Entry<String, Integer>> valueCounts(ColumnProfile profile) {
-        List<Map.Entry<String, Integer>> counts = profile.valueCounts() != null ? profile.valueCounts() : profile.topCategories();
+        List<Map.Entry<String, Integer>> counts = profile.getValueCounts() != null ? profile.getValueCounts() : profile.getTopCategories();
         return counts == null ? List.of() : counts.stream().filter(Objects::nonNull).toList();
     }
 

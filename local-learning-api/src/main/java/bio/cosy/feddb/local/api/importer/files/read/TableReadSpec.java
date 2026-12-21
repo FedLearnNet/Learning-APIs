@@ -1,6 +1,9 @@
 package bio.cosy.feddb.local.api.importer.files.read;
 
 import bio.cosy.feddb.core.api.file.FileParsingSettingsDTO;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 
 /**
  * What one read of a file asks for: how the file is laid out, how many rows are wanted, what the
@@ -20,13 +23,15 @@ import bio.cosy.feddb.core.api.file.FileParsingSettingsDTO;
  * @param profile  whether column statistics are gathered while the rows are read
  * @param importId the import to report tables to, or {@code null} when nobody is watching
  */
-public record TableReadSpec(
-        FileParsingSettingsDTO settings,
-        Integer maxRows,
-        boolean preview,
-        boolean profile,
-        String importId
-) {
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class TableReadSpec {
+    private FileParsingSettingsDTO settings;
+    private Integer maxRows;
+    private boolean preview;
+    private boolean profile;
+    private String importId;
 
     public static TableReadSpec of(FileParsingSettingsDTO settings, Integer maxRows, boolean preview) {
         return new TableReadSpec(settings, maxRows, preview, maxRows != null || preview, null);

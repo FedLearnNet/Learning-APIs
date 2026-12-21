@@ -43,7 +43,7 @@ public class TransformerColumnTool {
         if (names == null || names.isEmpty() || !unknown.isEmpty()) {
             return "Unknown columns " + unknown + ", the columns are " + columns;
         }
-        String described = TransformerHelper.describeFileValues(names, context.fileProfiles());
+        String described = TransformerHelper.describeFileValues(names, context.getFileProfiles());
         return described.isBlank() ? "No statistics for " + names : described;
     }
 
@@ -51,7 +51,7 @@ public class TransformerColumnTool {
     public String relatedColumns(String name) {
         Set<String> values = Set.copyOf(fileValues(name));
         Map<String, Long> shared = columns.stream()
-                .filter(column -> !column.equals(name) && !column.equals(context.patientIdColumn()))
+                .filter(column -> !column.equals(name) && !column.equals(context.getPatientIdColumn()))
                 // in file order, for columns sharing as many values
                 .collect(Collectors.toMap(column -> column, column -> fileValues(column).stream().filter(values::contains).count(),
                         Long::sum, LinkedHashMap::new));
@@ -60,18 +60,18 @@ public class TransformerColumnTool {
                 .sorted(Map.Entry.<String, Long>comparingByValue(Comparator.reverseOrder()))
                 .limit(MAX_RELATED_COLUMNS)
                 .map(Map.Entry::getKey)
-                .map(column -> "- " + column + " " + TransformerHelper.describeFileValues(context.fileProfiles().get(column),
+                .map(column -> "- " + column + " " + TransformerHelper.describeFileValues(context.getFileProfiles().get(column),
                         DESCRIBED_VALUES) + mapping(column))
                 .collect(Collectors.joining("\n"));
     }
 
     private String mapping(String column) {
-        List<ConnectorTransformerDTO> reading = context.config().getTransformer().stream()
+        List<ConnectorTransformerDTO> reading = context.getConfig().getTransformer().stream()
                 .filter(transformer -> ConnectorHelper.transformerInputs(transformer).contains(column))
                 .toList();
         List<String> nodes = Stream.concat(reading.stream()
                         .flatMap(transformer -> ConnectorHelper.transformerOutputs(transformer).stream()), Stream.of(column))
-                .map(context.mappedColumns()::get)
+                .map(context.getMappedColumns()::get)
                 .filter(Objects::nonNull)
                 .distinct()
                 .toList();
@@ -91,7 +91,7 @@ public class TransformerColumnTool {
     }
 
     private List<String> fileValues(String column) {
-        return TransformerHelper.fileValues(context.fileProfiles().get(column)).stream()
+        return TransformerHelper.fileValues(context.getFileProfiles().get(column)).stream()
                 .filter(value -> !RowProfiler.isMissing(value)).toList();
     }
 }

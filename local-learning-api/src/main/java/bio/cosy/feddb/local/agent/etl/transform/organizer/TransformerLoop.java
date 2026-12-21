@@ -117,7 +117,7 @@ public class TransformerLoop {
         ConnectorConfigDTO connectorConfig = config(connector, patientIdColumn);
         TransformerRunContext context = new TransformerRunContext(connectorConfig, patientIdColumn, keycloakId,
                 dataPrivacy.profiles(fileProfiles), mappedColumns(connectorConfig), new ArrayList<>(), user);
-        Map<Long, List<ColumnCandidate>> candidates = columnMatcher.match(original, schemaNodes, context.fileProfiles());
+        Map<Long, List<ColumnCandidate>> candidates = columnMatcher.match(original, schemaNodes, context.getFileProfiles());
         EtlAgentLog.step("start", "Map %d schema nodes from %d columns, patient id column '%s'", schemaNodes.size(),
                 original.getColumns().size(), patientIdColumn);
         Map<Long, TransformerAssistantMessageDTO> results = new LinkedHashMap<>();
@@ -164,7 +164,7 @@ public class TransformerLoop {
             }
             EtlAgentLog.step("review", "%s: %s", node.getPath(), EtlAgentLog.shorten(recheck.get().getHint()));
             Map<Long, List<ColumnCandidate>> candidates = columnMatcher.match(original.filterColumns(recheck.get().getColumns()),
-                    List.of(node), context.fileProfiles());
+                    List.of(node), context.getFileProfiles());
             preview = runForOneSchemaNode(node, preview, context, candidates,
                     () -> instructions.get() + "\n" + recheck.get().getHint(), events);
         }
@@ -187,7 +187,7 @@ public class TransformerLoop {
                                                 Supplier<String> instructions,
                                                 Consumer<TransformerAssistantMessageDTO> events) {
         events.accept(TransformerAssistantMessageDTO.node(NODE_STARTED, node.getId(), node.getPath(), null));
-        context.steps().clear();
+        context.getSteps().clear();
 
         ConnectorSelectedTransformer selected = transformerOrganizer.selectTransformer(context, preview, node,
                 instructions.get(), candidates.getOrDefault(node.getId(), List.of()), node.getDataType());
@@ -195,10 +195,10 @@ public class TransformerLoop {
         if (selected.isFoundTransformer()) {
             result.setVisitMapping(transformerOrganizer.selectVisit(context, preview, node, instructions.get(), selected));
         }
-        result.setSteps(List.copyOf(context.steps()));
+        result.setSteps(List.copyOf(context.getSteps()));
         events.accept(result);
         EtlAgentLog.step("node", "%s -> %s%s | %s", node.getPath(), EtlAgentLog.describe(selected),
-                EtlAgentLog.describe(result.getVisitMapping()), String.join(" ; ", context.steps()));
+                EtlAgentLog.describe(result.getVisitMapping()), String.join(" ; ", context.getSteps()));
         return selected;
     }
 
@@ -207,10 +207,10 @@ public class TransformerLoop {
         if (selected == null || !selected.isFoundTransformer()) {
             return preview;
         }
-        context.mappedColumns().put(selected.getMappedColumn(), node.getPath());
-        context.config().getTransformer().addAll(selected.getSelectedTransformers());
+        context.getMappedColumns().put(selected.getMappedColumn(), node.getPath());
+        context.getConfig().getTransformer().addAll(selected.getSelectedTransformers());
         for (ConnectorTransformerDTO transformer : selected.getSelectedTransformers()) {
-            preview = applyTransformer(preview, transformer, context.patientIdColumn());
+            preview = applyTransformer(preview, transformer, context.getPatientIdColumn());
         }
         return preview;
     }
@@ -273,7 +273,7 @@ public class TransformerLoop {
                             connector.getUploadInfo(), connector.getMergeConfig(), connector.getPivotConfig())
                     .stream()
                     .filter(Objects::nonNull)
-                    .collect(Collectors.toMap(ColumnProfile::name, profile -> profile, (a, b) -> a));
+                    .collect(Collectors.toMap(ColumnProfile::getName, profile -> profile, (a, b) -> a));
         } catch (RuntimeException e) {
             Log.warnf("No file statistics for the transformer selection, validating the sample only: %s", e.getMessage());
             return Map.of();

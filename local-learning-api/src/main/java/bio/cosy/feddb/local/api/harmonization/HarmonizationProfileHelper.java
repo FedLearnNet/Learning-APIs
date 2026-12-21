@@ -31,10 +31,10 @@ public class HarmonizationProfileHelper {
         List<Map.Entry<String, Integer>> values = TransformerHelper.valueCounts(profile);
         // A column of mostly numbers is text when some values are no numbers, like the ICD codes V27 or E888
         String type = values.stream().anyMatch(value -> !NUMBER.matcher(value.getKey()).matches())
-                && NUMBER_TYPES.contains(profile.type()) ? "TEXT" : Objects.requireNonNullElse(profile.type(), "TEXT");
+                && NUMBER_TYPES.contains(profile.getType()) ? "TEXT" : Objects.requireNonNullElse(profile.getType(), "TEXT");
         boolean categorical = (type.equals("TEXT") || type.equals("BOOLEAN"))
-                && !values.isEmpty() && profile.uniqueValues() <= CATEGORY_LIMIT;
-        long empty = profile.missing();
+                && !values.isEmpty() && profile.getUniqueValues() <= CATEGORY_LIMIT;
+        long empty = profile.getMissing();
         if (categorical) {
             List<Map.Entry<String, Integer>> markers = TransformerHelper.missingValues(profile).stream()
                     .map(marker -> Map.entry(marker.getKey().strip(), marker.getValue()))
@@ -43,7 +43,7 @@ public class HarmonizationProfileHelper {
             empty -= markers.stream().mapToLong(Map.Entry::getValue).sum();
         }
         DataTypeDTO dataType = new DataTypeDTO();
-        dataType.setName(profile.name());
+        dataType.setName(profile.getName());
         dataType.setDescription(describe(profile, values, categorical ? "CATEGORICAL" : type, empty));
         dataType.setType(categorical ? DataTypes.CATEGORICAL : switch (type) {
             case "INTEGER" -> DataTypes.INT;
@@ -53,8 +53,8 @@ public class HarmonizationProfileHelper {
         });
         if (categorical) {
             dataType.setAllowedValues(values.stream().map(Map.Entry::getKey).collect(Collectors.toCollection(LinkedHashSet::new)));
-        } else if (dataType.getType() == DataTypes.STRING && profile.valueCounts() != null) {
-            pattern(profile.valueCounts()).ifPresent(pattern -> dataType.setValidations(Set.of(pattern)));
+        } else if (dataType.getType() == DataTypes.STRING && profile.getValueCounts() != null) {
+            pattern(profile.getValueCounts()).ifPresent(pattern -> dataType.setValidations(Set.of(pattern)));
         }
         return dataType;
     }
@@ -74,14 +74,14 @@ public class HarmonizationProfileHelper {
     }
 
     public static Object sampleValue(ColumnProfile profile, Random random) {
-        if (profile.count() > 0 && random.nextDouble() < (double) profile.missing() / profile.count()) {
+        if (profile.getCount() > 0 && random.nextDouble() < (double) profile.getMissing() / profile.getCount()) {
             return null;
         }
         List<Map.Entry<String, Integer>> values = TransformerHelper.valueCounts(profile);
-        boolean number = NUMBER_TYPES.contains(profile.type()) && profile.min() != null && profile.max() != null;
+        boolean number = NUMBER_TYPES.contains(profile.getType()) && profile.getMin() != null && profile.getMax() != null;
         if (number && (values.isEmpty() || values.size() > CATEGORY_LIMIT)) {
-            double value = DataTypeValueGenerator.randomDouble(profile.min(), profile.max(), random);
-            return "INTEGER".equals(profile.type()) ? (Object) Math.round(value) : number(value);
+            double value = DataTypeValueGenerator.randomDouble(profile.getMin(), profile.getMax(), random);
+            return "INTEGER".equals(profile.getType()) ? (Object) Math.round(value) : number(value);
         }
         if (values.isEmpty()) {
             return null;
@@ -106,22 +106,22 @@ public class HarmonizationProfileHelper {
 
 
     private static String describe(ColumnProfile profile, List<Map.Entry<String, Integer>> values, String type, long empty) {
-        String missing = profile.count() == 0 || empty == 0 ? ""
-                : " " + percent(empty, profile.count()) + " of the values are missing.";
-        if (NUMBER_TYPES.contains(type) && profile.min() != null && profile.max() != null) {
+        String missing = profile.getCount() == 0 || empty == 0 ? ""
+                : " " + percent(empty, profile.getCount()) + " of the values are missing.";
+        if (NUMBER_TYPES.contains(type) && profile.getMin() != null && profile.getMax() != null) {
             // Only what the reference holds, a file harmonized onto it can hold other numbers of the same meaning
-            return "Numbers in the reference file range from " + number(profile.min()) + " to " + number(profile.max())
-                    + " (observed, not a limit), median " + number(profile.median()) + ", mean " + number(profile.mean())
+            return "Numbers in the reference file range from " + number(profile.getMin()) + " to " + number(profile.getMax())
+                    + " (observed, not a limit), median " + number(profile.getMedian()) + ", mean " + number(profile.getMean())
                     + "." + missing;
         }
-        if (values.isEmpty() || profile.count() == 0) {
+        if (values.isEmpty() || profile.getCount() == 0) {
             return missing.strip();
         }
         boolean categorical = type.equals("CATEGORICAL");
         String shares = Stream.concat(values.stream()
                                 .limit(categorical ? values.size() : EXAMPLES)
-                                .map(value -> value.getKey() + " " + percent(value.getValue(), profile.count())),
-                        Stream.of(EMPTY + " " + percent(empty, profile.count())).filter(share -> empty > 0))
+                                .map(value -> value.getKey() + " " + percent(value.getValue(), profile.getCount())),
+                        Stream.of(EMPTY + " " + percent(empty, profile.getCount())).filter(share -> empty > 0))
                 .collect(Collectors.joining(", "));
         return (categorical ? "Values of the reference file with their share of all rows: " : "Most frequent values of the "
                 + "reference file with their share of all rows (examples, other values of the same kind are allowed): ") + shares + ".";

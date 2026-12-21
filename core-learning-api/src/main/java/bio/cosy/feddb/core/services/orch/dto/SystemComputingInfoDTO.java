@@ -19,7 +19,7 @@ public class SystemComputingInfoDTO {
             this.gpuHardwareInfo = new ArrayList<>();
         } else {
             this.gpuAvailable = true;
-            this.gpuHardwareInfo = gpuHardwareInfo;
+            this.gpuHardwareInfo = new ArrayList<>(gpuHardwareInfo);
         }
     }
 

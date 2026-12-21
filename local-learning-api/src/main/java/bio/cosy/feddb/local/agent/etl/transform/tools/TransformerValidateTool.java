@@ -136,7 +136,7 @@ public class TransformerValidateTool {
         List<ConnectorTransformerDTO> transformers = selected.getSelectedTransformers();
         boolean knownStoreTools = transformers.stream()
                 .filter(ConnectorTransformerDTO::isStoreTool)
-                .allMatch(transformer -> listTool.resolveAppTransformer(transformer, context.patientIdColumn()));
+                .allMatch(transformer -> listTool.resolveAppTransformer(transformer, context.getPatientIdColumn()));
         if (!knownStoreTools) {
             return new ConnectorValidationResultDTO("Unknown store tool or custom code transformer. Copy appVersionId "
                     + "and appImage exactly from getAllStoreDetailed, moduleName, methodName and appImage from getAllCodeDetailed.", schemaId);
@@ -157,26 +157,26 @@ public class TransformerValidateTool {
         }
 
         String column = selected.getMappedColumn();
-        String mappedBefore = context.mappedColumns().get(column);
+        String mappedBefore = context.getMappedColumns().get(column);
         if (mappedBefore != null) {
             return new ConnectorValidationResultDTO("Column '" + column + "' already holds " + mappedBefore
                     + " and the import maps a column only once. Copy it to a new output column first (Merge Columns"
                     + " with this one column), then convert and map that column.", schemaId);
         }
         Map<Object, String> rejected;
-        if (transformers.isEmpty() && context.fileProfiles().containsKey(column)) {
-            rejected = previewValidationBO.rejectedValues(context.fileProfiles().get(column), schemaId, dataType);
+        if (transformers.isEmpty() && context.getFileProfiles().containsKey(column)) {
+            rejected = previewValidationBO.rejectedValues(context.getFileProfiles().get(column), schemaId, dataType);
         } else {
             List<Map<String, Object>> rows;
             try {
-                rows = previewRunnerBO.run(context.configWith(transformers), context.keycloakId());
+                rows = previewRunnerBO.run(context.configWith(transformers), context.getKeycloakId());
             } catch (RuntimeException e) {
                 return new ConnectorValidationResultDTO("Running the transformer failed: " + e.getMessage(), schemaId);
             }
             previewRows = rows;
             // The preview runs on the real file, so the values the agent did not see are replaced
             Map<Object, String> real = previewValidationBO.rejectedValues(rows, column, schemaId, dataType);
-            rejected = real == null ? null : dataPrivacy.rejected(real, context.fileProfiles());
+            rejected = real == null ? null : dataPrivacy.rejected(real, context.getFileProfiles());
         }
 
         if (rejected == null) {
@@ -254,7 +254,7 @@ public class TransformerValidateTool {
     }
 
     private List<Object> columnValues(String column) {
-        ColumnProfile profile = context.fileProfiles().get(column);
+        ColumnProfile profile = context.getFileProfiles().get(column);
         Stream<Object> values = profile != null
                 ? TransformerHelper.valueCounts(profile).stream().map(Map.Entry::getKey)
                 : valueRows.stream().map(row -> row.get(column));
@@ -274,7 +274,7 @@ public class TransformerValidateTool {
         List<Map<String, Object>> rows;
         try {
             rows = transformationBO.applyBuiltInTransformations(transformers,
-                    valueRows.stream().<Map<String, Object>>map(LinkedHashMap::new).toList(), context.patientIdColumn());
+                    valueRows.stream().<Map<String, Object>>map(LinkedHashMap::new).toList(), context.getPatientIdColumn());
         } catch (RuntimeException e) {
             return Map.of("", "running on the values of the whole file failed: " + e.getMessage());
         }
@@ -297,7 +297,7 @@ public class TransformerValidateTool {
             return "";
         }
         String source = selectedColumns.getFirst();
-        ColumnProfile profile = context.fileProfiles().get(source);
+        ColumnProfile profile = context.getFileProfiles().get(source);
         if (profile == null) {
             return "";
         }
@@ -305,7 +305,7 @@ public class TransformerValidateTool {
                         TransformerHelper.missingValues(profile).stream())
                 .filter(entry -> entry.getKey() != null && entry.getValue() != null)
                 .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue, Integer::sum));
-        long blank = profile.missing() - TransformerHelper.missingValues(profile).stream().mapToLong(Map.Entry::getValue).sum();
+        long blank = profile.getMissing() - TransformerHelper.missingValues(profile).stream().mapToLong(Map.Entry::getValue).sum();
         return ", the values of the file become: " + IntStream.range(0, valueRows.size())
                 .limit(MAX_REPORTED_CONVERSIONS)
                 .mapToObj(index -> {
@@ -372,7 +372,7 @@ public class TransformerValidateTool {
             return "";
         }
         String source = selectedColumns.getFirst();
-        ColumnProfile profile = context.fileProfiles().get(source);
+        ColumnProfile profile = context.getFileProfiles().get(source);
         if (profile == null) {
             return "";
         }

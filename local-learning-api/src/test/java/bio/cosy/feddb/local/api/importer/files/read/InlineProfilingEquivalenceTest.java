@@ -46,20 +46,20 @@ class InlineProfilingEquivalenceTest {
         List<String> described = new ArrayList<>();
         for (ColumnProfile profile : profiles) {
             described.add(String.join("|",
-                    profile.name(),
-                    profile.type(),
-                    String.valueOf(profile.count()),
-                    String.valueOf(profile.missing()),
-                    String.valueOf(profile.uniqueValues()),
-                    String.valueOf(profile.mean()),
-                    String.valueOf(profile.std()),
-                    String.valueOf(profile.min()),
-                    String.valueOf(profile.p25()),
-                    String.valueOf(profile.median()),
-                    String.valueOf(profile.p75()),
-                    String.valueOf(profile.max()),
-                    String.valueOf(profile.topCategories()),
-                    String.valueOf(profile.valueCounts())));
+                    profile.getName(),
+                    profile.getType(),
+                    String.valueOf(profile.getCount()),
+                    String.valueOf(profile.getMissing()),
+                    String.valueOf(profile.getUniqueValues()),
+                    String.valueOf(profile.getMean()),
+                    String.valueOf(profile.getStd()),
+                    String.valueOf(profile.getMin()),
+                    String.valueOf(profile.getP25()),
+                    String.valueOf(profile.getMedian()),
+                    String.valueOf(profile.getP75()),
+                    String.valueOf(profile.getMax()),
+                    String.valueOf(profile.getTopCategories()),
+                    String.valueOf(profile.getValueCounts())));
         }
         return described;
     }

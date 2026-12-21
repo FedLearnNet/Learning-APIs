@@ -201,7 +201,7 @@ class TransformerValidateToolTest {
     @Test
     void runsTheTransformersOfEarlierNodesFirst() {
         init("payer_code", List.of("?", "MC", "?"), DataTypes.STRING, null);
-        context.config().getTransformer().add(replace("?", "MC"));
+        context.getConfig().getTransformer().add(replace("?", "MC"));
 
         ConnectorValidationResultDTO result = tool.validate(
                 ConnectorSelectedTransformer.mapping("payer_code", List.of(replace("MC", "Medicare"))));
@@ -240,7 +240,7 @@ class TransformerValidateToolTest {
         String guessed = tool.flagGuessedCodes(swapped);
 
         assertEquals("'1' x98 -> 'Up' and '3' x88 -> 'Down'", guessed);
-        assertTrue(context.steps().getLast().startsWith("codes told apart only by their shares"), context.steps().getLast());
+        assertTrue(context.getSteps().getLast().startsWith("codes told apart only by their shares"), context.getSteps().getLast());
     }
 
     @Test
@@ -334,7 +334,7 @@ class TransformerValidateToolTest {
     @Test
     void rejectsAColumnThatAlreadyHoldsAnotherNode() {
         init("payer_code", List.of("MC"), DataTypes.STRING, null);
-        context.mappedColumns().put("payer_code", "Encounter.Payer");
+        context.getMappedColumns().put("payer_code", "Encounter.Payer");
 
         ConnectorValidationResultDTO result = tool.validate(ConnectorSelectedTransformer.mapping("payer_code", List.of()));
 
@@ -368,7 +368,7 @@ class TransformerValidateToolTest {
     @Test
     void readsAColumnOfAnotherNodeIntoANewColumn() {
         initMedications();
-        context.mappedColumns().put("metformin_rx", "metformin");
+        context.getMappedColumns().put("metformin_rx", "metformin");
 
         ConnectorValidationResultDTO result = tool.validate(ConnectorSelectedTransformer.mapping("combination",
                 List.of(function(PATIENT_FUNCTION, Map.of("value", "metformin_rx"), Map.of("value", "combination")))));
@@ -379,7 +379,7 @@ class TransformerValidateToolTest {
     @Test
     void rejectsWritingTheColumnOfAnotherNode() {
         initMedications();
-        context.mappedColumns().put("metformin_rx", "metformin");
+        context.getMappedColumns().put("metformin_rx", "metformin");
 
         ConnectorValidationResultDTO result = tool.validate(ConnectorSelectedTransformer.mapping("metformin_rx",
                 List.of(function(ROW_FUNCTION, Map.of("first", "rosiglitazone_rx"), Map.of("value", "metformin_rx")))));
@@ -447,9 +447,9 @@ class TransformerValidateToolTest {
         List<Map<String, Object>> fileRows = new ArrayList<>(List.of(new LinkedHashMap<>(Map.of("age_low", "[70", "age_high", "80)")),
                 new LinkedHashMap<>(Map.of("age_low", "[60", "age_high", "70)"))));
         try (TableData data = new TableData(new ArrayList<>(List.of("age_low", "age_high")), fileRows, null)) {
-            new TableDataProfileBO(new FileAnalytics()).profiles(data).forEach(profile -> profiles.put(profile.name(), profile));
+            new TableDataProfileBO(new FileAnalytics()).profiles(data).forEach(profile -> profiles.put(profile.getName(), profile));
         }
-        context = new TransformerRunContext(context.config(), null, "keycloak-user", profiles, new HashMap<>(), new ArrayList<>(), null);
+        context = new TransformerRunContext(context.getConfig(), null, "keycloak-user", profiles, new HashMap<>(), new ArrayList<>(), null);
         // A value row of '[60' keeps the '80)' of the first row, a combination no row of the file holds
         tool.init(context, node, dataType, List.of("age_low", "age_high"), TransformerHelper.valueRows(
                 new TableSample(List.of("age_low", "age_high"), previewRows, null), List.of("age_low", "age_high"), profiles, null));
@@ -512,13 +512,13 @@ class TransformerValidateToolTest {
         List<Map<String, Object>> rows = values.stream().<Map<String, Object>>map(value -> new LinkedHashMap<>(Map.of(column, value))).toList();
         try (TableData data = new TableData(new ArrayList<>(List.of(column)), new ArrayList<>(rows), null)) {
             Map<String, ColumnProfile> profiles = new HashMap<>();
-            new TableDataProfileBO(new FileAnalytics()).profiles(data).forEach(profile -> profiles.put(profile.name(), profile));
-            context = new TransformerRunContext(context.config(), null, "keycloak-user", profiles, new HashMap<>(),
+            new TableDataProfileBO(new FileAnalytics()).profiles(data).forEach(profile -> profiles.put(profile.getName(), profile));
+            context = new TransformerRunContext(context.getConfig(), null, "keycloak-user", profiles, new HashMap<>(),
                     new ArrayList<>(), null);
         }
         // Like the organizer: one row per value of the whole file
         tool.init(context, node, dataType, List.of(column), TransformerHelper.valueRows(
-                new TableSample(List.of(column), previewRows, null), List.of(column), context.fileProfiles(), null));
+                new TableSample(List.of(column), previewRows, null), List.of(column), context.getFileProfiles(), null));
     }
 
     private List<Map<String, Object>> replace(ConnectorTransformerDTO transformer, List<Map<String, Object>> rows) {

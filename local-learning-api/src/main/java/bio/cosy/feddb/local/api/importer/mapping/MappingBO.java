@@ -1,6 +1,7 @@
 package bio.cosy.feddb.local.api.importer.mapping;
 
 import bio.cosy.feddb.core.api.datamodler.datatype.DataTypeNodeDTO;
+import bio.cosy.feddb.local.api.importer.mapping.pojo.MappingContext;
 import bio.cosy.feddb.local.api.importer.run.patientlog.ConnectorRunPatientLogBO;
 import bio.cosy.feddb.local.api.importer.validation.ConnectorValidationBO;
 import bio.cosy.feddb.local.api.importer.validation.ConnectorValidationResultDTO;
@@ -92,10 +93,10 @@ public class MappingBO {
             List<Map<String, Object>> rows,
             MappingContext context) {
 
-        String externalIdColumn = context.externalIdColumn();
-        Map<String, ConnectorMappingDTO> mappingByColumn = context.mappingByColumn();
-        Map<Long, ConnectorMappingDTO> mappingBySchemaId = context.mappingBySchemaId();
-        Map<Long, DataTypeNodeDTO> validationNodeBySchemaId = context.validationNodeBySchemaId();
+        String externalIdColumn = context.getExternalIdColumn();
+        Map<String, ConnectorMappingDTO> mappingByColumn = context.getMappingByColumn();
+        Map<Long, ConnectorMappingDTO> mappingBySchemaId = context.getMappingBySchemaId();
+        Map<Long, DataTypeNodeDTO> validationNodeBySchemaId = context.getValidationNodeBySchemaId();
 
         List<MappingRowResultDTO> results = new ArrayList<>(rows.size());
         for (Map<String, Object> row : rows) {
@@ -138,7 +139,7 @@ public class MappingBO {
                 validationResults.add(validationResult);
 
             }
-            for (ConnectorMappingDTO mapping : context.advancedMappings()) {
+            for (ConnectorMappingDTO mapping : context.getAdvancedMappings()) {
                 applyAdvancedMapping(row, mapping, result, validationResults, validationNodeBySchemaId);
             }
             result.setValidationResult(validationResults);
@@ -306,13 +307,5 @@ public class MappingBO {
             return;
         }
         patientLogBO.createPatientLog(message, runId, externalPatientId, cell);
-    }
-
-    // Reusable lookup tables built once per run and shared across all patient groups.
-    public record MappingContext(String externalIdColumn,
-                                 Map<String, ConnectorMappingDTO> mappingByColumn,
-                                 Map<Long, ConnectorMappingDTO> mappingBySchemaId,
-                                 Map<Long, DataTypeNodeDTO> validationNodeBySchemaId,
-                                 List<ConnectorMappingDTO> advancedMappings) {
     }
 }

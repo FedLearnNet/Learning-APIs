@@ -1,16 +1,20 @@
 package bio.cosy.feddb.local.api.importer.files.reupload;
 
 import bio.cosy.feddb.local.api.importer.files.table.ColumnNames;
-import org.eclipse.microprofile.openapi.annotations.media.Schema;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 
 import java.util.List;
 
-public record ReuploadTableDiffDTO(
-        String name,
-        ReuploadTableState state,
-        List<String> missingColumns,
-        List<String> notFoundColumns
-) {
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class ReuploadTableDiffDTO {
+    private String name;
+    private ReuploadTableState state;
+    private List<String> missingColumns;
+    private List<String> notFoundColumns;
 
     public static ReuploadTableDiffDTO of(
             String name,
@@ -33,13 +37,5 @@ public record ReuploadTableDiffDTO(
 
     public boolean matches() {
         return state == ReuploadTableState.MATCHED;
-    }
-
-    @Schema(description = "How a table fared in the comparison")
-    public enum ReuploadTableState {
-        MATCHED,
-        CHANGED,
-        MISSING,
-        ADDED
     }
 }

@@ -1,6 +1,7 @@
 package bio.cosy.feddb.local.api.importer.extract;
 
 import bio.cosy.feddb.local.api.importer.connector.input.ConnectorInputConfigDTO;
+import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
@@ -8,6 +9,7 @@ import java.util.Map;
 
 @Data
 @NoArgsConstructor
+@AllArgsConstructor
 public class ExtractRequest {
 
     private ConnectorInputConfigDTO config;
@@ -92,15 +94,7 @@ public class ExtractRequest {
             Long connectorId,
             String keycloakId
     ) {
-        this.config = config;
-        this.cohortId = cohortId;
-        this.mergeConfig = mergeConfig;
-        this.pivotConfig = pivotConfig;
-        this.uploadInfo = uploadInfo;
-        this.limit = limit;
-        this.preview = preview;
-        this.connectorRunId = connectorRunId;
-        this.connectorId = connectorId;
-        this.keycloakId = keycloakId;
+        this(config, cohortId, mergeConfig, pivotConfig, uploadInfo, limit, preview, false,
+                connectorRunId, connectorId, keycloakId);
     }
 }

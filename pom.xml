@@ -74,6 +74,7 @@
                 <version>4.10.4.1</version>
                 <configuration>
                     <skip>${skipQualityCheck}</skip>
+                    <excludeFilterFile>${maven.multiModuleProjectDirectory}/spotbugs-exclude.xml</excludeFilterFile>
                 </configuration>
 
                 <executions>

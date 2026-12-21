@@ -81,7 +81,7 @@ public class AgentDataPrivacy {
     }
 
     private Map<String, ColumnProfile> map(Map<String, ColumnProfile> profiles, UnaryOperator<ColumnProfile> change) {
-        return profiles.values().stream().collect(Collectors.toMap(ColumnProfile::name, change, (a, b) -> a,
+        return profiles.values().stream().collect(Collectors.toMap(ColumnProfile::getName, change, (a, b) -> a,
                 LinkedHashMap::new));
     }
 
@@ -89,9 +89,9 @@ public class AgentDataPrivacy {
         if (!categories(real).isEmpty()) {
             return real;
         }
-        return new ColumnProfile(real.name(), real.type(), real.count(), real.missing(), real.uniqueValues(), real.mean(),
-                real.std(), real.min(), real.p25(), real.median(), real.p75(), real.max(),
-                randomCounts(real, real.topCategories()), randomCounts(real, real.valueCounts()), real.missingValues());
+        return new ColumnProfile(real.getName(), real.getType(), real.getCount(), real.getMissing(), real.getUniqueValues(), real.getMean(),
+                real.getStd(), real.getMin(), real.getP25(), real.getMedian(), real.getP75(), real.getMax(),
+                randomCounts(real, real.getTopCategories()), randomCounts(real, real.getValueCounts()), real.getMissingValues());
     }
 
     private List<Map.Entry<String, Integer>> randomCounts(ColumnProfile profile, List<Map.Entry<String, Integer>> counts) {
@@ -117,17 +117,17 @@ public class AgentDataPrivacy {
 
     private Set<String> categories(ColumnProfile profile) {
         List<Map.Entry<String, Integer>> counts = TransformerHelper.valueCounts(profile);
-        return counts.isEmpty() || profile.uniqueValues() > config.syntheticData().categoryLimit() ? Set.of()
+        return counts.isEmpty() || profile.getUniqueValues() > config.syntheticData().categoryLimit() ? Set.of()
                 : counts.stream().map(Map.Entry::getKey).collect(Collectors.toSet());
     }
 
     private Optional<Object> randomNumber(ColumnProfile profile, String text, Random random) {
-        if (profile == null || !NUMBER_TYPES.contains(profile.type()) || profile.min() == null || profile.max() == null) {
+        if (profile == null || !NUMBER_TYPES.contains(profile.getType()) || profile.getMin() == null || profile.getMax() == null) {
             return Optional.empty();
         }
         try {
             int decimals = Math.max(0, new BigDecimal(text).scale());
-            double number = DataTypeValueGenerator.randomDouble(profile.min(), profile.max(), random);
+            double number = DataTypeValueGenerator.randomDouble(profile.getMin(), profile.getMax(), random);
             return Optional.of(BigDecimal.valueOf(number).setScale(decimals, RoundingMode.HALF_UP).toPlainString());
         } catch (NumberFormatException e) {
             return Optional.empty();

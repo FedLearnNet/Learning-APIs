@@ -69,8 +69,8 @@ class TransformerReviewTest {
         columns.addAll(List.of("patient", "encounter_codes", "empty"));
         TransformerRunContext context = context();
         selected.values().forEach(mapping -> {
-            context.mappedColumns().put(mapping.getMappedColumn(), "node");
-            context.config().getTransformer().addAll(mapping.getSelectedTransformers());
+            context.getMappedColumns().put(mapping.getMappedColumn(), "node");
+            context.getConfig().getTransformer().addAll(mapping.getSelectedTransformers());
         });
 
         Optional<Recheck> leftover = review.leftover(nodes, selected, sample(), context);
@@ -86,8 +86,8 @@ class TransformerReviewTest {
         drug(2L, "rx_a", Map.of("-", "No", "+", "Up"), "-", "+");
         TransformerRunContext context = context();
         selected.values().forEach(mapping -> {
-            context.mappedColumns().put(mapping.getMappedColumn(), "node");
-            context.config().getTransformer().addAll(mapping.getSelectedTransformers());
+            context.getMappedColumns().put(mapping.getMappedColumn(), "node");
+            context.getConfig().getTransformer().addAll(mapping.getSelectedTransformers());
         });
 
         Recheck leftover = review.leftover(nodes, selected, sample(), context).orElseThrow();

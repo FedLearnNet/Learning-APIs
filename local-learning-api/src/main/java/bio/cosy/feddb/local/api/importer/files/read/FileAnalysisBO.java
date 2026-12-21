@@ -75,7 +75,7 @@ public class FileAnalysisBO {
         List<ColumnProfile> profiles = tableData.getColumnProfiles() == null
                 ? null
                 : tableData.getColumnProfiles().stream()
-                .map(profile -> profile.withName(rename(profile.name(), sheetName, duplicateColumns)))
+                .map(profile -> profile.withName(rename(profile.getName(), sheetName, duplicateColumns)))
                 .toList();
         return new TableData(renamedColumns, renamedRows, profiles);
     }
@@ -143,8 +143,8 @@ public class FileAnalysisBO {
                             + "and for archives that the entries are delimited text files.",
                     file == null ? "unknown" : file.getName(),
                     file == null ? 0L : file.length(),
-                    spec.settings() == null || spec.settings().getFileType() == null
-                            ? "unknown" : spec.settings().getFileType()));
+                    spec.getSettings() == null || spec.getSettings().getFileType() == null
+                            ? "unknown" : spec.getSettings().getFileType()));
         }
 
         // Each table reported itself as it was read, statistics and all; what is left is the sample.

@@ -13,6 +13,7 @@ import bio.cosy.feddb.local.api.importer.files.table.*;
 import bio.cosy.feddb.local.api.importer.load.ConnectorLoadBO;
 import bio.cosy.feddb.local.api.importer.mapping.MappingBO;
 import bio.cosy.feddb.local.api.importer.mapping.MappingRowResultDTO;
+import bio.cosy.feddb.local.api.importer.mapping.pojo.MappingContext;
 import bio.cosy.feddb.local.api.importer.run.message.ConnectorRunMessageLevels;
 import bio.cosy.feddb.local.api.importer.run.message.ConnectorRunRunMessagesBO;
 import bio.cosy.feddb.local.api.importer.run.patientlog.ConnectorRunPatientLogBO;
@@ -22,6 +23,7 @@ import bio.cosy.feddb.local.api.importer.transformer.AppTransformerBatchBO;
 import bio.cosy.feddb.local.api.importer.transformer.AppTransformerSessionBO;
 import bio.cosy.feddb.local.api.importer.transformer.ConnectorTransformationBO;
 import bio.cosy.feddb.local.api.importer.transformer.ConnectorTransformerBatchBO;
+import bio.cosy.feddb.local.api.importer.transformer.pojo.PatientResult;
 import bio.cosy.feddb.local.config.FLNetClientConfig;
 import io.quarkus.logging.Log;
 import io.smallrye.context.api.ManagedExecutorConfig;
@@ -234,7 +236,7 @@ public class ConnectorRunETLBO {
 
             // --- PHASE 3: DRAIN (one patient group at a time) ---
             // Build the mapping lookup context (incl. its validation-node query) once, not per patient.
-            MappingBO.MappingContext mappingContext = mappingBO.buildContext(connectorDTO.getSchemaMapping());
+            MappingContext mappingContext = mappingBO.buildContext(connectorDTO.getSchemaMapping());
             drainPatientGroups(
                     groupedData,
                     connectorDTO,
@@ -281,7 +283,7 @@ public class ConnectorRunETLBO {
             TableDataGroups groupedData,
             ConnectorDTO connectorDTO,
             ConnectorRunDTO run,
-            MappingBO.MappingContext mappingContext,
+            MappingContext mappingContext,
             boolean dryRun,
             long totalPatients,
             boolean hasAppBasedTransformers,
@@ -357,7 +359,7 @@ public class ConnectorRunETLBO {
             List<TableDataGroup> patientBatch,
             ConnectorDTO connectorDTO,
             ConnectorRunDTO run,
-            MappingBO.MappingContext mappingContext,
+            MappingContext mappingContext,
             boolean dryRun,
             int parallelism) {
         return Multi.createFrom().iterable(patientBatch)
@@ -372,29 +374,29 @@ public class ConnectorRunETLBO {
     private PatientGroupResultDTO processPatientGroup(
             ConnectorDTO connectorDTO,
             ConnectorRunDTO run,
-            MappingBO.MappingContext mappingContext,
+            MappingContext mappingContext,
             TableDataGroup group,
             boolean dryRun) {
         return processPatientGroup(connectorDTO, run, mappingContext, group, dryRun,
-                worker -> transformationBO.applyTransformations(connectorDTO, worker, new ArrayList<>(group.rows())));
+                worker -> transformationBO.applyTransformations(connectorDTO, worker, new ArrayList<>(group.getRows())));
     }
 
     private List<PatientGroupResultDTO> processAppPatientBatch(List<TableDataGroup> batch,
-                                                               ConnectorDTO connector, ConnectorRunDTO run, MappingBO.MappingContext mappingContext,
+                                                               ConnectorDTO connector, ConnectorRunDTO run, MappingContext mappingContext,
                                                                boolean dryRun, String patientColumn) throws Exception {
         // Remote stages are serial per app, with many complete patients per request. Mapping and
         // loading still have an independent worker, audit context and transaction for each patient.
         run.setCurrentStep(ConnectorRunStep.TRANSFORMING);
-        List<ConnectorTransformerBatchBO.PatientResult> transformed =
+        List<PatientResult> transformed =
                 transformerBatchBO.transform(connector, run, batch, patientColumn);
         List<PatientGroupResultDTO> results = new ArrayList<>(transformed.size());
-        for (ConnectorTransformerBatchBO.PatientResult patient : transformed) {
-            results.add(processPatientGroup(connector, run, mappingContext, patient.source(), dryRun, worker -> {
-                worker.setCurrentTransformingStep(patient.step());
-                if (patient.failure() != null) {
-                    throw patient.failure();
+        for (PatientResult patient : transformed) {
+            results.add(processPatientGroup(connector, run, mappingContext, patient.getSource(), dryRun, worker -> {
+                worker.setCurrentTransformingStep(patient.getStep());
+                if (patient.getFailure() != null) {
+                    throw patient.getFailure();
                 }
-                return patient.rows();
+                return patient.getRows();
             }));
         }
         // Per-patient workers clear their audit context; the next batch's transforms need it again.
@@ -405,13 +407,13 @@ public class ConnectorRunETLBO {
     private PatientGroupResultDTO processPatientGroup(
             ConnectorDTO connectorDTO,
             ConnectorRunDTO run,
-            MappingBO.MappingContext mappingContext,
+            MappingContext mappingContext,
             TableDataGroup group,
             boolean dryRun,
             Function<ConnectorRunDTO, List<Map<String, Object>>> transform) {
         AuditContext.setThreadLocalContext(run.getKeycloakId(), connectorDTO.getId(), run.getId());
         ConnectorRunDTO workerRun = run.createPatientWorker();
-        long rowCount = group.rows().size();
+        long rowCount = group.getRows().size();
 
         try {
             // TRANSFORM (per patient group; correct for all row/cell built-in functions).
@@ -444,13 +446,13 @@ public class ConnectorRunETLBO {
 
             return PatientGroupResultDTO.from(workerRun, rowCount);
         } catch (Exception e) {
-            Log.errorf(e, "ETL failed for patient '%s' in run %d", group.key(), run.getId());
+            Log.errorf(e, "ETL failed for patient '%s' in run %d", group.getKey(), run.getId());
             errorLogBO.createLog(
                     "Patient processing failed: " + e.getMessage(),
                     run.getId(),
                     logTypeFor(workerRun.getCurrentStep()),
                     "ERROR",
-                    group.key(),
+                    group.getKey(),
                     null
             );
             workerRun.markPatientFailed();

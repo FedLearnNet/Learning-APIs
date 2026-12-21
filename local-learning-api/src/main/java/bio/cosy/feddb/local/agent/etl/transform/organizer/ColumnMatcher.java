@@ -141,7 +141,7 @@ public class ColumnMatcher {
         List<Object> values = valueMap.get(candidate.getColumn());
         StringBuilder summary = new StringBuilder();
         if (profile != null) {
-            summary.append(profile.type()).append(", ").append(profile.uniqueValues()).append(" distinct ")
+            summary.append(profile.getType()).append(", ").append(profile.getUniqueValues()).append(" distinct ")
                     .append(TransformerHelper.describeFileValues(profile, config.columnMatcher().summaryValues()));
         } else {
             summary.append("values: ").append(values == null ? "" : values.stream()

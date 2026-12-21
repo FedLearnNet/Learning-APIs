@@ -33,8 +33,8 @@ class SheetStatisticsTest {
     private static List<String> profileText(ConnectorFileUploadInfoDTO info) {
         List<String> text = new ArrayList<>();
         for (ColumnProfile profile : info.getColumnProfiles()) {
-            text.add(profile.name() + ":" + profile.type() + ":" + profile.count()
-                    + ":" + profile.missing() + ":" + profile.uniqueValues());
+            text.add(profile.getName() + ":" + profile.getType() + ":" + profile.getCount()
+                    + ":" + profile.getMissing() + ":" + profile.getUniqueValues());
         }
         return text;
     }
@@ -89,11 +89,11 @@ class SheetStatisticsTest {
         FileAnalysis analysis = analysisBO.analyze(archive.toFile(),
                 TableReadSpec.forAnalysis(zipSettings(), PREVIEW_ROWS, true, true), null, PREVIEW_ROWS);
 
-        assertEquals(2, analysis.uploadInfo().size());
+        assertEquals(2, analysis.getUploadInfo().size());
 
-        for (ConnectorFileUploadInfoDTO info : analysis.uploadInfo()) {
+        for (ConnectorFileUploadInfoDTO info : analysis.getUploadInfo()) {
             assertTrue(info.getColumnProfiles().stream()
-                            .allMatch(profile -> profile.count() == ROWS_PER_SHEET),
+                            .allMatch(profile -> profile.getCount() == ROWS_PER_SHEET),
                     "statistics for " + info.getSheet() + " should cover all " + ROWS_PER_SHEET
                             + " rows, got " + profileText(info));
         }

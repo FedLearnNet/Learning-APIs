@@ -61,14 +61,14 @@ public class PrivacyStatisticsBO {
      * The column statistics as other sites may see them: rounded counts, no rare categories, no minimum and maximum.
      */
     public ColumnProfile sanitizeProfile(ColumnProfile profile) {
-        long count = roundUp(profile.count(), countRoundingBase());
-        long missing = roundUp(profile.missing(), countRoundingBase());
-        int uniqueValues = roundUp(profile.uniqueValues(), uniqueRoundingBase());
+        long count = roundUp(profile.getCount(), countRoundingBase());
+        long missing = roundUp(profile.getMissing(), countRoundingBase());
+        int uniqueValues = roundUp(profile.getUniqueValues(), uniqueRoundingBase());
 
         if (nonMissingCount(profile) < minSubjects()) {
             return new ColumnProfile(
-                    profile.name(),
-                    profile.type(),
+                    profile.getName(),
+                    profile.getType(),
                     count,
                     missing,
                     uniqueValues,
@@ -85,19 +85,19 @@ public class PrivacyStatisticsBO {
         }
 
         return new ColumnProfile(
-                profile.name(),
-                profile.type(),
+                profile.getName(),
+                profile.getType(),
                 count,
                 missing,
                 uniqueValues,
-                round(profile.mean()),
-                round(profile.std()),
-                removeExtremeValues() ? null : round(profile.min()),
-                round(profile.p25()),
-                round(profile.median()),
-                round(profile.p75()),
-                removeExtremeValues() ? null : round(profile.max()),
-                sanitizeTopCategories(profile.topCategories()),
+                round(profile.getMean()),
+                round(profile.getStd()),
+                removeExtremeValues() ? null : round(profile.getMin()),
+                round(profile.getP25()),
+                round(profile.getMedian()),
+                round(profile.getP75()),
+                removeExtremeValues() ? null : round(profile.getMax()),
+                sanitizeTopCategories(profile.getTopCategories()),
                 null
         );
     }
@@ -119,7 +119,7 @@ public class PrivacyStatisticsBO {
     }
 
     private long nonMissingCount(ColumnProfile profile) {
-        return Math.max(0, profile.count() - profile.missing());
+        return Math.max(0, profile.getCount() - profile.getMissing());
     }
 
     private Double round(Double value) {

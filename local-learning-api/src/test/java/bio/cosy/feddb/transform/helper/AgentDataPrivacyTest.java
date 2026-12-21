@@ -94,7 +94,7 @@ class AgentDataPrivacyTest {
 
         assertEquals(synthetic.sample(sample(), PROFILES).getRows(), synthetic.sample(sample(), PROFILES).getRows());
         assertEquals(synthetic.sample(sample(), PROFILES).getRows().getFirst().get("patient"),
-                synthetic.profiles(PROFILES).get("patient").valueCounts().getFirst().getKey());
+                synthetic.profiles(PROFILES).get("patient").getValueCounts().getFirst().getKey());
     }
 
     @Test
@@ -111,8 +111,8 @@ class AgentDataPrivacyTest {
     void appliesThePrivacyOfTheStatistics() {
         Map<String, ColumnProfile> visible = dataPrivacy(false, true).profiles(Map.of("drug", DRUG, "age", AGE));
 
-        assertEquals(List.of(Map.entry("Insulin", 60), Map.entry("None", 40)), visible.get("drug").topCategories());
-        assertNull(visible.get("age").max());
+        assertEquals(List.of(Map.entry("Insulin", 60), Map.entry("None", 40)), visible.get("drug").getTopCategories());
+        assertNull(visible.get("age").getMax());
     }
 
     @Test

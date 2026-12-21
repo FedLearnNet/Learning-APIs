@@ -50,10 +50,10 @@ class ConnectorFilesBOStatisticsCacheTest {
                 null,
                 20);
 
-        assertEquals("20", analysis.uploadInfo().getFirst().getJson());
-        assertEquals(25, analysis.previewData().get("0").getRows().size());
-        assertEquals(List.of("patient_id", "age"), analysis.previewData().get("0").getColumns());
-        assertEquals(profile("age"), analysis.previewData().get("0").getColumnProfiles().getFirst());
+        assertEquals("20", analysis.getUploadInfo().getFirst().getJson());
+        assertEquals(25, analysis.getPreviewData().get("0").getRows().size());
+        assertEquals(List.of("patient_id", "age"), analysis.getPreviewData().get("0").getColumns());
+        assertEquals(profile("age"), analysis.getPreviewData().get("0").getColumnProfiles().getFirst());
         verify(fileHandler).getByFile(any(), any(), isNull());
     }
 

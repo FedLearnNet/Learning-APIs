@@ -53,8 +53,8 @@ public class TableConfigEvaluator implements ToolConfigEvaluator {
         // Build lookup
         Map<String, ColumnProfile> byName = (profile.getColumns() == null ? List.<ColumnProfile>of() : profile.getColumns())
                 .stream()
-                .filter(c -> c != null && c.name() != null && !c.name().isBlank())
-                .collect(Collectors.toMap(ColumnProfile::name, c -> c, (a, b) -> a, LinkedHashMap::new));
+                .filter(c -> c != null && c.getName() != null && !c.getName().isBlank())
+                .collect(Collectors.toMap(ColumnProfile::getName, c -> c, (a, b) -> a, LinkedHashMap::new));
 
         // Evaluate schema if present
         TabularSchemaDTO schema = config.getTabularSchema();
@@ -117,8 +117,8 @@ public class TableConfigEvaluator implements ToolConfigEvaluator {
         if (allowNulls == null || allowNulls) return;
 
         for (ColumnProfile cp : safe(profile.getColumns())) {
-            if (cp.missing() > 0) {
-                errors.add("allowNulls=false but column '" + cp.name() + "' has missing=" + cp.missing());
+            if (cp.getMissing() > 0) {
+                errors.add("allowNulls=false but column '" + cp.getName() + "' has missing=" + cp.getMissing());
                 return; // first-failure
             }
         }
@@ -128,9 +128,9 @@ public class TableConfigEvaluator implements ToolConfigEvaluator {
         if (!Boolean.TRUE.equals(s.getAllowOnlyNumbers())) return;
 
         for (ColumnProfile cp : safe(profile.getColumns())) {
-            String t = normalizeType(cp.type());
+            String t = normalizeType(cp.getType());
             if (!isNumericType(t)) {
-                errors.add("allowOnlyNumbers=true but column '" + cp.name() + "' is type=" + cp.type());
+                errors.add("allowOnlyNumbers=true but column '" + cp.getName() + "' is type=" + cp.getType());
                 return;
             }
         }
@@ -156,32 +156,32 @@ public class TableConfigEvaluator implements ToolConfigEvaluator {
 
             // nullable check (rule-level)
             boolean nullable = rule.getNullable() == null || Boolean.TRUE.equals(rule.getNullable());
-            if (!nullable && cp.missing() > 0) {
-                errors.add("Column '" + colName + "' is not nullable but missing=" + cp.missing());
+            if (!nullable && cp.getMissing() > 0) {
+                errors.add("Column '" + colName + "' is not nullable but missing=" + cp.getMissing());
                 return;
             }
 
             // type check (rule.type vs ColumnProfile.type)
             if (rule.getType() != null) {
-                if (!matchesRuleType(rule.getType(), cp.type())) {
-                    errors.add("Column '" + colName + "' type mismatch: expected " + rule.getType() + " but profile is " + cp.type());
+                if (!matchesRuleType(rule.getType(), cp.getType())) {
+                    errors.add("Column '" + colName + "' type mismatch: expected " + rule.getType() + " but profile is " + cp.getType());
                     return;
                 }
             }
 
             // numeric min/max (rule.min/max)
             if (rule.getMin() != null || rule.getMax() != null) {
-                String t = normalizeType(cp.type());
+                String t = normalizeType(cp.getType());
                 if (!isNumericType(t)) {
-                    errors.add("Column '" + colName + "' has min/max rule but is not numeric (profile type=" + cp.type() + ")");
+                    errors.add("Column '" + colName + "' has min/max rule but is not numeric (profile type=" + cp.getType() + ")");
                     return;
                 }
-                if (rule.getMin() != null && cp.min() != null && cp.min() < rule.getMin()) {
-                    errors.add("Column '" + colName + "' min " + cp.min() + " < rule.min " + rule.getMin());
+                if (rule.getMin() != null && cp.getMin() != null && cp.getMin() < rule.getMin()) {
+                    errors.add("Column '" + colName + "' min " + cp.getMin() + " < rule.min " + rule.getMin());
                     return;
                 }
-                if (rule.getMax() != null && cp.max() != null && cp.max() > rule.getMax()) {
-                    errors.add("Column '" + colName + "' max " + cp.max() + " > rule.max " + rule.getMax());
+                if (rule.getMax() != null && cp.getMax() != null && cp.getMax() > rule.getMax()) {
+                    errors.add("Column '" + colName + "' max " + cp.getMax() + " > rule.max " + rule.getMax());
                     return;
                 }
             }
@@ -191,7 +191,7 @@ public class TableConfigEvaluator implements ToolConfigEvaluator {
                 // We only have topCategories, not full distinct set.
                 // We can still fail if topCategories contains values not in enum, OR warn if coverage unknown.
                 Set<String> allowed = new HashSet<>(rule.getEnumValues());
-                List<Map.Entry<String, Integer>> tops = cp.topCategories();
+                List<Map.Entry<String, Integer>> tops = cp.getTopCategories();
                 if (tops != null) {
                     for (Map.Entry<String, Integer> ent : tops) {
                         if (ent != null && ent.getKey() != null && !allowed.contains(ent.getKey())) {
@@ -276,7 +276,7 @@ public class TableConfigEvaluator implements ToolConfigEvaluator {
         if (cols == null || name == null) return -1;
         for (int i = 0; i < cols.size(); i++) {
             ColumnProfile c = cols.get(i);
-            if (c != null && name.equals(c.name())) return i;
+            if (c != null && name.equals(c.getName())) return i;
         }
         return -1;
     }

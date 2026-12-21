@@ -24,14 +24,14 @@ class FileAnalyticsValueCountsTest {
 
         ColumnProfile profile = new FileAnalytics().profileJson(rows).getColumns().getFirst();
 
-        assertEquals(3, profile.uniqueValues());
-        assertEquals(List.of("A", "B", "C"), profile.valueCounts().stream()
+        assertEquals(3, profile.getUniqueValues());
+        assertEquals(List.of("A", "B", "C"), profile.getValueCounts().stream()
                 .map(entry -> entry.getKey())
                 .toList());
-        assertEquals(List.of(2, 1, 1), profile.valueCounts().stream()
+        assertEquals(List.of(2, 1, 1), profile.getValueCounts().stream()
                 .map(entry -> entry.getValue())
                 .toList());
-        assertEquals(profile.valueCounts(), profile.topCategories());
+        assertEquals(profile.getValueCounts(), profile.getTopCategories());
     }
 
     @Test
@@ -48,9 +48,9 @@ class FileAnalyticsValueCountsTest {
                 ).stream()
         ).getColumns().getFirst();
 
-        assertEquals(4, profile.count());
-        assertEquals(3, profile.uniqueValues());
-        assertEquals(List.of("A", "B", "C"), profile.valueCounts().stream()
+        assertEquals(4, profile.getCount());
+        assertEquals(3, profile.getUniqueValues());
+        assertEquals(List.of("A", "B", "C"), profile.getValueCounts().stream()
                 .map(Map.Entry::getKey)
                 .toList());
     }

@@ -51,8 +51,8 @@ public class HarmonizationTargetBO {
     public List<HarmonizationTargetDTO> targets(Long fileId, String key, String keycloakId) {
         Set<String> staticColumns = staticColumns(fileBO.rows(fileId, null), key);
         List<HarmonizationTargetDTO> targets = dataPrivacy.profiles(fileBO.profilesByName(fileId, keycloakId)).values().stream()
-                .filter(profile -> !profile.name().equals(key))
-                .map(profile -> connectorMapper.toTarget(profile, staticColumns.contains(profile.name())))
+                .filter(profile -> !profile.getName().equals(key))
+                .map(profile -> connectorMapper.toTarget(profile, staticColumns.contains(profile.getName())))
                 .toList();
         HarmonizationColumnMeaningsDTO described = describe(targets);
         Map<String, String> meanings = Optional.ofNullable(described.getColumns()).orElse(List.of()).stream()

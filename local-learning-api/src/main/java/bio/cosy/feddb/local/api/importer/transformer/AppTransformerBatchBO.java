@@ -158,15 +158,15 @@ public class AppTransformerBatchBO {
                 if (group == null) {
                     break;
                 }
-                long content = rowsBytes(group.rows()) - 2;
-                long addition = content + (hasRows && !group.rows().isEmpty() ? 1 : 0);
+                long content = rowsBytes(group.getRows()) - 2;
+                long addition = content + (hasRows && !group.getRows().isEmpty() ? 1 : 0);
                 if (!batch.isEmpty() && bytes + addition > maxRowBytes) {
                     pending = group;
                     break;
                 }
                 batch.add(group);
                 bytes += addition;
-                hasRows |= !group.rows().isEmpty();
+                hasRows |= !group.getRows().isEmpty();
             }
             return batch;
         }

@@ -115,7 +115,7 @@ public class TableSample {
                 })
                 .toList();
         List<ColumnProfile> keptProfiles = columnProfiles == null ? null : columnProfiles.stream()
-                .filter(profile -> keptColumns.contains(profile.name()))
+                .filter(profile -> keptColumns.contains(profile.getName()))
                 .toList();
         return new TableSample(keptColumns, keptRows, keptProfiles);
     }

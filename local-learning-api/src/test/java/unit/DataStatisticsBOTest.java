@@ -87,30 +87,30 @@ public class DataStatisticsBOTest {
         Assertions.assertEquals(2, result.getProperties().size());
 
         ColumnProfile ageProfile = result.getProperties().get(0);
-        Assertions.assertEquals("Age", ageProfile.name());
-        Assertions.assertEquals("INTEGER", ageProfile.type());
-        Assertions.assertEquals(3L, ageProfile.count());
-        Assertions.assertEquals(0L, ageProfile.missing());
-        Assertions.assertEquals(3, ageProfile.uniqueValues());
-        Assertions.assertEquals(30.0, ageProfile.mean());
-        Assertions.assertEquals(20.0, ageProfile.min());
-        Assertions.assertEquals(25.0, ageProfile.p25());
-        Assertions.assertEquals(30.0, ageProfile.median());
-        Assertions.assertEquals(35.0, ageProfile.p75());
-        Assertions.assertEquals(40.0, ageProfile.max());
-        Assertions.assertNull(ageProfile.topCategories());
+        Assertions.assertEquals("Age", ageProfile.getName());
+        Assertions.assertEquals("INTEGER", ageProfile.getType());
+        Assertions.assertEquals(3L, ageProfile.getCount());
+        Assertions.assertEquals(0L, ageProfile.getMissing());
+        Assertions.assertEquals(3, ageProfile.getUniqueValues());
+        Assertions.assertEquals(30.0, ageProfile.getMean());
+        Assertions.assertEquals(20.0, ageProfile.getMin());
+        Assertions.assertEquals(25.0, ageProfile.getP25());
+        Assertions.assertEquals(30.0, ageProfile.getMedian());
+        Assertions.assertEquals(35.0, ageProfile.getP75());
+        Assertions.assertEquals(40.0, ageProfile.getMax());
+        Assertions.assertNull(ageProfile.getTopCategories());
 
         ColumnProfile statusProfile = result.getProperties().get(1);
-        Assertions.assertEquals("Status", statusProfile.name());
-        Assertions.assertEquals("TEXT", statusProfile.type());
-        Assertions.assertEquals(2L, statusProfile.count());
-        Assertions.assertEquals(0L, statusProfile.missing());
-        Assertions.assertEquals(2, statusProfile.uniqueValues());
-        Assertions.assertNotNull(statusProfile.topCategories());
-        Assertions.assertEquals("A", statusProfile.topCategories().get(0).getKey());
-        Assertions.assertEquals(1, statusProfile.topCategories().get(0).getValue());
-        Assertions.assertEquals("B", statusProfile.topCategories().get(1).getKey());
-        Assertions.assertEquals(1, statusProfile.topCategories().get(1).getValue());
+        Assertions.assertEquals("Status", statusProfile.getName());
+        Assertions.assertEquals("TEXT", statusProfile.getType());
+        Assertions.assertEquals(2L, statusProfile.getCount());
+        Assertions.assertEquals(0L, statusProfile.getMissing());
+        Assertions.assertEquals(2, statusProfile.getUniqueValues());
+        Assertions.assertNotNull(statusProfile.getTopCategories());
+        Assertions.assertEquals("A", statusProfile.getTopCategories().get(0).getKey());
+        Assertions.assertEquals(1, statusProfile.getTopCategories().get(0).getValue());
+        Assertions.assertEquals("B", statusProfile.getTopCategories().get(1).getKey());
+        Assertions.assertEquals(1, statusProfile.getTopCategories().get(1).getValue());
     }
 
     @Test
@@ -150,7 +150,7 @@ public class DataStatisticsBOTest {
         Assertions.assertEquals(List.of(10L, 20L), result.getCohortIds());
         Assertions.assertEquals(List.of(1L, 2L), result.getPatientIds());
         Assertions.assertEquals(1, result.getProperties().size());
-        Assertions.assertEquals("INTEGER", result.getProperties().getFirst().type());
-        Assertions.assertEquals(2L, result.getProperties().getFirst().count());
+        Assertions.assertEquals("INTEGER", result.getProperties().getFirst().getType());
+        Assertions.assertEquals(2L, result.getProperties().getFirst().getCount());
     }
 }

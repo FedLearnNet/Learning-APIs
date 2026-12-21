@@ -10,6 +10,7 @@ import bio.cosy.feddb.local.api.importer.connector.ConnectorDTO;
 import bio.cosy.feddb.local.api.importer.connector.input.AppBasedUploadSettingsDTO;
 import bio.cosy.feddb.local.api.importer.connector.input.ConnectorInputConfigDTO;
 import bio.cosy.feddb.local.api.importer.connector.input.FileUploadSettingsDTO;
+import bio.cosy.feddb.local.api.importer.extract.pojo.ResolvedFileInput;
 import bio.cosy.feddb.local.api.importer.files.ConnectorFileUploadInfoDTO;
 import bio.cosy.feddb.local.api.importer.files.ConnectorFilesBO;
 import bio.cosy.feddb.local.api.importer.files.ConnectorFilesDTO;
@@ -352,7 +353,7 @@ public class ConnectorExtractBO {
             storedFile.setFileId(fileId);
             ResolvedFileInput input = self.get().loadFileTransactional(storedFile, cohortId);
             Map<String, TableData> read = fileHandlerBO
-                    .getByFile(input.file(), TableReadSpec.whole(input.parsingSettings()), null)
+                    .getByFile(input.getFile(), TableReadSpec.whole(input.getParsingSettings()), null)
                     .tables();
             int sheets = read.size();
             read.forEach((sheet, table) -> tables.put(tableName(output, sheet, sheets), table));
@@ -389,8 +390,8 @@ public class ConnectorExtractBO {
         if (request.isPreview() && SheetMergePlan.requested(request.getMergeConfig())) {
             ResolvedFileInput input = self.get().loadFileTransactional(fileSettings, request.getCohortId());
             return fileHandlerBO.readMergedPreviewTableData(
-                    input.file(),
-                    input.parsingSettings(),
+                    input.getFile(),
+                    input.getParsingSettings(),
                     request.getLimit(),
                     request.getMergeConfig(),
                     request.getPivotConfig(),
@@ -429,8 +430,8 @@ public class ConnectorExtractBO {
 
         ResolvedFileInput input = self.get().loadFileTransactional(fileSettings, request.getCohortId());
         return fileHandlerBO.getFirstTableData(
-                input.file(),
-                TableReadSpec.of(input.parsingSettings(), request.getLimit(), false),
+                input.getFile(),
+                TableReadSpec.of(input.getParsingSettings(), request.getLimit(), false),
                 request.getMergeConfig(),
                 request.getPivotConfig(),
                 request.getUploadInfo()
@@ -555,9 +556,4 @@ public class ConnectorExtractBO {
             super(message, cause);
         }
     }
-
-    public record ResolvedFileInput(File file, FileParsingSettingsDTO parsingSettings) {
-    }
-
-
 }

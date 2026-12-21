@@ -179,7 +179,7 @@ public class ExcelTableReaderBO extends TableReaderSupport {
 
         TableData tableData = createTable(columns, spec);
         reportTable(spec, ImportTableDTO.reading(table, position, total, 0L, columns.size(), null));
-        try (ShardedRowProfiler profiler = spec.profile()
+        try (ShardedRowProfiler profiler = spec.isProfile()
                 ? profiles.rowProfiler(columns, source, profileParallelism(1),
                 rowReporter(spec, table, position, total, columns))
                 : null) {

@@ -46,12 +46,12 @@ public class TabularFileReaderBO extends TableReaderSupport {
     TableDataUploadInfoBO tableDataUploadInfoBO;
 
     public ParsedTables getByFile(File file, TableReadSpec spec, SheetMergeResultDTO mergeConfig) {
-        if (file == null || !file.exists() || spec.settings() == null
-                || spec.settings().getFileType() == null) {
+        if (file == null || !file.exists() || spec.getSettings() == null
+                || spec.getSettings().getFileType() == null) {
             return ParsedTables.empty();
         }
 
-        FileParsingType fileType = spec.settings().getFileType();
+        FileParsingType fileType = spec.getSettings().getFileType();
         if (fileType != FileParsingType.EXCEL && isZipFile(file)) {
             fileType = FileParsingType.MULTIPLE_CSV_ZIP;
         }
@@ -88,7 +88,7 @@ public class TabularFileReaderBO extends TableReaderSupport {
             tables = tableDataUploadInfoBO.apply(tables, uploadInfo);
         }
         if (pivoting) {
-            tables = tableDataPivotBO.pivotTables(pivotConfig, tables, spec.preview() ? spec.maxRows() : null);
+            tables = tableDataPivotBO.pivotTables(pivotConfig, tables, spec.isPreview() ? spec.getMaxRows() : null);
         }
         return asSingleTable(tables, mergeConfig, spec, sourceName(file), uploadInfo);
     }
@@ -187,23 +187,23 @@ public class TabularFileReaderBO extends TableReaderSupport {
         if (SheetMergePlan.requested(mergeConfig)) {
             Map<String, TableData> merged = tables.tables();
             TableData result = mergeTables(merged, mergeConfig,
-                    spec.preview() ? spec : spec.unprofiled(), source);
+                    spec.isPreview() ? spec : spec.unprofiled(), source);
             merged.clear();
             TableData configured = applyMergedUploadInfo(result, uploadInfo);
-            return configured != result && spec.preview() && configured != null
+            return configured != result && spec.isPreview() && configured != null
                     ? profiles.enrich(configured, source)
                     : configured;
         }
 
         TableData result = tables.takeFirst();
-        if (spec.preview() && result != null && spec.maxRows() != null) {
-            TableData limited = result.limit(spec.maxRows());
+        if (spec.isPreview() && result != null && spec.getMaxRows() != null) {
+            TableData limited = result.limit(spec.getMaxRows());
             if (limited != result) {
                 result.close();
                 result = limited;
             }
         }
-        return spec.preview() && result != null ? profiles.enrich(result, source) : result;
+        return spec.isPreview() && result != null ? profiles.enrich(result, source) : result;
     }
 
     private TableData applyMergedUploadInfo(TableData merged, Map<String, UploadInfoDTO> uploadInfo) {
@@ -237,7 +237,7 @@ public class TabularFileReaderBO extends TableReaderSupport {
             }
             table.setColumns(new ArrayList<>(columns));
 
-            return spec.profile() ? profiles.enrich(table, sourceName(file)) : table;
+            return spec.isProfile() ? profiles.enrich(table, sourceName(file)) : table;
         } catch (Exception e) {
             Log.warnf(e, "Could not read JSON file: %s", file.getAbsolutePath());
             return null;

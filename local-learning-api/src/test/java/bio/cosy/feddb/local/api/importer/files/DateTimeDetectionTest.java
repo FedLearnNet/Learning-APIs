@@ -26,7 +26,7 @@ class DateTimeDetectionTest {
             profiler.endRow();
         }
         List<ColumnProfile> columns = profiler.finish().getColumns();
-        return columns.getFirst().type();
+        return columns.getFirst().getType();
     }
 
     @ParameterizedTest

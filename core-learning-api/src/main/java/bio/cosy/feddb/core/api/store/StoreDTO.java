@@ -18,16 +18,15 @@ public class StoreDTO {
     private WorkflowDTO workflow;
 
     public StoreDTO(FederatedAppDTO app) {
-        this.app = app;
+        this(app, null, null);
     }
 
     public StoreDTO(ModelDTO model) {
-        this.model = model;
-        this.app = model.getFederatedApp();
+        this(model.getFederatedApp(), model, null);
     }
 
     public StoreDTO(WorkflowDTO workflow) {
-        this.workflow = workflow;
+        this(null, null, workflow);
     }
 
     @JsonIgnore

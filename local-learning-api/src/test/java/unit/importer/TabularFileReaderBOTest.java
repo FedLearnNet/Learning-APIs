@@ -240,8 +240,8 @@ class TabularFileReaderBOTest {
             List<ColumnProfile> profiles = bo.getColumnProfiles(data);
 
             assertEquals(List.of("years"), data.getColumns());
-            assertEquals(List.of("years"), profiles.stream().map(ColumnProfile::name).toList());
-            assertEquals(2L, profiles.getFirst().count());
+            assertEquals(List.of("years"), profiles.stream().map(ColumnProfile::getName).toList());
+            assertEquals(2L, profiles.getFirst().getCount());
         }
     }
 

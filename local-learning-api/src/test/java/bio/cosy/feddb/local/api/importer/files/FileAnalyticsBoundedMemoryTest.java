@@ -42,9 +42,9 @@ class FileAnalyticsBoundedMemoryTest {
 
         ColumnProfile profile = profileSingleColumn("gender", rows.stream());
 
-        assertEquals(2, profile.uniqueValues());
-        assertEquals(List.of("M", "F"), profile.valueCounts().stream().map(Map.Entry::getKey).toList());
-        assertEquals(List.of(3, 2), profile.valueCounts().stream().map(Map.Entry::getValue).toList());
+        assertEquals(2, profile.getUniqueValues());
+        assertEquals(List.of("M", "F"), profile.getValueCounts().stream().map(Map.Entry::getKey).toList());
+        assertEquals(List.of(3, 2), profile.getValueCounts().stream().map(Map.Entry::getValue).toList());
     }
 
     @Test
@@ -55,10 +55,10 @@ class FileAnalyticsBoundedMemoryTest {
 
         ColumnProfile profile = profileSingleColumn("identifier", rows);
 
-        assertTrue(profile.valueCounts().size() < CAP,
-                "value counts must stay bounded, got " + profile.valueCounts().size());
-        assertTrue(profile.uniqueValues() > rowCount * 0.9,
-                "distinct estimate should stay close to the true cardinality, got " + profile.uniqueValues());
+        assertTrue(profile.getValueCounts().size() < CAP,
+                "value counts must stay bounded, got " + profile.getValueCounts().size());
+        assertTrue(profile.getUniqueValues() > rowCount * 0.9,
+                "distinct estimate should stay close to the true cardinality, got " + profile.getUniqueValues());
     }
 
     @Test
@@ -69,12 +69,12 @@ class FileAnalyticsBoundedMemoryTest {
 
         ColumnProfile profile = profileSingleColumn("measurement", rows);
 
-        assertEquals("INTEGER", profile.type());
-        assertNotNull(profile.median(), "median must still be reported past the exact-tracking cap");
-        assertTrue(Math.abs(profile.median() - rowCount / 2.0) < rowCount * 0.05,
-                "median estimate out of tolerance: " + profile.median());
-        assertEquals(0.0, profile.min());
-        assertEquals(rowCount - 1.0, profile.max());
+        assertEquals("INTEGER", profile.getType());
+        assertNotNull(profile.getMedian(), "median must still be reported past the exact-tracking cap");
+        assertTrue(Math.abs(profile.getMedian() - rowCount / 2.0) < rowCount * 0.05,
+                "median estimate out of tolerance: " + profile.getMedian());
+        assertEquals(0.0, profile.getMin());
+        assertEquals(rowCount - 1.0, profile.getMax());
     }
 
     private ColumnProfile profileSingleColumn(String column, Stream<Map<String, Object>> rows) {

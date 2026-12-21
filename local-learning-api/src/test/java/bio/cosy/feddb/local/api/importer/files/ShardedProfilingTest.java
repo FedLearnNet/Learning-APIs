@@ -65,20 +65,20 @@ class ShardedProfilingTest {
         List<String> described = new ArrayList<>();
         for (ColumnProfile column : profile.getColumns()) {
             described.add(String.join("|",
-                    column.name(),
-                    column.type(),
-                    String.valueOf(column.count()),
-                    String.valueOf(column.missing()),
-                    String.valueOf(column.uniqueValues()),
-                    String.valueOf(column.mean()),
-                    String.valueOf(column.std()),
-                    String.valueOf(column.min()),
-                    String.valueOf(column.p25()),
-                    String.valueOf(column.median()),
-                    String.valueOf(column.p75()),
-                    String.valueOf(column.max()),
-                    String.valueOf(column.topCategories()),
-                    String.valueOf(column.valueCounts())));
+                    column.getName(),
+                    column.getType(),
+                    String.valueOf(column.getCount()),
+                    String.valueOf(column.getMissing()),
+                    String.valueOf(column.getUniqueValues()),
+                    String.valueOf(column.getMean()),
+                    String.valueOf(column.getStd()),
+                    String.valueOf(column.getMin()),
+                    String.valueOf(column.getP25()),
+                    String.valueOf(column.getMedian()),
+                    String.valueOf(column.getP75()),
+                    String.valueOf(column.getMax()),
+                    String.valueOf(column.getTopCategories()),
+                    String.valueOf(column.getValueCounts())));
         }
         return described;
     }
@@ -98,7 +98,7 @@ class ShardedProfilingTest {
         FileProfile profile = profile(16);
 
         assertEquals(COLUMNS.size(), profile.getColumns().size());
-        assertEquals(COLUMNS, profile.getColumns().stream().map(ColumnProfile::name).toList());
+        assertEquals(COLUMNS, profile.getColumns().stream().map(ColumnProfile::getName).toList());
         assertEquals(ROWS, profile.getRowsScanned());
     }
 
@@ -111,7 +111,7 @@ class ShardedProfilingTest {
         FileProfile sharded = profileRagged(4);
 
         assertEquals(describe(sequential), describe(sharded));
-        assertEquals(ROWS, sharded.getColumns().getLast().missing(),
+        assertEquals(ROWS, sharded.getColumns().getLast().getMissing(),
                 "a column no row reaches is missing everywhere");
     }
 }

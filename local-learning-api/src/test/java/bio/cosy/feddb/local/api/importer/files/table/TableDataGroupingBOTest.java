@@ -48,8 +48,8 @@ class TableDataGroupingBOTest {
             try (TableDataGroupCursor cursor = groups.cursor()) {
                 TableDataGroup group;
                 while ((group = cursor.next()) != null) {
-                    assertTrue(!groupedRows.containsKey(group.key()), "duplicate group for key " + group.key());
-                    groupedRows.put(group.key(), group.rows());
+                    assertTrue(!groupedRows.containsKey(group.getKey()), "duplicate group for key " + group.getKey());
+                    groupedRows.put(group.getKey(), group.getRows());
                 }
             }
 
@@ -72,8 +72,8 @@ class TableDataGroupingBOTest {
 
             try (TableDataGroupCursor cursor = groups.cursor()) {
                 TableDataGroup group = cursor.next();
-                assertEquals("null", group.key());
-                assertEquals(2, group.rows().size());
+                assertEquals("null", group.getKey());
+                assertEquals(2, group.getRows().size());
                 assertNull(cursor.next());
             }
         }
@@ -93,8 +93,8 @@ class TableDataGroupingBOTest {
             try (TableDataGroupCursor cursor = groups.cursor()) {
                 TableDataGroup first = cursor.next();
                 TableDataGroup second = cursor.next();
-                assertTrue(List.of(first.key(), second.key()).contains("P1"));
-                assertTrue(List.of(first.key(), second.key()).contains("P2"));
+                assertTrue(List.of(first.getKey(), second.getKey()).contains("P1"));
+                assertTrue(List.of(first.getKey(), second.getKey()).contains("P2"));
                 assertNull(cursor.next());
             }
         }

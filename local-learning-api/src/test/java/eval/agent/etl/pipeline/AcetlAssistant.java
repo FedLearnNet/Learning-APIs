@@ -129,7 +129,7 @@ public class AcetlAssistant {
     public Map<String, ColumnProfile> fileProfiles(ConnectorDTO connector) {
         return statisticsBO.getFileStatistics(connector.getCohortId(), connector.getInputConfig(), connector.getUploadInfo(),
                         connector.getMergeConfig(), connector.getPivotConfig()).stream()
-                .collect(Collectors.toMap(ColumnProfile::name, Function.identity(), (first, second) -> first));
+                .collect(Collectors.toMap(ColumnProfile::getName, Function.identity(), (first, second) -> first));
     }
 
     public AcetlSuggestion suggest(ConnectorDTO connector, AcetlDataset dataset, AcetlProgress progress) {

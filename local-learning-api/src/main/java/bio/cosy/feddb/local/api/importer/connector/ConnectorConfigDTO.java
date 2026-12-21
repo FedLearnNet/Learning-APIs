@@ -6,6 +6,7 @@ import bio.cosy.feddb.local.api.importer.extract.SheetMergeResultDTO;
 import bio.cosy.feddb.local.api.importer.files.ConnectorFileUploadSettingsDTO;
 import bio.cosy.feddb.local.api.importer.mapping.ConnectorMappingDTO;
 import bio.cosy.feddb.local.api.importer.transformer.ConnectorTransformerDTO;
+import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
@@ -13,6 +14,7 @@ import java.util.List;
 
 @Data
 @NoArgsConstructor
+@AllArgsConstructor
 public class ConnectorConfigDTO {
     private Long connectorId;
 
@@ -37,14 +39,7 @@ public class ConnectorConfigDTO {
                               List<ConnectorMappingDTO> schemaMapping,
                               SheetMergeResultDTO mergeConfig,
                               PivotConfigDTO pivotConfig) {
-        this.connectorId = connectorId;
-        this.cohortId = cohortId;
-        this.inputConfig = inputConfig;
-        this.fileInfo = fileInfo;
-        this.transformer = transformer;
-        this.schemaMapping = schemaMapping;
-        this.mergeConfig = mergeConfig;
-        this.pivotConfig = pivotConfig;
+        this(connectorId, cohortId, inputConfig, fileInfo, transformer, schemaMapping, mergeConfig, pivotConfig, null);
     }
 
     public int previewRowsOrDefault() {

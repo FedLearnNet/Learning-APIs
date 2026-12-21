@@ -262,10 +262,10 @@ public class TransformedStatisticsBO {
         List<ColumnProfile> projected = new ArrayList<>();
         Set<String> targetColumns = new LinkedHashSet<>();
         for (ColumnProfile profile : profiles) {
-            if (profile == null || profile.name() == null) {
+            if (profile == null || profile.getName() == null) {
                 continue;
             }
-            int index = configuredColumnIndex(configured.getColumns(), profile.name());
+            int index = configuredColumnIndex(configured.getColumns(), profile.getName());
             boolean deleted = index >= 0
                     && configured.getDeletedColumns() != null
                     && index < configured.getDeletedColumns().size()
@@ -279,7 +279,7 @@ public class TransformedStatisticsBO {
                     && configured.getRenamedColumns().get(index) != null
                     && !configured.getRenamedColumns().get(index).isBlank()
                     ? configured.getRenamedColumns().get(index)
-                    : profile.name();
+                    : profile.getName();
             if (!targetColumns.add(target)) {
                 throw new BadRequestException(
                         "Upload column configuration produces duplicate column '" + target + "'");

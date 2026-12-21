@@ -58,14 +58,14 @@ public abstract class DataAnalysisReportMapper {
             @Mapping(target = "subtitle", source = "keycloakId"),
             @Mapping(target = "title", source = "name")
     })
-    public abstract ReportView.Meta mapMeta(DataAnalysisDetailDTO run);
+    public abstract ReportMeta mapMeta(DataAnalysisDetailDTO run);
 
     @Mappings({
             @Mapping(target = "totalFiles", expression = "java(run.getFiles().size())"),
             @Mapping(target = "totalMessages", source = "run", qualifiedByName = "mapTotalMessages"),
             @Mapping(target = "totalRuns", source = "run", qualifiedByName = "mapTotalRuns"),
     })
-    public abstract ReportView.Overview mapOverview(DataAnalysisDetailDTO run);
+    public abstract ReportOverview mapOverview(DataAnalysisDetailDTO run);
 
 
     @Mappings({
@@ -75,9 +75,9 @@ public abstract class DataAnalysisReportMapper {
             @Mapping(target = "contentType", source = "file.contentType"),
             @Mapping(target = "fileName", source = "file.fileName"),
             @Mapping(target = "fileContent", source = "file", qualifiedByName = "mapFileContent"),
-            @Mapping(target = "isImage", source = "file", qualifiedByName = "mapIsImage"),
+            @Mapping(target = "image", source = "file", qualifiedByName = "mapIsImage"),
     })
-    public abstract ReportView.FileCard fileToCard(DataAnalysisFileDTO file);
+    public abstract ReportFileCard fileToCard(DataAnalysisFileDTO file);
 
     @Mappings({
             @Mapping(target = "inputsJson", source = "run.inputs", qualifiedByName = "mapToJson"),
@@ -103,11 +103,11 @@ public abstract class DataAnalysisReportMapper {
             @Mapping(target = "inputConfigEven", expression = "java(run.getInputs().size() % 2 == 0)"),
             @Mapping(target = "resultConfigEven", expression = "java(run.getResult().size() % 2 == 0)"),
     })
-    public abstract ReportView.RunView runToView(DataAnalysisResultDTO run);
+    public abstract ReportRunView runToView(DataAnalysisResultDTO run);
 
 
     @AfterMapping
-    protected void afterDetailMapping(DataAnalysisResultDTO run, @MappingTarget ReportView.RunView view) {
+    protected void afterDetailMapping(DataAnalysisResultDTO run, @MappingTarget ReportRunView view) {
         Long appVersionId = run.getAppVersionId();
         FederatedAppDetailDTO tool = null;
         if (appVersionId == null && run.getModelVersionId() != null) {
@@ -165,14 +165,14 @@ public abstract class DataAnalysisReportMapper {
     /**
      * Aggregate runtime (mean ± SD, sample SD) across the prediction runs in this analysis.
      */
-    public ReportView.Performance mapPerformance(DataAnalysisDetailDTO run) {
+    public ReportPerformance mapPerformance(DataAnalysisDetailDTO run) {
         List<Long> runtimes = run.getMessages().stream()
                 .filter(m -> ModelWorkflowChatMessageType.isPrediction(m.getType()))
                 .map(m -> timing((DataAnalysisResultDTO) m.getMessage(), RunTimingMetric.RUNTIME))
                 .filter(Objects::nonNull)
                 .toList();
         if (runtimes.isEmpty()) {
-            return new ReportView.Performance(false, 0, "—", "—", config.runtime().overheadEnabled());
+            return new ReportPerformance(false, 0, "—", "—", config.runtime().overheadEnabled());
         }
         double mean = runtimes.stream().mapToLong(Long::longValue).average().orElse(0);
         double sd = 0;
@@ -182,7 +182,7 @@ public abstract class DataAnalysisReportMapper {
                     .sum() / (runtimes.size() - 1);
             sd = Math.sqrt(variance);
         }
-        return new ReportView.Performance(true, runtimes.size(),
+        return new ReportPerformance(true, runtimes.size(),
                 formatDuration(Math.round(mean)), formatDuration(Math.round(sd)), config.runtime().overheadEnabled());
     }
 
@@ -228,7 +228,7 @@ public abstract class DataAnalysisReportMapper {
         return String.valueOf(rounded);
     }
 
-    protected ReportView.Configuration mapConfigEntry(LinkedHashMap<String, Object> values,
+    protected ReportConfiguration mapConfigEntry(LinkedHashMap<String, Object> values,
                                                       String name,
                                                       String variableName,
                                                       String description,
@@ -240,17 +240,17 @@ public abstract class DataAnalysisReportMapper {
         if (values.containsKey(variableName)) {
             value = values.get(variableName).toString();
         }
-        ReportView.FileCard file = Optional.ofNullable(files)
+        ReportFileCard file = Optional.ofNullable(files)
                 .map(fs -> fs.stream()
                         .filter(f -> f.getName().equals(name) || f.getName().equals(variableName))
                         .map(this::fileToCard)
                         .findFirst().orElseGet(() -> null))
                 .orElseGet(() -> null);
-        return new ReportView.Configuration(name, value, description, file);
+        return new ReportConfiguration(name, value, description, file);
     }
 
     @Named("filesToCards")
-    public List<ReportView.FileCard> filesToCards(List<DataAnalysisFileDTO> files) {
+    public List<ReportFileCard> filesToCards(List<DataAnalysisFileDTO> files) {
         return files.stream().map(this::fileToCard).toList();
     }
 
@@ -276,7 +276,7 @@ public abstract class DataAnalysisReportMapper {
     }
 
     @Named("mapRuns")
-    public List<ReportView.RunView> mapRuns(DataAnalysisDetailDTO run) {
+    public List<ReportRunView> mapRuns(DataAnalysisDetailDTO run) {
         return run.getMessages()
                 .stream()
                 .filter(m -> ModelWorkflowChatMessageType.isPrediction(m.getType()))

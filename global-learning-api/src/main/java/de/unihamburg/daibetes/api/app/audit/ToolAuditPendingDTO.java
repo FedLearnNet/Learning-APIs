@@ -13,6 +13,6 @@ public class ToolAuditPendingDTO {
     private Integer openCount;
 
     public ToolAuditPendingDTO(FederatedAppDetailDTO appDetail) {
-        this.appDetail = appDetail;
+        this(appDetail, null);
     }
 }
