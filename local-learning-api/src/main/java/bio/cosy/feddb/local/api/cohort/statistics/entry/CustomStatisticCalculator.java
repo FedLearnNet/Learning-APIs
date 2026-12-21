@@ -174,7 +174,7 @@ public class CustomStatisticCalculator {
                     ? "value"
                     : nonNullLabel(toLabel(row.values().get(config.groupByProperty())));
             Double yValue = config.yProperty() == null
-                    ? 1.0
+                    ? Double.valueOf(1.0)
                     : toNumber(row.values().get(config.yProperty()));
             buckets.computeIfAbsent(category, k -> new LinkedHashMap<>())
                     .computeIfAbsent(group, k -> new ArrayList<>())
@@ -233,7 +233,7 @@ public class CustomStatisticCalculator {
             String slice = toLabel(row.values().get(config.property()));
             if (slice == null) continue;
             Double value = config.valueProperty() == null
-                    ? 1.0
+                    ? Double.valueOf(1.0)
                     : toNumber(row.values().get(config.valueProperty()));
             buckets.computeIfAbsent(slice, k -> new ArrayList<>()).add(value);
         }
@@ -396,7 +396,7 @@ public class CustomStatisticCalculator {
             Integer yi = yIndex.get(yLabel);
             if (xi == null || yi == null) continue;
             Double v = config.valueProperty() == null
-                    ? 1.0
+                    ? Double.valueOf(1.0)
                     : toNumber(row.values().get(config.valueProperty()));
             long key = ((long) xi << 32) | (yi & 0xffffffffL);
             buckets.computeIfAbsent(key, k -> new ArrayList<>()).add(v);

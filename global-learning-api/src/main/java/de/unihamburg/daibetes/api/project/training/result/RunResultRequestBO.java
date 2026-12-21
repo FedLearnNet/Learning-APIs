@@ -193,7 +193,7 @@ public class RunResultRequestBO extends BaseBo<RunResultRequestDTO, RunResultReq
                     maxRound = Math.max(maxRound, round);
                 }
             }
-            sp.weight = sp.nVal != null && sp.nVal > 0 ? sp.nVal : 1.0;
+            sp.weight = sp.nVal != null && sp.nVal > 0 ? sp.nVal.doubleValue() : 1.0;
             sites.add(sp);
         }
 

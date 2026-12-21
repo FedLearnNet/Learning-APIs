@@ -205,7 +205,9 @@ public class TestRunSetupBO {
                 participant.setInputFilePaths(new LinkedHashMap<>(Map.of(input.getVariableName(), path)));
             }
         } finally {
-            csv.delete();
+            if (!csv.delete()) {
+                Log.warnf("Could not delete the dummy data file %s", csv);
+            }
         }
     }
 
