@@ -72,6 +72,11 @@ public interface ContainerServiceClient {
                                           @QueryParam("path") String path,
                                           @QueryParam("port") @DefaultValue("8080") Integer port);
 
+    // 202: runs in the background, 409: the last cleanup still runs
+    @POST
+    @Path("run/cleanup")
+    Response cleanupClosedRuns(OpenRunsDTO openRuns);
+
     @DELETE
     @Path("{containerId}")
     Response cleanupWorkflow(@PathParam("containerId") String containerId,

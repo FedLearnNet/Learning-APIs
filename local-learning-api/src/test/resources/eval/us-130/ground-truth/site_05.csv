@@ -1,0 +1,51 @@
+original_name,target_name
+A1Cresult,Lab Results.A1C Result
+Gender,Demographics.Gender
+acarbose,Medication.Acarbose
+acetohexamide,Medication.Acetohexamide
+admission_source_id,Encounter.Admission Source
+admission_type_id,Encounter.Admission Type
+age_high,Demographics.Age
+age_low,Demographics.Age
+change,Outcome.Change
+chlorpropamide,Medication.Chlorpropamide
+citoglipton,Medication.Citoglipton
+diabetesMed,Outcome.Diabetes Med
+diag_1,Diagnoses.Diag 1
+diag_2,Diagnoses.Diag 2
+diag_3,Diagnoses.Diag 3
+discharge_disposition_id,Encounter.Discharge Disposition
+encounter_id,Encounter.Encounter ID
+examide,Medication.Examide
+glimepiride,Medication.Glimepiride
+glimepiride-pioglitazone,Medication.Glimepiride-Pioglitazone
+glipizide,Medication.Glipizide
+glipizide-metformin,Medication.Glipizide-Metformin
+glyburide,Medication.Glyburide
+glyburide-metformin,Medication.Glyburide-Metformin
+insulin,Medication.Insulin
+max_glu_serum,Lab Results.Max Glu Serum
+medical_specialty,Encounter.Medical Specialty
+metformin,Medication.Metformin
+metformin-pioglitazone,Medication.Metformin-Pioglitazone
+metformin-rosiglitazone,Medication.Metformin-Rosiglitazone
+miglitol,Medication.Miglitol
+nateglinide,Medication.Nateglinide
+num_lab_procedures,Clinical Counts.Num Lab Procedures
+num_medications,Clinical Counts.Num Medications
+num_procedures,Clinical Counts.Num Procedures
+number_diagnoses,Clinical Counts.Number Diagnoses
+number_emergency,Clinical Counts.Number Emergency
+number_inpatient,Clinical Counts.Number Inpatient
+number_outpatient,Clinical Counts.Number Outpatient
+payer_code,Encounter.Payer Code
+pioglitazone,Medication.Pioglitazone
+race,Demographics.Race
+readmitted,Outcome.Readmitted
+repaglinide,Medication.Repaglinide
+rosiglitazone,Medication.Rosiglitazone
+time_in_hospital,Encounter.Time in Hospital
+tolazamide,Medication.Tolazamide
+tolbutamide,Medication.Tolbutamide
+troglitazone,Medication.Troglitazone
+weight,Demographics.Weight

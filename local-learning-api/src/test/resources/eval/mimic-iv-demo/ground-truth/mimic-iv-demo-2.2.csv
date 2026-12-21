@@ -1,0 +1,86 @@
+original_name,target_name
+admission_location,Encounter.Admission Source
+admission_type,Clinical Counts.Number Emergency
+admission_type,Clinical Counts.Number Outpatient
+admission_type,Encounter.Admission Type
+admittime,Clinical Counts.Number Emergency
+admittime,Clinical Counts.Number Inpatient
+admittime,Clinical Counts.Number Outpatient
+admittime,Encounter.Time in Hospital
+admittime,Outcome.Readmitted
+anchor_age,Demographics.Age
+curr_service,Encounter.Medical Specialty
+discharge_location,Encounter.Discharge Disposition
+dischtime,Encounter.Time in Hospital
+dischtime,Outcome.Readmitted
+dose_val_rx,Medication.Acarbose
+dose_val_rx,Medication.Acetohexamide
+dose_val_rx,Medication.Chlorpropamide
+dose_val_rx,Medication.Citoglipton
+dose_val_rx,Medication.Examide
+dose_val_rx,Medication.Glimepiride
+dose_val_rx,Medication.Glimepiride-Pioglitazone
+dose_val_rx,Medication.Glipizide
+dose_val_rx,Medication.Glipizide-Metformin
+dose_val_rx,Medication.Glyburide
+dose_val_rx,Medication.Glyburide-Metformin
+dose_val_rx,Medication.Insulin
+dose_val_rx,Medication.Metformin
+dose_val_rx,Medication.Metformin-Pioglitazone
+dose_val_rx,Medication.Metformin-Rosiglitazone
+dose_val_rx,Medication.Miglitol
+dose_val_rx,Medication.Nateglinide
+dose_val_rx,Medication.Pioglitazone
+dose_val_rx,Medication.Repaglinide
+dose_val_rx,Medication.Rosiglitazone
+dose_val_rx,Medication.Tolazamide
+dose_val_rx,Medication.Tolbutamide
+dose_val_rx,Medication.Troglitazone
+dose_val_rx,Outcome.Change
+dose_val_rx,Outcome.Diabetes Med
+drug,Clinical Counts.Num Medications
+drug,Medication.Acarbose
+drug,Medication.Acetohexamide
+drug,Medication.Chlorpropamide
+drug,Medication.Citoglipton
+drug,Medication.Examide
+drug,Medication.Glimepiride
+drug,Medication.Glimepiride-Pioglitazone
+drug,Medication.Glipizide
+drug,Medication.Glipizide-Metformin
+drug,Medication.Glyburide
+drug,Medication.Glyburide-Metformin
+drug,Medication.Insulin
+drug,Medication.Metformin
+drug,Medication.Metformin-Pioglitazone
+drug,Medication.Metformin-Rosiglitazone
+drug,Medication.Miglitol
+drug,Medication.Nateglinide
+drug,Medication.Pioglitazone
+drug,Medication.Repaglinide
+drug,Medication.Rosiglitazone
+drug,Medication.Tolazamide
+drug,Medication.Tolbutamide
+drug,Medication.Troglitazone
+drug,Outcome.Change
+drug,Outcome.Diabetes Med
+gender,Demographics.Gender
+hadm_id,Encounter.Encounter ID
+icd_code,Clinical Counts.Num Procedures
+icd_code,Clinical Counts.Number Diagnoses
+icd_code,Diagnoses.Diag 1
+icd_code,Diagnoses.Diag 2
+icd_code,Diagnoses.Diag 3
+insurance,Encounter.Payer Code
+itemid,Clinical Counts.Num Lab Procedures
+itemid,Lab Results.A1C Result
+itemid,Lab Results.Max Glu Serum
+race,Demographics.Race
+result_name,Demographics.Weight
+result_value,Demographics.Weight
+seq_num,Diagnoses.Diag 1
+seq_num,Diagnoses.Diag 2
+seq_num,Diagnoses.Diag 3
+subject_id,Encounter.Patient Number
+valuenum,Lab Results.A1C Result
+valuenum,Lab Results.Max Glu Serum
