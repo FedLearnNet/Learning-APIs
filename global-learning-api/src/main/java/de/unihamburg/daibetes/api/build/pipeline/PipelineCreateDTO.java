@@ -4,6 +4,7 @@ import bio.cosy.feddb.core.api.pipeline.PipelineRunMode;
 import de.unihamburg.daibetes.api.app.version.FederatedAppPublishDTO;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import lombok.Data;
 
 @Data
@@ -20,5 +21,9 @@ public class PipelineCreateDTO {
 
     private Boolean autoStart = false;
     private Long modelSubId;
+
+    @Size(max = 255)
+    private String modelName;
+
     private Long appVersionId;
 }

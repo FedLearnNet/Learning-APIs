@@ -64,8 +64,15 @@ public class ModelAccessBO extends BaseBo<ModelAccessDTO, ModelAccessEntity, Mod
     }
 
     public boolean hasUserAnyRightsBySubId(String keycloakId, Long modelSubId) {
-        Long modelId = subAO.findByIdOptional(modelSubId).orElseThrow(NotFoundException::new).getModelVersion().getModel().getId();
-        return hasUserAnyRights(keycloakId, modelId);
+        return hasUserAnyRights(keycloakId, modelIdOfSub(modelSubId));
+    }
+
+    public boolean isUserOwnerBySubId(String keycloakId, Long modelSubId) {
+        return isUserOwner(keycloakId, modelIdOfSub(modelSubId));
+    }
+
+    private Long modelIdOfSub(Long modelSubId) {
+        return subAO.findByIdOptional(modelSubId).orElseThrow(NotFoundException::new).getModelVersion().getModel().getId();
     }
 
     private static boolean isPublished(ModelEntity model) {
