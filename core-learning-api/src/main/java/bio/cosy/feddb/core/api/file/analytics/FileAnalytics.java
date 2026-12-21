@@ -1,5 +1,6 @@
 package bio.cosy.feddb.core.api.file.analytics;
 
+import bio.cosy.feddb.core.helper.JacksonHelper;
 import bio.cosy.feddb.core.api.app.config.ToolConfigDataType;
 import jakarta.enterprise.context.ApplicationScoped;
 import org.apache.commons.csv.CSVFormat;
@@ -8,7 +9,6 @@ import org.apache.commons.csv.CSVRecord;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
-import tools.jackson.databind.json.JsonMapper;
 
 import java.io.IOException;
 import java.io.Reader;
@@ -135,7 +135,7 @@ public class FileAnalytics {
             return new FileProfile("", 0L, List.of(), List.of());
         }
 
-        final ObjectMapper mapper = new JsonMapper();
+        final ObjectMapper mapper = JacksonHelper.newJsonMapper();
         final JsonNode root;
         try {
             root = mapper.readTree(jsonContent);

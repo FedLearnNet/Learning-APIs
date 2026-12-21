@@ -1,5 +1,6 @@
 package bio.cosy.feddb.local.api.workflow.node;
 
+import bio.cosy.feddb.core.helper.JacksonHelper;
 import tools.jackson.dataformat.yaml.YAMLMapper;
 
 import java.util.LinkedHashMap;
@@ -33,7 +34,7 @@ public class HyperParamConfigToYml {
             current.put(parts[parts.length - 1], defaultValue);
         }
 
-        YAMLMapper mapper = new YAMLMapper();
+        YAMLMapper mapper = JacksonHelper.withEnumNames(YAMLMapper.builder()).build();
         return mapper.writeValueAsString(root);
     }
 }

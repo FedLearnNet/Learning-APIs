@@ -1,8 +1,8 @@
 package bio.cosy.feddb.local.api.importer.functions.managed.builtin;
 
+import bio.cosy.feddb.core.helper.JacksonHelper;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
-import tools.jackson.databind.json.JsonMapper;
 
 import java.time.*;
 import java.time.format.DateTimeFormatter;
@@ -16,7 +16,7 @@ final class BuiltInFunctionSupport {
      * threshold bins, ...) the built-ins accept. Static rather than injected so
      * the functions stay unit-testable without a CDI container.
      */
-    private static final ObjectMapper JSON = new JsonMapper();
+    private static final ObjectMapper JSON = JacksonHelper.newJsonMapper();
 
     private static final Map<String, String> PYTHON_TO_JAVA_DATE_FORMATS = Map.ofEntries(
             Map.entry("%Y", "yyyy"),

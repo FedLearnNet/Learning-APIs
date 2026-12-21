@@ -615,14 +615,14 @@ public class QueryBuilderTest {
     @Order(30)
     @TestTransaction
     void testSameGroupCorrelatesBeforeFirstAggregation() {
-        entityManager.createNativeQuery("""
+        entityManager.createNativeStatement("""
                 UPDATE patient_data SET import_schema_group_id = CASE id
                     WHEN 1 THEN 'AGE_DIAG_1' WHEN 4 THEN 'AGE_DIAG_1'
                     WHEN 2 THEN 'AGE_DIAG_2' WHEN 5 THEN 'AGE_DIAG_2'
                     WHEN 6 THEN 'AGE_ASTHMA_1' WHEN 8 THEN 'AGE_ASTHMA_1'
                     WHEN 7 THEN 'AGE_ONLY_2' ELSE import_schema_group_id END
                 WHERE id IN (1, 2, 4, 5, 6, 7, 8)
-                """).executeUpdate();
+                """).execute();
         QueryItemDTO diagnosis = leaf("2001", "1001", QueryOperatorTypes.EQUAL, "Diabetes Type 2");
         QueryItemDTO age = leaf("2002", "1002", QueryOperatorTypes.BIGGER, 24);
         age.setTimeAggregationMethod(TimeAggregationMethod.FIRST);
@@ -758,14 +758,14 @@ public class QueryBuilderTest {
     @Order(33)
     @TestTransaction
     void testConditionOccurrenceCounts() {
-        entityManager.createNativeQuery("""
+        entityManager.createNativeStatement("""
                 UPDATE patient_data SET import_schema_group_id = CASE id
                     WHEN 1 THEN 'AGE_DIAG_1' WHEN 4 THEN 'AGE_DIAG_1'
                     WHEN 2 THEN 'AGE_DIAG_2' WHEN 5 THEN 'AGE_DIAG_2'
                     WHEN 6 THEN 'AGE_ASTHMA_1' WHEN 8 THEN 'AGE_ASTHMA_1'
                     WHEN 7 THEN 'AGE_ONLY_2' ELSE import_schema_group_id END
                 WHERE id IN (1, 2, 4, 5, 6, 7, 8)
-                """).executeUpdate();
+                """).execute();
 
         // Patient 1 has one age above 26. Patient 2 has two. Everyone else has none.
         QueryItemDTO age = leaf("2002", "1002", QueryOperatorTypes.BIGGER, 26);
@@ -1050,9 +1050,7 @@ public class QueryBuilderTest {
     }
 
     private List<Long> patientIds(String sql) {
-        List<?> rows = entityManager.createNativeQuery(sql).getResultList();
-        return rows.stream()
-                .map(row -> ((Number) row).longValue())
+        return entityManager.createNativeQuery(sql, Long.class).getResultList().stream()
                 .sorted()
                 .toList();
     }

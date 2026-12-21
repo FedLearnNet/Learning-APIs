@@ -1,16 +1,16 @@
 package de.unihamburg.daibetes.helper;
 
+import bio.cosy.feddb.core.helper.JacksonHelper;
 import org.mapstruct.Mapper;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
-import tools.jackson.databind.json.JsonMapper;
 
 import java.util.LinkedHashMap;
 
 @Mapper(config = QuarkusMappingConfig.class)
 public interface HyperParamMapper {
 
-    ObjectMapper objectMapper = new JsonMapper();
+    ObjectMapper objectMapper = JacksonHelper.newJsonMapper();
 
 
     default LinkedHashMap<String, Object> jsonStringToHyperparamsAllowError(String jsonString) {

@@ -65,12 +65,11 @@ public class QueryAO implements PanacheRepository<QueryEntity> {
                 "WHERE pm.cohort_id IS NOT NULL" + COHORT_FILTER)
                 : COHORT_PATIENT_COUNT_SQL;
         var query = getEntityManager()
-                .createNativeQuery(sql.formatted(patientMatchSql))
+                .createNativeQuery(sql.formatted(patientMatchSql), Object[].class)
                 .setHint("jakarta.persistence.query.timeout", queryTimeoutSeconds * MILLISECONDS_PER_SECOND);
         if (restrictCohorts) {
             query.setParameter("cohortIds", cohortIds);
         }
-        @SuppressWarnings("unchecked")
         List<Object[]> rows = query.getResultList();
 
         return rows.stream()

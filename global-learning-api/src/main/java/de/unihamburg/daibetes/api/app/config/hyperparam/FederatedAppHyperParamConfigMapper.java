@@ -1,5 +1,6 @@
 package de.unihamburg.daibetes.api.app.config.hyperparam;
 
+import bio.cosy.feddb.core.helper.JacksonHelper;
 import bio.cosy.feddb.core.api.app.config.ToolHyperParamConfigDTO;
 import bio.cosy.feddb.core.base.BaseMapper;
 import de.unihamburg.daibetes.api.app.config.FederatedAppConfigNameMapper;
@@ -10,7 +11,6 @@ import org.mapstruct.Named;
 import org.mapstruct.factory.Mappers;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
-import tools.jackson.databind.json.JsonMapper;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -18,7 +18,7 @@ import java.util.List;
 @Mapper(config = QuarkusMappingConfig.class)
 public interface FederatedAppHyperParamConfigMapper extends BaseMapper<ToolHyperParamConfigDTO, FederatedAppHyperParamConfigEntity> {
 
-    ObjectMapper objectMapper = new JsonMapper();
+    ObjectMapper objectMapper = JacksonHelper.newJsonMapper();
     FederatedAppConfigNameMapper nameMapper = Mappers.getMapper(FederatedAppConfigNameMapper.class);
 
     @Mapping(target = "federatedAppVersion", ignore = true)

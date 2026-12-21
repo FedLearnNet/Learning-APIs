@@ -1,6 +1,7 @@
 package de.unihamburg.daibetes.api.workflow.node;
 
 
+import bio.cosy.feddb.core.helper.JacksonHelper;
 import bio.cosy.feddb.core.api.app.FederatedAppDTO;
 import bio.cosy.feddb.core.api.app.FederatedAppType;
 import bio.cosy.feddb.core.api.model.ModelDTO;
@@ -21,7 +22,6 @@ import org.mapstruct.*;
 import org.mapstruct.factory.Mappers;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
-import tools.jackson.databind.json.JsonMapper;
 
 import java.util.List;
 
@@ -32,7 +32,7 @@ public interface WorkflowNodeMapper extends BaseMapper<WorkflowNodeDetailDTO, Wo
     FederatedAppMapper appMapper = Mappers.getMapper(FederatedAppMapper.class);
     ModelMapper modelMapper = Mappers.getMapper(ModelMapper.class);
     ModelVersionMapper modelVersionMapper = Mappers.getMapper(ModelVersionMapper.class);
-    ObjectMapper objectMapper = new JsonMapper();
+    ObjectMapper objectMapper = JacksonHelper.newJsonMapper();
 
     @Mappings({
             @Mapping(target = "workflow.id", source = "workflowId"),

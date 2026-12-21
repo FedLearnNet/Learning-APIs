@@ -1,5 +1,6 @@
 package bio.cosy.feddb.local.api.importer.run.preview.cache;
 
+import bio.cosy.feddb.core.helper.JacksonHelper;
 import bio.cosy.feddb.core.base.BaseBo;
 import bio.cosy.feddb.local.api.importer.connector.ConnectorConfigDTO;
 import bio.cosy.feddb.local.api.importer.transformer.ConnectorTransformerDTO;
@@ -154,7 +155,7 @@ public class ConnectorPreviewTransformationCacheBO extends BaseBo<
     }
 
     private ObjectMapper canonicalMapper() {
-        return JsonMapper.builder()
+        return JacksonHelper.withEnumNames(JsonMapper.builder())
                 .configure(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS, true)
                 .build();
     }

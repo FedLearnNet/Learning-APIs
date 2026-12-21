@@ -1,5 +1,6 @@
 package bio.cosy.feddb.core.base;
 
+import bio.cosy.feddb.core.helper.JacksonHelper;
 import bio.cosy.feddb.core.api.app.config.ToolConfigDataType;
 import bio.cosy.feddb.core.api.file.FileContentDTO;
 import bio.cosy.feddb.core.api.file.FileResult;
@@ -14,7 +15,6 @@ import org.apache.commons.lang3.RandomStringUtils;
 import org.jboss.resteasy.reactive.multipart.FileUpload;
 import org.jboss.resteasy.reactive.server.multipart.FormValue;
 import tools.jackson.databind.ObjectMapper;
-import tools.jackson.databind.json.JsonMapper;
 
 import java.io.*;
 import java.nio.file.Files;
@@ -279,7 +279,7 @@ public abstract class BaseFileBO<Dto extends BaseDTO, Entity extends BaseFileEnt
                 }
             case CSV, TSV, JSON: {
                 FileProfile profile = getFileStatistics(entity);
-                ObjectMapper mapper = new JsonMapper();
+                ObjectMapper mapper = JacksonHelper.newJsonMapper();
                 try {
                     return mapper.writeValueAsString(profile);
                 } catch (Exception e) {

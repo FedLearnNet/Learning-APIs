@@ -1,5 +1,6 @@
 package bio.cosy.feddb.local.api.importer.extract;
 
+import bio.cosy.feddb.core.helper.JacksonHelper;
 import bio.cosy.feddb.local.api.importer.connector.input.AppBasedUploadSettingsDTO;
 import io.smallrye.mutiny.Multi;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -156,7 +157,7 @@ public class AppBasedExtractorBO {
     }
 
     private ObjectMapper canonicalObjectMapper() {
-        return JsonMapper.builder()
+        return JacksonHelper.withEnumNames(JsonMapper.builder())
                 .configure(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS, true)
                 .build();
     }

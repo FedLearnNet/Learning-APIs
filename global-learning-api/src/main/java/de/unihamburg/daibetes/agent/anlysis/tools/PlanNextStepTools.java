@@ -1,5 +1,6 @@
 package de.unihamburg.daibetes.agent.anlysis.tools;
 
+import bio.cosy.feddb.core.helper.JacksonHelper;
 import bio.cosy.feddb.core.api.app.FederatedAppVersionDTO;
 import bio.cosy.feddb.core.api.app.config.ToolHyperParamConfigDTO;
 import bio.cosy.feddb.core.api.app.config.ToolInputConfigDTO;
@@ -19,7 +20,6 @@ import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
-import tools.jackson.databind.json.JsonMapper;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -116,7 +116,7 @@ public class PlanNextStepTools {
                 .orElse(null);
 
         String resultString = null;
-        ObjectMapper mapper = new JsonMapper();
+        ObjectMapper mapper = JacksonHelper.newJsonMapper();
         try {
             resultString = mapper.writeValueAsString(result);
         } catch (JacksonException e) {
@@ -153,7 +153,7 @@ public class PlanNextStepTools {
                         ),
                         map -> {
                             try {
-                                return new JsonMapper().writeValueAsString(map);
+                                return JacksonHelper.newJsonMapper().writeValueAsString(map);
                             } catch (JacksonException e) {
                                 return null;
                             }
@@ -190,7 +190,7 @@ public class PlanNextStepTools {
                         ),
                         map -> {
                             try {
-                                return new JsonMapper().writeValueAsString(map);
+                                return JacksonHelper.newJsonMapper().writeValueAsString(map);
                             } catch (JacksonException e) {
                                 return null;
                             }

@@ -1,5 +1,6 @@
 package de.unihamburg.daibetes.agent.anlysis;
 
+import bio.cosy.feddb.core.helper.JacksonHelper;
 import bio.cosy.feddb.core.api.model.chat.ToolDTO;
 import bio.cosy.feddb.core.api.model.workflow.chat.ModelWorkflowChatMessageDTO;
 import bio.cosy.feddb.core.api.model.workflow.chat.PlanStep;
@@ -19,7 +20,6 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import org.apache.commons.lang3.StringUtils;
 import tools.jackson.databind.ObjectMapper;
-import tools.jackson.databind.json.JsonMapper;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -28,7 +28,7 @@ import java.util.Optional;
 @ApplicationScoped
 public class PlanningAgent {
     private static final int MAX_STEPS = 6;
-    private final ObjectMapper om = new JsonMapper();
+    private final ObjectMapper om = JacksonHelper.newJsonMapper();
     @Inject
     DecisionPlannerBot planner;
     @Inject
