@@ -18,6 +18,7 @@ import org.apache.commons.lang3.StringUtils;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @ApplicationScoped
@@ -107,33 +108,22 @@ public class StoreBO {
         if (appTypes == null || appTypes.isEmpty()) {
             return true;
         }
-        List<String> filter = new ArrayList<>(appTypes.stream().map(String::toLowerCase).toList());
-        if (model == null && filter.contains("model")) {
-            return false;
-        } else {
-            filter.remove("model");
-        }
-        if (workflow == null && filter.contains("workflow")) {
-            return false;
-        } else {
-            filter.remove("workflow");
-        }
-        if (filter.isEmpty()) {
-            return true;
-        }
+        Set<String> filter = appTypes.stream().map(String::toLowerCase).collect(Collectors.toSet());
+        boolean models = filter.remove("model");
+        boolean workflows = filter.remove("workflow");
 
         if (workflow != null) {
-            return workflow.getNodes().stream().anyMatch(n -> {
-                FederatedAppDTO appNode = n.getAppDetail();
-                ModelDTO modelNode = n.getModelDetail();
-                return filterAppType(appNode, modelNode, null, filter);
-            });
+            return workflows || workflow.getNodes().stream()
+                    .anyMatch(n -> n.getModelDetail() == null && hasCategory(n.getAppDetail(), filter));
         }
-        if (app.getType() == null) {
-            return false;
+        if (model != null) {
+            return models;
         }
-        String appType = app.getType().toString().toLowerCase();
-        return filter.contains(appType);
+        return hasCategory(app, filter);
+    }
+
+    private static boolean hasCategory(FederatedAppDTO app, Set<String> categories) {
+        return app != null && app.getType() != null && categories.contains(app.getType().toString().toLowerCase());
     }
 
     public boolean filterOnlyWithImage(FederatedAppDTO app, ModelDTO model, WorkflowDTO workflow, boolean filter) {
