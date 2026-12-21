@@ -42,6 +42,10 @@ public class LLMAgentEvaluationRunner {
     @Inject
     TestFileUploader testFileUploader;
 
+    private static String syntheticUserId() {
+        return "test";
+    }
+
     public LLMAgentQuestionResult evaluateSingleQuestion(String topic,
                                                          LLMAgentQuestion question,
                                                          int depth) {
@@ -139,9 +143,5 @@ public class LLMAgentEvaluationRunner {
     @Transactional
     public Long createEvaluationWorkflow(String keycloakId) {
         return dataAnalysisBO.createWorkflow(keycloakId, "Evaluation Workflow - " + UUID.randomUUID()).getId();
-    }
-
-    private static String syntheticUserId() {
-        return "test";
     }
 }

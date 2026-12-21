@@ -37,7 +37,8 @@ VALUES (1, NOW(), NOW(), 0,
   ]
 }'),
        (2, NOW(), NOW(), 0,
-        '7cd039c0-363f-4aa9-a99b-c7f02e529945', '7cd039c0-363f-4aa9-a99b-c7f02e529945', 'test', 'Heart-rate delta family combined with sex / region',
+        '7cd039c0-363f-4aa9-a99b-c7f02e529945', '7cd039c0-363f-4aa9-a99b-c7f02e529945', 'test',
+        'Heart-rate delta family combined with sex / region',
         '(HR delta 3 min < -20 AND female) OR (HR delta (any gap) > 20 AND LAZIO) OR (HR delta 3 min >= 20 AND region != LOMBARDIA)',
         '{
   "connectingOperator": "OR",

@@ -6,8 +6,8 @@ import bio.cosy.feddb.core.api.datamodler.validation.DataTypeValidationDTO;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
-import java.util.ArrayList;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @EqualsAndHashCode(callSuper = true)
@@ -30,16 +30,16 @@ public class DataTypeNodeDTO extends BaseNodeDTO {
     private Boolean isRequired = false;
     private Boolean allowNullValues = true;
 
+    public static String nodeLabel() {
+        return DataTypeNodeDTO.label(DataTypeNodeDTO.class);
+    }
+
     public void setType(String type) {
         this.type = DataTypes.valueOf(type);
     }
 
     public void setType(DataTypes type) {
         this.type = type;
-    }
-
-    public static String nodeLabel() {
-        return DataTypeNodeDTO.label(DataTypeNodeDTO.class);
     }
 
     @JsonIgnore

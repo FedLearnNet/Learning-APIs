@@ -12,7 +12,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/** Keeps a patient only when at least one of its rows contains the configured hit. */
+/**
+ * Keeps a patient only when at least one of its rows contains the configured hit.
+ */
 @ApplicationScoped
 public class FilterPatientByHitFunction extends AbstractManagedPatientFunction {
 

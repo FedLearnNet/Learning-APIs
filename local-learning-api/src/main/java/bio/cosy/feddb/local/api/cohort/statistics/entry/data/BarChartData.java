@@ -9,10 +9,11 @@ public record BarChartData(
         List<Series> series
 ) implements CustomStatisticData {
 
-    public record Series(String name, List<Double> values) {}
-
     @Override
     public CustomStatisticType type() {
         return CustomStatisticType.BAR;
+    }
+
+    public record Series(String name, List<Double> values) {
     }
 }

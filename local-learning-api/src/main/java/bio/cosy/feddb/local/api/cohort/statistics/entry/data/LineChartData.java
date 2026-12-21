@@ -9,10 +9,11 @@ public record LineChartData(
         List<Series> series
 ) implements CustomStatisticData {
 
-    public record Series(String name, List<Double> values) {}
-
     @Override
     public CustomStatisticType type() {
         return CustomStatisticType.LINE;
+    }
+
+    public record Series(String name, List<Double> values) {
     }
 }

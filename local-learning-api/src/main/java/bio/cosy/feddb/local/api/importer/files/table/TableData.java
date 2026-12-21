@@ -2,30 +2,21 @@ package bio.cosy.feddb.local.api.importer.files.table;
 
 
 import bio.cosy.feddb.core.api.file.analytics.ColumnProfile;
-import com.fasterxml.jackson.core.JsonParser;
-import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.annotation.JsonIgnore;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import io.quarkus.logging.Log;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import tools.jackson.core.JsonParser;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 
-import java.io.BufferedInputStream;
-import java.io.BufferedOutputStream;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
-import java.io.UncheckedIOException;
+import java.io.*;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
+import java.util.*;
 import java.util.stream.Stream;
 
 @Getter
@@ -34,14 +25,13 @@ import java.util.stream.Stream;
 public class TableData implements AutoCloseable {
     static final TypeReference<LinkedHashMap<String, Object>> ROW_TYPE = new TypeReference<>() {
     };
-
+    /**
+     * Spill buffer size. The default 8 KB turns a multi-GB spill into a syscall storm.
+     */
+    private static final int SPILL_BUFFER_BYTES = 512 * 1024;
     private List<String> columns = new ArrayList<>();
     private List<Map<String, Object>> rows = new ArrayList<>();
     private List<ColumnProfile> columnProfiles;
-
-    /** Spill buffer size. The default 8 KB turns a multi-GB spill into a syscall storm. */
-    private static final int SPILL_BUFFER_BYTES = 512 * 1024;
-
     @JsonIgnore
     @Getter(AccessLevel.NONE)
     @Setter(AccessLevel.NONE)
@@ -70,6 +60,40 @@ public class TableData implements AutoCloseable {
         this.columnProfiles = columnProfiles;
     }
 
+    public static TableData empty() {
+        return new TableData(new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
+    }
+
+    public static TableData diskBacked(List<String> columns, List<ColumnProfile> columnProfiles, Path baseDir) {
+        TableData tableData = new TableData(columns, new ArrayList<>(), columnProfiles);
+        tableData.spillRowsToTempFile(baseDir);
+        return tableData;
+    }
+
+    public static Map<String, Object> readRow(ObjectMapper objectMapper, JsonParser parser) throws IOException {
+        return objectMapper.readValue(parser, ROW_TYPE);
+    }
+
+    /**
+     * The next spilled row, or {@code null} at the end of the file.
+     */
+    private static Map<String, Object> readRow(InputStream in, List<String> layout) {
+        try {
+            byte[] payload = TableDataCodec.readPayload(in);
+            return payload == null ? null : TableDataCodec.decodeRow(payload, layout);
+        } catch (IOException e) {
+            throw new UncheckedIOException("Could not read disk-backed table rows", e);
+        }
+    }
+
+    private static void close(InputStream in) {
+        try {
+            in.close();
+        } catch (IOException e) {
+            throw new UncheckedIOException("Could not close disk-backed table reader", e);
+        }
+    }
+
     public long longSize() {
         return isDiskBacked() ? diskRowCount : rows == null ? 0 : rows.size();
     }
@@ -90,21 +114,9 @@ public class TableData implements AutoCloseable {
         return new TableData(columns, limitedRows, columnProfiles);
     }
 
-    public static TableData empty() {
-        return new TableData(new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
-    }
-
-    public static TableData diskBacked(List<String> columns, List<ColumnProfile> columnProfiles, Path baseDir) {
-        TableData tableData = new TableData(columns, new ArrayList<>(), columnProfiles);
-        tableData.spillRowsToTempFile(baseDir);
-        return tableData;
-    }
-
-    public static Map<String, Object> readRow(ObjectMapper objectMapper, JsonParser parser) throws IOException {
-        return objectMapper.readValue(parser, ROW_TYPE);
-    }
-
-    /** Column order the spill file is written in, or {@code null} when rows are stored as objects. */
+    /**
+     * Column order the spill file is written in, or {@code null} when rows are stored as objects.
+     */
     @JsonIgnore
     public List<String> rowLayout() {
         return rowCodec == null ? null : rowCodec.layout();
@@ -218,24 +230,6 @@ public class TableData implements AutoCloseable {
                     .onClose(() -> close(in));
         } catch (IOException e) {
             throw new UncheckedIOException("Could not open disk-backed table rows", e);
-        }
-    }
-
-    /** The next spilled row, or {@code null} at the end of the file. */
-    private static Map<String, Object> readRow(InputStream in, List<String> layout) {
-        try {
-            byte[] payload = TableDataCodec.readPayload(in);
-            return payload == null ? null : TableDataCodec.decodeRow(payload, layout);
-        } catch (IOException e) {
-            throw new UncheckedIOException("Could not read disk-backed table rows", e);
-        }
-    }
-
-    private static void close(InputStream in) {
-        try {
-            in.close();
-        } catch (IOException e) {
-            throw new UncheckedIOException("Could not close disk-backed table reader", e);
         }
     }
 

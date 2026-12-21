@@ -70,7 +70,9 @@ public class ParamDomainDTO {
         return low != null && high != null && Double.isFinite(low) && Double.isFinite(high);
     }
 
-    /** Number of values, empty for a continuous domain. */
+    /**
+     * Number of values, empty for a continuous domain.
+     */
     public OptionalLong size() {
         return switch (type) {
             case FIXED -> OptionalLong.of(1);
@@ -80,7 +82,9 @@ public class ParamDomainDTO {
         };
     }
 
-    /** Value at an index below {@link #size()}. */
+    /**
+     * Value at an index below {@link #size()}.
+     */
     public Object valueAt(long index) {
         return switch (type) {
             case FIXED -> value;

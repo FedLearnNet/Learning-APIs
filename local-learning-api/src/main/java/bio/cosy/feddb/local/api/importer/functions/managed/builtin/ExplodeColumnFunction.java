@@ -7,12 +7,7 @@ import bio.cosy.feddb.local.api.importer.functions.FunctionParameterUsage;
 import bio.cosy.feddb.local.api.importer.functions.managed.AbstractManagedFunction;
 import jakarta.enterprise.context.ApplicationScoped;
 
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import java.util.regex.Pattern;
 
 /**
@@ -39,6 +34,25 @@ public class ExplodeColumnFunction extends AbstractManagedFunction {
     static final String SOURCE = "source";
     static final String DELIMITER = "delimiter";
     static final String COPY_COLUMNS = "copy columns";
+
+    private static FunctionParameterDTO input(String name, boolean required, String description) {
+        return new FunctionParameterDTO(name, FunctionParameterType.STRING, required, null, description, null,
+                FunctionParameterUsage.INPUT);
+    }
+
+    /**
+     * The column an input is mapped to, or {@code null} when it is not mapped to a column.
+     */
+    private static String columnOf(Map<String, String> inputMapping, String input) {
+        String spec = inputMapping == null ? null : inputMapping.get(input);
+        if (spec == null || spec.isBlank()) {
+            return null;
+        }
+        if (spec.startsWith(VALUE_PREFIX)) {
+            throw new IllegalArgumentException("Explode Column: '" + input + "' needs a column, not a fixed value.");
+        }
+        return spec;
+    }
 
     @Override
     public String methodName() {
@@ -150,22 +164,5 @@ public class ExplodeColumnFunction extends AbstractManagedFunction {
 
         logInfo(String.format("Explode Column: added %d rows to %d rows", added, rows.size()), transformerId, runId);
         return result;
-    }
-
-    private static FunctionParameterDTO input(String name, boolean required, String description) {
-        return new FunctionParameterDTO(name, FunctionParameterType.STRING, required, null, description, null,
-                FunctionParameterUsage.INPUT);
-    }
-
-    /** The column an input is mapped to, or {@code null} when it is not mapped to a column. */
-    private static String columnOf(Map<String, String> inputMapping, String input) {
-        String spec = inputMapping == null ? null : inputMapping.get(input);
-        if (spec == null || spec.isBlank()) {
-            return null;
-        }
-        if (spec.startsWith(VALUE_PREFIX)) {
-            throw new IllegalArgumentException("Explode Column: '" + input + "' needs a column, not a fixed value.");
-        }
-        return spec;
     }
 }

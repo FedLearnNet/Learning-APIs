@@ -2,9 +2,9 @@ package unit;
 
 import bio.cosy.feddb.core.api.query.QueryClientResponseDTO;
 import bio.cosy.feddb.core.api.query.QueryDTO;
+import bio.cosy.feddb.core.api.query.QueryOperatorTypes;
 import bio.cosy.feddb.core.api.query.item.QueryItemDTO;
 import bio.cosy.feddb.core.api.query.item.QueryItemHelper;
-import bio.cosy.feddb.core.api.query.QueryOperatorTypes;
 import bio.cosy.feddb.core.api.socket.FedDBClientResponseType;
 import bio.cosy.feddb.local.api.cohort.permission.PermissionBO;
 import bio.cosy.feddb.local.api.cohort.permission.PermissionDTO;

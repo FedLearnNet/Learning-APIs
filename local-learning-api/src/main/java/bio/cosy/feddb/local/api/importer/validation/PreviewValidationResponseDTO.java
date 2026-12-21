@@ -8,6 +8,8 @@ import java.util.List;
 public class PreviewValidationResponseDTO {
     private String column;
     private List<PreviewValidationResponseElementDTO> checks;
-    /** Non-blocking warnings about the reliability of this column's recomputed categories. */
+    /**
+     * Non-blocking warnings about the reliability of this column's recomputed categories.
+     */
     private List<PreviewValidationWarningDTO> warnings;
 }

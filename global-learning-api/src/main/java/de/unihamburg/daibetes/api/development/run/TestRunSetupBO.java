@@ -4,20 +4,20 @@ import bio.cosy.feddb.core.api.app.config.ToolConfigModeType;
 import bio.cosy.feddb.core.api.app.config.ToolConfigsDTO;
 import bio.cosy.feddb.core.api.app.config.ToolInputConfigDTO;
 import bio.cosy.feddb.core.execution.ExecutionMode;
-import bio.cosy.feddb.core.execution.file.ExecutionFileDirection;
-import bio.cosy.feddb.core.execution.orchestrator.WorkflowOrchestrator;
 import bio.cosy.feddb.core.execution.ExecutionPurpose;
 import bio.cosy.feddb.core.execution.executor.ExecutionStartDTO;
+import bio.cosy.feddb.core.execution.file.ExecutionFileDirection;
 import bio.cosy.feddb.core.execution.hyperparam.config.HyperParamSearchDTO;
+import bio.cosy.feddb.core.execution.orchestrator.WorkflowOrchestrator;
 import bio.cosy.feddb.core.execution.run.dto.StartRunDTO;
 import bio.cosy.feddb.core.execution.run.types.FederatedParticipantType;
 import bio.cosy.feddb.core.execution.run.types.RunStatusTypes;
 import de.unihamburg.daibetes.api.app.config.FederatedAppConfigBO;
 import de.unihamburg.daibetes.api.app.version.FederatedAppVersionEntity;
-import de.unihamburg.daibetes.api.file.FileBO;
-import de.unihamburg.daibetes.api.file.FileEntity;
 import de.unihamburg.daibetes.api.development.run.federated.FederatedParticipantCreateDTO;
 import de.unihamburg.daibetes.api.development.run.federated.FederatedTestRunCreateDTO;
+import de.unihamburg.daibetes.api.file.FileBO;
+import de.unihamburg.daibetes.api.file.FileEntity;
 import de.unihamburg.daibetes.api.project.ProjectBO;
 import de.unihamburg.daibetes.execution.attempt.ExecutionAttemptEntity;
 import de.unihamburg.daibetes.execution.attempt.ExecutionAttemptLifecycle;
@@ -35,20 +35,16 @@ import de.unihamburg.daibetes.execution.run.ExecutionRunDetailMapper;
 import de.unihamburg.daibetes.execution.run.ExecutionRunEntity;
 import de.unihamburg.daibetes.execution.run.WorkflowExecutionBO;
 import de.unihamburg.daibetes.execution.step.ExecutionRunStepEntity;
+import io.quarkus.logging.Log;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
-import io.quarkus.logging.Log;
 import jakarta.ws.rs.BadRequestException;
 
 import java.io.File;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import java.util.*;
 
 @ApplicationScoped
 public class TestRunSetupBO {
@@ -221,7 +217,9 @@ public class TestRunSetupBO {
                 .orElseThrow(() -> new BadRequestException("App version " + version.getId() + " has no training input for the project's data"));
     }
 
-    /** Puts the participants' input files into the volume of the test engine serving them, where the engine stages them from. */
+    /**
+     * Puts the participants' input files into the volume of the test engine serving them, where the engine stages them from.
+     */
     public void stageOnEngine(ExecutionRunEntity engine, List<ExecutionAttemptEntity> participants) {
         // an engine runs as the single attempt of its run, the volume is that of its container
         ExecutionAttemptEntity engineAttempt = engine.getSteps().getFirst().getAttempts().stream().findFirst().orElseThrow();

@@ -10,11 +10,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 /**
  * Labels every encounter of a patient with the categorical readmission outcome
@@ -129,7 +125,9 @@ public class ReadmissionIntervalClassFunction extends AbstractManagedPatientFunc
         return results;
     }
 
-    /** The first strictly later admission, so encounters sharing a timestamp do not readmit each other. */
+    /**
+     * The first strictly later admission, so encounters sharing a timestamp do not readmit each other.
+     */
     private LocalDateTime nextAdmissionAfter(List<Encounter> encounters, int position) {
         LocalDateTime current = encounters.get(position).admission();
         for (int next = position + 1; next < encounters.size(); next++) {

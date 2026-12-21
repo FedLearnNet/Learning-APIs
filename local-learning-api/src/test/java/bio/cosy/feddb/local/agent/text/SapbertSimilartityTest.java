@@ -14,7 +14,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.when;
 
-/** An unnamed column, e.g. an empty one Excel left behind a table, must not cost the other columns their scores. */
+/**
+ * An unnamed column, e.g. an empty one Excel left behind a table, must not cost the other columns their scores.
+ */
 @ExtendWith(MockitoExtension.class)
 class SapbertSimilartityTest {
 

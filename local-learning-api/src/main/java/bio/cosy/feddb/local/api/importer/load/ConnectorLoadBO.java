@@ -6,10 +6,10 @@ import bio.cosy.feddb.local.api.importer.mapping.MappingRowResultDTO;
 import bio.cosy.feddb.local.api.importer.run.ConnectorRunDTO;
 import io.quarkus.arc.Arc;
 import io.quarkus.logging.Log;
+import jakarta.annotation.Nonnull;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.inject.Instance;
 import jakarta.inject.Inject;
-import jakarta.annotation.Nonnull;
 
 import java.util.ArrayList;
 import java.util.List;

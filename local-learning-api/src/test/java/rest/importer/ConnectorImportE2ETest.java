@@ -1,25 +1,20 @@
 package rest.importer;
 
+import bio.cosy.feddb.core.api.file.FileParsingType;
 import bio.cosy.feddb.local.api.cohort.patient.PatientDTO;
 import bio.cosy.feddb.local.api.cohort.patient.PatientService;
-import bio.cosy.feddb.local.api.importer.run.ImportStatusEnum;
 import bio.cosy.feddb.local.api.importer.connector.ConnectorDTO;
-import bio.cosy.feddb.core.api.file.FileParsingType;
 import bio.cosy.feddb.local.api.importer.connector.input.FileUploadSettingsDTO;
 import bio.cosy.feddb.local.api.importer.files.ConnectorFilesDTO;
 import bio.cosy.feddb.local.api.importer.files.ConnectorFilesDetailDTO;
+import bio.cosy.feddb.local.api.importer.files.progress.*;
 import bio.cosy.feddb.local.api.importer.files.upload.ConnectorFileImportResultDTO;
-import bio.cosy.feddb.local.api.importer.files.progress.ImportEventDTO;
-import bio.cosy.feddb.local.api.importer.files.progress.ImportProgressDTO;
-import bio.cosy.feddb.local.api.importer.files.progress.ImportPhase;
-import bio.cosy.feddb.local.api.importer.files.progress.ImportTableDTO;
-import bio.cosy.feddb.local.api.importer.files.progress.ImportTableState;
 import bio.cosy.feddb.local.api.importer.mapping.ConnectorMappingDTO;
 import bio.cosy.feddb.local.api.importer.run.ConnectorRunDTO;
+import bio.cosy.feddb.local.api.importer.run.ImportStatusEnum;
 import bio.cosy.feddb.local.api.importer.run.RunErrorLogListResponseDTO;
 import bio.cosy.feddb.local.api.importer.run.patientlog.ConnectorRunPatientLogDTO;
 import bio.cosy.feddb.local.api.importer.run.patientlog.ConnectorRunPatientLogType;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import io.quarkus.test.common.http.TestHTTPResource;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.security.TestSecurity;
@@ -31,27 +26,26 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import rest.helper.RestAssuredConfigUtil;
 import rest.resource.PatientDataTestResource;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 
 import java.io.File;
+import java.io.FileWriter;
+import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.util.concurrent.CompletableFuture;
-import java.io.FileWriter;
-import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
 import static io.restassured.RestAssured.given;
-import static org.hamcrest.Matchers.equalTo;
-import static org.hamcrest.Matchers.greaterThan;
-import static org.hamcrest.Matchers.hasItem;
-import static org.hamcrest.Matchers.notNullValue;
+import static org.hamcrest.Matchers.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
@@ -559,7 +553,7 @@ public class ConnectorImportE2ETest {
                     .jsonPath()
                     .getList("", ConnectorFilesDTO.class);
             assertTrue(cohortFiles.stream()
-                    .noneMatch(file -> replacement.getName().equals(file.getFileName())),
+                            .noneMatch(file -> replacement.getName().equals(file.getFileName())),
                     "the refused upload must not remain stored");
         } finally {
             Files.deleteIfExists(original.toPath());
@@ -590,7 +584,7 @@ public class ConnectorImportE2ETest {
                     return objectMapper.readTree(info.getJson()).size() == 2
                             && !info.getColumnProfiles().isEmpty()
                             && info.getColumnProfiles().stream().allMatch(profile -> profile.count() == 3);
-                } catch (IOException exception) {
+                } catch (JacksonException exception) {
                     throw new AssertionError(exception);
                 }
             }));
@@ -916,7 +910,9 @@ public class ConnectorImportE2ETest {
      * The column name "Unique Patient ID" is the default value of
      * {@code feddb.connector.external-id-column}.
      */
-    /** A multipart upload built by hand, for the one test that has to control the connection. */
+    /**
+     * A multipart upload built by hand, for the one test that has to control the connection.
+     */
     private HttpRequest multipartUpload(File file, String importId) throws IOException {
         String boundary = "----importE2E" + UUID.randomUUID();
         var body = new java.io.ByteArrayOutputStream();
@@ -939,7 +935,9 @@ public class ConnectorImportE2ETest {
                 .build();
     }
 
-    /** Waits for an import to end, the way a page that reopens on it would. */
+    /**
+     * Waits for an import to end, the way a page that reopens on it would.
+     */
     private ImportProgressDTO awaitImport(String importId) throws InterruptedException {
         for (int attempt = 0; attempt < 100; attempt++) {
             ImportProgressDTO progress = given()
@@ -959,7 +957,9 @@ public class ConnectorImportE2ETest {
         throw new AssertionError("Import " + importId + " never finished");
     }
 
-    /** Waits until the server has accepted the complete multipart request and registered the import. */
+    /**
+     * Waits until the server has accepted the complete multipart request and registered the import.
+     */
     private void awaitImportStarted(String importId) throws InterruptedException {
         for (int attempt = 0; attempt < 100; attempt++) {
             int status = given()

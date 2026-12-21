@@ -28,23 +28,20 @@ import java.util.concurrent.CopyOnWriteArraySet;
 @ApplicationScoped
 public class FLNetClientBroadcastBO {
 
+    private static final String ENDPOINT_ID = FLNetClientWebsocket.class.getName();
+    private final Map<String, Set<String>> learningConnectionMap = new ConcurrentHashMap<>();
     @Inject
     OpenConnections connections;
-
     @Inject
     FLNetClientObserverEmitter observerEmitter;
-
     @Inject
     TransactionSynchronizationRegistry transactions;
-
     @LoggerName("FedDBClientBroadcast")
     Logger logger;
 
-    private static final String ENDPOINT_ID = FLNetClientWebsocket.class.getName();
-
-    private final Map<String, Set<String>> learningConnectionMap = new ConcurrentHashMap<>();
-
-    /** Sends once the current transaction committed; a change rolled back never reaches the clinics. */
+    /**
+     * Sends once the current transaction committed; a change rolled back never reaches the clinics.
+     */
     public void sendAfterCommit(String what, Runnable send) {
         transactions.registerInterposedSynchronization(new AfterCommitTask(what, send));
     }

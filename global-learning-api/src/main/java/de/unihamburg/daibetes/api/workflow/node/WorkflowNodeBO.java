@@ -22,13 +22,11 @@ import java.util.stream.Collectors;
 @ApplicationScoped
 public class WorkflowNodeBO extends BaseBo<WorkflowNodeDetailDTO, WorkflowNodeEntity, WorkflowNodeAO, WorkflowNodeMapper> {
 
+    private final BaseWorkflowEngine workflowEngine = new BaseWorkflowEngine();
     @Inject
     FederatedAppVersionAO federatedAppVersionAO;
-
     @Inject
     ModelSubAO modelSubAO;
-
-    private final BaseWorkflowEngine workflowEngine = new BaseWorkflowEngine();
 
     public WorkflowNodeEntity createEntity(Long workflowId, WorkflowNodeDetailDTO dto) {
         dto.setWorkflowId(workflowId);

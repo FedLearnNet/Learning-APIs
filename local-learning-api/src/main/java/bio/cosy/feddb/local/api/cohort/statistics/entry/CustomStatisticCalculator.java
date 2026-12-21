@@ -23,6 +23,127 @@ public class CustomStatisticCalculator {
     @Inject
     CohortAO cohortAO;
 
+    private static double[] parseRange(String label) {
+        String[] parts = label.split("…", 2);
+        return new double[]{Double.parseDouble(parts[0]), Double.parseDouble(parts[1])};
+    }
+
+    // ---- Bar -----------------------------------------------------------------
+
+    private static String formatRange(double start, double end) {
+        return formatNumber(start) + "…" + formatNumber(end);
+    }
+
+    private static String formatNumber(double value) {
+        if (value == Math.floor(value) && !Double.isInfinite(value)) {
+            return Long.toString((long) value);
+        }
+        return String.format(Locale.ROOT, "%.2f", value);
+    }
+
+    // ---- Pie -----------------------------------------------------------------
+
+    private static Map<String, Integer> indexOf(List<String> labels) {
+        Map<String, Integer> map = new HashMap<>(labels.size() * 2);
+        for (int i = 0; i < labels.size(); i++) map.put(labels.get(i), i);
+        return map;
+    }
+
+    // ---- Line ----------------------------------------------------------------
+
+    private static <T> Collection<T> safe(Collection<T> values) {
+        return values == null ? List.of() : values;
+    }
+
+    // ---- Scatter -------------------------------------------------------------
+
+    private static Double aggregate(List<Double> values, CustomStatisticAggregation agg) {
+        List<Double> nonNull = values.stream().filter(Objects::nonNull).toList();
+        if (agg == CustomStatisticAggregation.COUNT) {
+            return (double) nonNull.size();
+        }
+        if (nonNull.isEmpty()) return null;
+        return switch (agg) {
+            case SUM -> nonNull.stream().mapToDouble(Double::doubleValue).sum();
+            case AVG -> nonNull.stream().mapToDouble(Double::doubleValue).average().orElse(0);
+            case MIN -> Collections.min(nonNull);
+            case MAX -> Collections.max(nonNull);
+            case MEDIAN -> {
+                List<Double> sorted = new ArrayList<>(nonNull);
+                Collections.sort(sorted);
+                yield percentile(sorted, 0.50);
+            }
+            case COUNT -> (double) nonNull.size();
+        };
+    }
+
+    // ---- Histogram -----------------------------------------------------------
+
+    private static double percentile(List<Double> sorted, double p) {
+        if (sorted.isEmpty()) return 0.0;
+        if (sorted.size() == 1) return sorted.getFirst();
+        double pos = p * (sorted.size() - 1);
+        int lower = (int) Math.floor(pos);
+        int upper = (int) Math.ceil(pos);
+        if (lower == upper) return sorted.get(lower);
+        double fraction = pos - lower;
+        return sorted.get(lower) + (sorted.get(upper) - sorted.get(lower)) * fraction;
+    }
+
+    // ---- Boxplot -------------------------------------------------------------
+
+    private static Double toNumber(Object value) {
+        if (value == null) return null;
+        if (value instanceof Number n) return n.doubleValue();
+        if (value instanceof Boolean b) return b ? 1.0 : 0.0;
+        if (value instanceof String s) {
+            try {
+                return Double.parseDouble(s);
+            } catch (NumberFormatException ignored) {
+                return null;
+            }
+        }
+        return null;
+    }
+
+    // ---- Heatmap -------------------------------------------------------------
+
+    private static String toLabel(Object value) {
+        if (value == null) return null;
+        if (value instanceof LocalDate d) return d.toString();
+        if (value instanceof Instant i) return i.toString();
+        return String.valueOf(value);
+    }
+
+    private static String nonNullLabel(String label) {
+        return label == null ? "(none)" : label;
+    }
+
+    private static String bucketKey(Object value, CustomStatisticTimeGranularity granularity) {
+        if (value == null) return null;
+        if (granularity == null || !(value instanceof Instant || value instanceof LocalDate)) {
+            return toLabel(value);
+        }
+        LocalDate date = value instanceof Instant i
+                ? i.atZone(ZoneOffset.UTC).toLocalDate()
+                : (LocalDate) value;
+        return switch (granularity) {
+            case DAY -> date.format(DateTimeFormatter.ISO_LOCAL_DATE);
+            case WEEK -> date.getYear() + "-W" + String.format("%02d", date.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR));
+            case MONTH -> String.format("%04d-%02d", date.getYear(), date.getMonthValue());
+            case QUARTER -> date.getYear() + "-Q" + (((date.getMonthValue() - 1) / 3) + 1);
+            case YEAR -> Integer.toString(date.getYear());
+        };
+    }
+
+    private static <T> T nonNull(T value, T fallback) {
+        return value != null ? value : fallback;
+    }
+
+    private static double nullSafe(Double value) {
+        return value == null ? 0.0 : value;
+    }
+
     public CustomStatisticData calc(CustomStatisticConfig config, Long cohortId) {
         List<PatientRow> rows = loadRows(cohortId);
         return switch (config) {
@@ -35,8 +156,6 @@ public class CustomStatisticCalculator {
             case HeatmapConfig c -> calcHeatmap(c, rows);
         };
     }
-
-    // ---- Bar -----------------------------------------------------------------
 
     private BarChartData calcBar(BarChartConfig config, List<PatientRow> rows) {
         if (config.xProperty() == null) {
@@ -95,6 +214,8 @@ public class CustomStatisticCalculator {
         return new BarChartData(categories, series);
     }
 
+    // ---- Shared helpers ------------------------------------------------------
+
     private Comparator<Map.Entry<String, Double>> sortComparator(BarChartConfig.SortBy sortBy) {
         return switch (sortBy) {
             case VALUE_DESC -> Map.Entry.<String, Double>comparingByValue().reversed();
@@ -102,8 +223,6 @@ public class CustomStatisticCalculator {
             case LABEL -> Map.Entry.comparingByKey();
         };
     }
-
-    // ---- Pie -----------------------------------------------------------------
 
     private PieChartData calcPie(PieChartConfig config, List<PatientRow> rows) {
         if (config.property() == null) return new PieChartData(List.of());
@@ -133,8 +252,6 @@ public class CustomStatisticCalculator {
         }
         return new PieChartData(slices);
     }
-
-    // ---- Line ----------------------------------------------------------------
 
     private LineChartData calcLine(LineChartConfig config, List<PatientRow> rows) {
         if (config.xProperty() == null || config.yProperty() == null) {
@@ -173,8 +290,6 @@ public class CustomStatisticCalculator {
         return new LineChartData(xValues, seriesList);
     }
 
-    // ---- Scatter -------------------------------------------------------------
-
     private ScatterChartData calcScatter(ScatterChartConfig config, List<PatientRow> rows) {
         if (config.xProperty() == null || config.yProperty() == null) {
             return new ScatterChartData(List.of());
@@ -200,8 +315,6 @@ public class CustomStatisticCalculator {
                 .map(e -> new ScatterChartData.Group(e.getKey(), e.getValue()))
                 .toList());
     }
-
-    // ---- Histogram -----------------------------------------------------------
 
     private HistogramData calcHistogram(HistogramConfig config, List<PatientRow> rows) {
         if (config.property() == null) return new HistogramData(List.of());
@@ -229,8 +342,6 @@ public class CustomStatisticCalculator {
         }
         return new HistogramData(bins);
     }
-
-    // ---- Boxplot -------------------------------------------------------------
 
     private BoxplotData calcBoxplot(BoxplotConfig config, List<PatientRow> rows) {
         if (config.property() == null) return new BoxplotData(List.of());
@@ -263,8 +374,6 @@ public class CustomStatisticCalculator {
         }
         return new BoxplotData(result);
     }
-
-    // ---- Heatmap -------------------------------------------------------------
 
     private HeatmapData calcHeatmap(HeatmapConfig config, List<PatientRow> rows) {
         if (config.xProperty() == null || config.yProperty() == null) {
@@ -346,30 +455,6 @@ public class CustomStatisticCalculator {
         return toLabel(value);
     }
 
-    private static double[] parseRange(String label) {
-        String[] parts = label.split("…", 2);
-        return new double[]{Double.parseDouble(parts[0]), Double.parseDouble(parts[1])};
-    }
-
-    private static String formatRange(double start, double end) {
-        return formatNumber(start) + "…" + formatNumber(end);
-    }
-
-    private static String formatNumber(double value) {
-        if (value == Math.floor(value) && !Double.isInfinite(value)) {
-            return Long.toString((long) value);
-        }
-        return String.format(Locale.ROOT, "%.2f", value);
-    }
-
-    private static Map<String, Integer> indexOf(List<String> labels) {
-        Map<String, Integer> map = new HashMap<>(labels.size() * 2);
-        for (int i = 0; i < labels.size(); i++) map.put(labels.get(i), i);
-        return map;
-    }
-
-    // ---- Shared helpers ------------------------------------------------------
-
     private List<PatientRow> loadRows(Long cohortId) {
         if (cohortId == null) return List.of();
         Optional<CohortEntity> cohort = cohortAO.findByIdOptional(cohortId);
@@ -392,90 +477,6 @@ public class CustomStatisticCalculator {
         return rows;
     }
 
-    private static <T> Collection<T> safe(Collection<T> values) {
-        return values == null ? List.of() : values;
+    private record PatientRow(Long id, Map<String, Object> values) {
     }
-
-    private static Double aggregate(List<Double> values, CustomStatisticAggregation agg) {
-        List<Double> nonNull = values.stream().filter(Objects::nonNull).toList();
-        if (agg == CustomStatisticAggregation.COUNT) {
-            return (double) nonNull.size();
-        }
-        if (nonNull.isEmpty()) return null;
-        return switch (agg) {
-            case SUM -> nonNull.stream().mapToDouble(Double::doubleValue).sum();
-            case AVG -> nonNull.stream().mapToDouble(Double::doubleValue).average().orElse(0);
-            case MIN -> Collections.min(nonNull);
-            case MAX -> Collections.max(nonNull);
-            case MEDIAN -> {
-                List<Double> sorted = new ArrayList<>(nonNull);
-                Collections.sort(sorted);
-                yield percentile(sorted, 0.50);
-            }
-            case COUNT -> (double) nonNull.size();
-        };
-    }
-
-    private static double percentile(List<Double> sorted, double p) {
-        if (sorted.isEmpty()) return 0.0;
-        if (sorted.size() == 1) return sorted.getFirst();
-        double pos = p * (sorted.size() - 1);
-        int lower = (int) Math.floor(pos);
-        int upper = (int) Math.ceil(pos);
-        if (lower == upper) return sorted.get(lower);
-        double fraction = pos - lower;
-        return sorted.get(lower) + (sorted.get(upper) - sorted.get(lower)) * fraction;
-    }
-
-    private static Double toNumber(Object value) {
-        if (value == null) return null;
-        if (value instanceof Number n) return n.doubleValue();
-        if (value instanceof Boolean b) return b ? 1.0 : 0.0;
-        if (value instanceof String s) {
-            try {
-                return Double.parseDouble(s);
-            } catch (NumberFormatException ignored) {
-                return null;
-            }
-        }
-        return null;
-    }
-
-    private static String toLabel(Object value) {
-        if (value == null) return null;
-        if (value instanceof LocalDate d) return d.toString();
-        if (value instanceof Instant i) return i.toString();
-        return String.valueOf(value);
-    }
-
-    private static String nonNullLabel(String label) {
-        return label == null ? "(none)" : label;
-    }
-
-    private static String bucketKey(Object value, CustomStatisticTimeGranularity granularity) {
-        if (value == null) return null;
-        if (granularity == null || !(value instanceof Instant || value instanceof LocalDate)) {
-            return toLabel(value);
-        }
-        LocalDate date = value instanceof Instant i
-                ? i.atZone(ZoneOffset.UTC).toLocalDate()
-                : (LocalDate) value;
-        return switch (granularity) {
-            case DAY -> date.format(DateTimeFormatter.ISO_LOCAL_DATE);
-            case WEEK -> date.getYear() + "-W" + String.format("%02d", date.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR));
-            case MONTH -> String.format("%04d-%02d", date.getYear(), date.getMonthValue());
-            case QUARTER -> date.getYear() + "-Q" + (((date.getMonthValue() - 1) / 3) + 1);
-            case YEAR -> Integer.toString(date.getYear());
-        };
-    }
-
-    private static <T> T nonNull(T value, T fallback) {
-        return value != null ? value : fallback;
-    }
-
-    private static double nullSafe(Double value) {
-        return value == null ? 0.0 : value;
-    }
-
-    private record PatientRow(Long id, Map<String, Object> values) {}
 }

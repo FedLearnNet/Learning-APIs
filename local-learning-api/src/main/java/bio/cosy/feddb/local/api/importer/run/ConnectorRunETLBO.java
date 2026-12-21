@@ -110,6 +110,10 @@ public class ConnectorRunETLBO {
     @ManagedExecutorConfig(maxAsync = 1, maxQueued = 16, propagated = {}, cleared = ThreadContext.ALL_REMAINING)
     ManagedExecutor etlExecutor;
 
+    private static long orZero(Long value) {
+        return value == null ? 0L : value;
+    }
+
     public void processRunAsync(ConnectorRunDTO run, ConnectorDTO connectorDTO) {
         assert Objects.equals(run.getCohortId(), connectorDTO.getCohortId());
         etlExecutor.execute(() -> {
@@ -376,8 +380,8 @@ public class ConnectorRunETLBO {
     }
 
     private List<PatientGroupResultDTO> processAppPatientBatch(List<TableDataGroup> batch,
-            ConnectorDTO connector, ConnectorRunDTO run, MappingBO.MappingContext mappingContext,
-            boolean dryRun, String patientColumn) throws Exception {
+                                                               ConnectorDTO connector, ConnectorRunDTO run, MappingBO.MappingContext mappingContext,
+                                                               boolean dryRun, String patientColumn) throws Exception {
         // Remote stages are serial per app, with many complete patients per request. Mapping and
         // loading still have an independent worker, audit context and transaction for each patient.
         run.setCurrentStep(ConnectorRunStep.TRANSFORMING);
@@ -476,7 +480,6 @@ public class ConnectorRunETLBO {
         return true;
     }
 
-
     private void warmPreviewCache(ConnectorDTO connectorDTO, ConnectorRunDTO run) {
         try {
             ConnectorConfigDTO config = new ConnectorConfigDTO(
@@ -503,10 +506,6 @@ public class ConnectorRunETLBO {
         }
         long progress = 10L + Math.round(89.0 * elementNr / totalPatients);
         return Math.min(99L, progress);
-    }
-
-    private static long orZero(Long value) {
-        return value == null ? 0L : value;
     }
 
     private void cleanupInputFileOnSuccess(ConnectorDTO connectorDTO, ConnectorRunDTO run) {

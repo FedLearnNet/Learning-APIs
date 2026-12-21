@@ -64,7 +64,6 @@ public class FederatedAppVersionEntity extends BaseStoreVersionEntity {
     private String longDescription;
 
 
-
     @OneToMany(mappedBy = "federatedAppVersion", cascade = CascadeType.ALL)
     private Set<FederatedAppOutputConfigEntity> outputConfig;
 

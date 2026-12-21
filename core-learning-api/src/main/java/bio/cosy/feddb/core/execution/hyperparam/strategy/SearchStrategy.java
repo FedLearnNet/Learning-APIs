@@ -12,14 +12,6 @@ import java.util.stream.IntStream;
  */
 public abstract class SearchStrategy {
 
-    /** Parameter sets in trial order. */
-    protected abstract List<Map<String, Object>> parameterSets(HyperParamSearchDTO search);
-
-    public final List<Candidate> trials(HyperParamSearchDTO search) {
-        List<Map<String, Object>> sets = parameterSets(search);
-        return IntStream.range(0, sets.size()).mapToObj(i -> new Candidate(i, sets.get(i))).toList();
-    }
-
     public static SearchStrategy of(SearchStrategyType type) {
         return switch (type) {
             case GRID -> new GridSearch();
@@ -46,5 +38,15 @@ public abstract class SearchStrategy {
             combination.put(params.get(i).getKey(), values[i]);
         }
         return combination;
+    }
+
+    /**
+     * Parameter sets in trial order.
+     */
+    protected abstract List<Map<String, Object>> parameterSets(HyperParamSearchDTO search);
+
+    public final List<Candidate> trials(HyperParamSearchDTO search) {
+        List<Map<String, Object>> sets = parameterSets(search);
+        return IntStream.range(0, sets.size()).mapToObj(i -> new Candidate(i, sets.get(i))).toList();
     }
 }

@@ -12,11 +12,7 @@ import org.apache.commons.io.FilenameUtils;
 import org.jboss.resteasy.reactive.multipart.FileUpload;
 
 import java.io.File;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import java.util.*;
 import java.util.function.Supplier;
 
 public abstract class BaseExecutionFileBO<
@@ -29,10 +25,9 @@ public abstract class BaseExecutionFileBO<
         Mapper extends BaseExecutionFileMapper<DTO, Entity>>
         extends BaseBo<DTO, Entity, AO, Mapper> {
 
+    private final Supplier<Entity> newEntity;
     @Inject
     protected FileBO fileBO;
-
-    private final Supplier<Entity> newEntity;
 
     protected BaseExecutionFileBO(Supplier<Entity> newEntity) {
         this.newEntity = newEntity;

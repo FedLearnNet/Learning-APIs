@@ -18,6 +18,10 @@ import java.util.Objects;
 @Mapper(config = QuarkusMappingConfig.class, imports = HarmonizationProfileHelper.class)
 public interface HarmonizationConnectorMapper {
 
+    static long targetId(int index) {
+        return -(index + 1L);
+    }
+
     @Mapping(target = "name", source = "profile.name")
     @Mapping(target = "dataType", expression = "java(HarmonizationProfileHelper.dataType(profile))")
     @Mapping(target = "staticColumn", source = "staticColumn")
@@ -43,10 +47,6 @@ public interface HarmonizationConnectorMapper {
     @Mapping(target = "transformer", source = "harmonization.transformer")
     @Mapping(target = "schemaMapping", expression = "java(schemaMapping(harmonization, externalIdColumn))")
     ConnectorDTO toConnector(HarmonizationDTO harmonization, String externalIdColumn);
-
-    static long targetId(int index) {
-        return -(index + 1L);
-    }
 
     @Named("schemaNodeDescription")
     default String schemaNodeDescription(HarmonizationTargetDTO target) {

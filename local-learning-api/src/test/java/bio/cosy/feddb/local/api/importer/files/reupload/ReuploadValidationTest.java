@@ -24,6 +24,20 @@ class ReuploadValidationTest {
     @Inject
     ReuploadValidationBO reuploadValidationBO;
 
+    private static ReuploadTableDiffDTO tableDiff(ConnectorFilesReuploadErrorDTO error, String name) {
+        return error.getTables().stream()
+                .filter(table -> table.name().equals(name))
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("No comparison reported for table " + name));
+    }
+
+    private static ConnectorFileUploadInfoDTO table(String sheet, String... columns) {
+        ConnectorFileUploadInfoDTO info = new ConnectorFileUploadInfoDTO();
+        info.setSheet(sheet);
+        info.setColumns(new ArrayList<>(List.of(columns)));
+        return info;
+    }
+
     @Test
     void acceptsAFileWithTheSameColumns() {
         assertNull(reuploadValidationBO.validate(
@@ -227,20 +241,6 @@ class ReuploadValidationTest {
         assertNull(reuploadValidationBO.validate(
                 List.of(table("labs", "labs::patient_id", "value")),
                 List.of(table("labs", "patient_id", "value"))));
-    }
-
-    private static ReuploadTableDiffDTO tableDiff(ConnectorFilesReuploadErrorDTO error, String name) {
-        return error.getTables().stream()
-                .filter(table -> table.name().equals(name))
-                .findFirst()
-                .orElseThrow(() -> new AssertionError("No comparison reported for table " + name));
-    }
-
-    private static ConnectorFileUploadInfoDTO table(String sheet, String... columns) {
-        ConnectorFileUploadInfoDTO info = new ConnectorFileUploadInfoDTO();
-        info.setSheet(sheet);
-        info.setColumns(new ArrayList<>(List.of(columns)));
-        return info;
     }
 
 }

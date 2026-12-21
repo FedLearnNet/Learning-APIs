@@ -17,10 +17,9 @@ import java.util.Set;
 @ApplicationScoped
 public class WorkflowOrchestrator {
 
+    private final Set<String> startedContainers = new HashSet<>();
     @Inject
     OrchestratorGateway orchestrator;
-
-    private final Set<String> startedContainers = new HashSet<>();
 
     public void uploadFilesToVolume(Long workflowId, Long workflowNodeId, Path filePath, String name) {
         File file = filePath.toFile();

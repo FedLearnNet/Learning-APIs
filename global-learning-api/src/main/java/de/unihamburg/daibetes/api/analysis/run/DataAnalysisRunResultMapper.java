@@ -9,8 +9,6 @@ import bio.cosy.feddb.core.execution.message.*;
 import bio.cosy.feddb.core.execution.run.dto.RunMetaDTO;
 import bio.cosy.feddb.core.execution.run.types.RunStatusTypes;
 import bio.cosy.feddb.core.execution.step.BaseExecutionRunStepDTO;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import de.unihamburg.daibetes.api.analysis.DataAnalysisResultDTO;
 import de.unihamburg.daibetes.api.analysis.file.DataAnalysisFileAO;
 import de.unihamburg.daibetes.api.analysis.file.DataAnalysisFileEntity;
@@ -18,6 +16,7 @@ import de.unihamburg.daibetes.api.analysis.file.DataAnalysisFileMapper;
 import de.unihamburg.daibetes.api.app.version.FederatedAppVersionEntity;
 import de.unihamburg.daibetes.api.model.sub.ModelSubEntity;
 import de.unihamburg.daibetes.api.workflow.node.WorkflowNodeEntity;
+import de.unihamburg.daibetes.config.FLNetConfig;
 import de.unihamburg.daibetes.execution.attempt.ExecutionAttemptEntity;
 import de.unihamburg.daibetes.execution.attempt.ExecutionAttemptMapper;
 import de.unihamburg.daibetes.execution.message.ExecutionMessageEntity;
@@ -27,9 +26,10 @@ import de.unihamburg.daibetes.execution.step.ExecutionRunStepEntity;
 import de.unihamburg.daibetes.execution.step.ExecutionRunStepMapper;
 import de.unihamburg.daibetes.helper.QuarkusMappingConfig;
 import io.quarkus.logging.Log;
-import de.unihamburg.daibetes.config.FLNetConfig;
 import jakarta.inject.Inject;
 import org.mapstruct.*;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -83,7 +83,9 @@ public abstract class DataAnalysisRunResultMapper {
     })
     public abstract DataAnalysisAttemptDTO mapAttemptEntityToResultDTO(ExecutionAttemptEntity attempt, @Context boolean withMessages);
 
-    /** The run by its first step not done, else its last; null for a run without steps. */
+    /**
+     * The run by its first step not done, else its last; null for a run without steps.
+     */
     public DataAnalysisResultDTO mapRunEntityToAnalysisResultDTO(ExecutionRunEntity run) {
         List<ExecutionRunStepEntity> steps = inExecutionOrder(run.getSteps());
         return steps.stream()
@@ -94,7 +96,9 @@ public abstract class DataAnalysisRunResultMapper {
                 .orElse(null);
     }
 
-    /** Every step of the run as an analysis result of its own, in execution order. */
+    /**
+     * Every step of the run as an analysis result of its own, in execution order.
+     */
     public List<DataAnalysisResultDTO> mapRunEntityToAnalysisResultDTOs(ExecutionRunEntity run) {
         return inExecutionOrder(run.getSteps()).stream().map(this::mapStepEntityToAnalysisResultDTO).toList();
     }
@@ -213,7 +217,9 @@ public abstract class DataAnalysisRunResultMapper {
                 .orElse(null);
     }
 
-    /** The files the inputs refer to, each under its input name. */
+    /**
+     * The files the inputs refer to, each under its input name.
+     */
     @Named("mapInputsToFileDTOs")
     protected List<DataAnalysisFileDTO> mapInputsToFileDTOs(Map<String, Object> inputs) {
         if (inputs == null) {
@@ -237,7 +243,9 @@ public abstract class DataAnalysisRunResultMapper {
                 .toList();
     }
 
-    /** The uploaded result, parsed; empty when there is none or it cannot be read. */
+    /**
+     * The uploaded result, parsed; empty when there is none or it cannot be read.
+     */
     @Named("mapJsonToFields")
     protected LinkedHashMap<String, Object> mapJsonToFields(String json) {
         if (json == null || json.isBlank()) {
@@ -245,7 +253,7 @@ public abstract class DataAnalysisRunResultMapper {
         }
         try {
             return objectMapper.readValue(json, objectMapper.getTypeFactory().constructMapType(LinkedHashMap.class, String.class, Object.class));
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             return new LinkedHashMap<>();
         }
     }
@@ -256,7 +264,9 @@ public abstract class DataAnalysisRunResultMapper {
         return meta == null ? null : objectMapper.convertValue(meta, RunMetaDTO.class).withOverheadVisibility(config.runtime().overheadEnabled());
     }
 
-    /** The analysis file an input value refers to; empty for a plain value or an unknown file. */
+    /**
+     * The analysis file an input value refers to; empty for a plain value or an unknown file.
+     */
     @Named("mapReferenceToFileEntity")
     public Optional<DataAnalysisFileEntity> mapReferenceToFileEntity(Object value) {
         if (!(value instanceof String reference) || !reference.startsWith(FILE_PREFIX)) {
@@ -280,7 +290,7 @@ public abstract class DataAnalysisRunResultMapper {
     }
 
     private void withWorkflowPosition(DataAnalysisResultDTO dto, ExecutionRunStepEntity step,
-                                             ExecutionRunEntity run, WorkflowNodeEntity node) {
+                                      ExecutionRunEntity run, WorkflowNodeEntity node) {
         dto.setWorkflowId(node.getWorkflow().getId());
         dto.setName(node.getWorkflow().getName());
         dto.setWorkflowRunId(run.getId());

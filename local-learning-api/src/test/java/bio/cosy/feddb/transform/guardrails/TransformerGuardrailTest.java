@@ -3,8 +3,8 @@ package bio.cosy.feddb.transform.guardrails;
 import bio.cosy.feddb.local.agent.etl.transform.bot.LossReview;
 import bio.cosy.feddb.local.agent.etl.transform.bot.LossReviewBot;
 import bio.cosy.feddb.local.agent.etl.transform.bot.NotFoundReview;
-import bio.cosy.feddb.local.agent.etl.transform.config.TransformerAgentConfig;
 import bio.cosy.feddb.local.agent.etl.transform.bot.NotFoundReviewBot;
+import bio.cosy.feddb.local.agent.etl.transform.config.TransformerAgentConfig;
 import bio.cosy.feddb.local.agent.etl.transform.guardrails.AnswerHints;
 import bio.cosy.feddb.local.agent.etl.transform.guardrails.AnswerRejectedException;
 import bio.cosy.feddb.local.agent.etl.transform.guardrails.TransformerSelectGuardrail;
@@ -16,7 +16,6 @@ import bio.cosy.feddb.local.agent.etl.transform.tools.TransformerValidateTool;
 import bio.cosy.feddb.local.agent.etl.transform.tools.TransformerWriterTool;
 import bio.cosy.feddb.local.api.importer.transformer.ConnectorTransformerDTO;
 import bio.cosy.feddb.local.api.schema.LocalSchemaNodeDTO;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import dev.langchain4j.data.message.AiMessage;
 import dev.langchain4j.guardrail.ChatExecutor;
 import dev.langchain4j.guardrail.GuardrailRequestParams;
@@ -30,22 +29,16 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.util.List;
 import java.util.Map;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.lenient;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class TransformerGuardrailTest {
@@ -72,7 +65,7 @@ class TransformerGuardrailTest {
     LossReviewBot lossReviewBot;
 
     @Spy
-    ObjectMapper objectMapper = new ObjectMapper();
+    ObjectMapper objectMapper = new JsonMapper();
 
     @Spy
     AnswerHints hints = new AnswerHints();
@@ -85,6 +78,19 @@ class TransformerGuardrailTest {
 
     @InjectMocks
     TransformerWriterGuardrail writerGuardrail;
+
+    private static ConnectorSelectedTransformer found(ConnectorTransformerDTO transformer) {
+        return ConnectorSelectedTransformer.mapping("sex", List.of(transformer));
+    }
+
+    private static ConnectorTransformerDTO transformer(String method) {
+        ConnectorTransformerDTO transformer = new ConnectorTransformerDTO();
+        transformer.setModuleName("custom");
+        transformer.setMethodName(method);
+        transformer.setColumn("sex");
+        transformer.setInputMapping(Map.of("map", "[VALUE]{\"1\":\"Male\",\"2\":\"Female\"}"));
+        return transformer;
+    }
 
     @BeforeEach
     void setUp() {
@@ -262,18 +268,5 @@ class TransformerGuardrailTest {
                                 "fileValues", FILE_VALUES))
                         .build())
                 .build();
-    }
-
-    private static ConnectorSelectedTransformer found(ConnectorTransformerDTO transformer) {
-        return ConnectorSelectedTransformer.mapping("sex", List.of(transformer));
-    }
-
-    private static ConnectorTransformerDTO transformer(String method) {
-        ConnectorTransformerDTO transformer = new ConnectorTransformerDTO();
-        transformer.setModuleName("custom");
-        transformer.setMethodName(method);
-        transformer.setColumn("sex");
-        transformer.setInputMapping(Map.of("map", "[VALUE]{\"1\":\"Male\",\"2\":\"Female\"}"));
-        return transformer;
     }
 }

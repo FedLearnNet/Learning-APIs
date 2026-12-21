@@ -15,11 +15,6 @@ import java.util.List;
 
 public interface TransformerWriteLoopAgent {
 
-    @LoopAgent(outputKey = "selectedTransformer", maxIterations = 3,
-            subAgents = {TransformerWriterAgent.class, TransformerValidateTool.class})
-    ConnectorSelectedTransformer write(TableSample selectedData, LocalSchemaNodeDTO schemaNode,
-                                       List<String> selectedColumns, String instructions, String fileValues);
-
     @ExitCondition(testExitAtLoopEnd = true)
     static boolean done(ConnectorSelectedTransformer selectedTransformer, ConnectorValidationResultDTO validation) {
         return validation.isValid() || !selectedTransformer.isFoundTransformer();
@@ -29,4 +24,9 @@ public interface TransformerWriteLoopAgent {
     static ErrorRecoveryResult retryWithFeedback(ErrorContext errorContext) {
         return TransformerWorkflowAgent.retryWithFeedback(errorContext);
     }
+
+    @LoopAgent(outputKey = "selectedTransformer", maxIterations = 3,
+            subAgents = {TransformerWriterAgent.class, TransformerValidateTool.class})
+    ConnectorSelectedTransformer write(TableSample selectedData, LocalSchemaNodeDTO schemaNode,
+                                       List<String> selectedColumns, String instructions, String fileValues);
 }

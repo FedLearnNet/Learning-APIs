@@ -1,8 +1,8 @@
 package de.unihamburg.daibetes.api.model.sub.result;
 
+import bio.cosy.feddb.core.api.model.ModelSubDTO;
 import bio.cosy.feddb.core.api.model.result.ModelExperimentResultDTO;
 import de.unihamburg.daibetes.api.auth.UserIdentity;
-import bio.cosy.feddb.core.api.model.ModelSubDTO;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 import jakarta.ws.rs.core.Response;

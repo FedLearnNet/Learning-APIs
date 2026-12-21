@@ -51,12 +51,57 @@ public abstract class TableReaderSupport {
         this.merges = merges;
     }
 
-    /** Announces the tables a file holds, so all of them can be shown before any is read. */
+    /**
+     * Empty cells across a finished table, from the statistics gathered while it was read.
+     */
+    protected static Long missingValues(TableData table) {
+        if (table == null || table.getColumnProfiles() == null || table.getColumnProfiles().isEmpty()) {
+            return null;
+        }
+        long missing = 0L;
+        for (ColumnProfile profile : table.getColumnProfiles()) {
+            missing += profile.missing();
+        }
+        return missing;
+    }
+
+    /**
+     * The name of the merged table, for logs and for the sheet the merge is published under.
+     */
+    protected static String mergedTableName() {
+        return SheetMergePlan.MERGED_TABLE_NAME;
+    }
+
+    /**
+     * Label for the import phase logs: the file the rows came from, the sheet or ZIP entry within it,
+     * and the position in the file's table list so a long multi-table import shows progress.
+     */
+    protected static String sourceName(File file, String sheet, int index, int total) {
+        StringBuilder out = new StringBuilder(file == null ? "unknown file" : file.getName());
+        if (sheet != null && !sheet.isBlank()) {
+            out.append(" / ").append(sheet);
+        }
+        return out.append(" (").append(index).append('/').append(total).append(')').toString();
+    }
+
+    protected static String sourceName(File file) {
+        return sourceName(file, null, 1, 1);
+    }
+
+    protected static String sourceName(File file, String sheet) {
+        return sourceName(file, sheet, 1, 1);
+    }
+
+    /**
+     * Announces the tables a file holds, so all of them can be shown before any is read.
+     */
     protected void reportTables(TableReadSpec spec, List<String> names) {
         progress.tablesFound(spec.importId(), names);
     }
 
-    /** Reports one table's state. Called from the threads reading them, several at a time. */
+    /**
+     * Reports one table's state. Called from the threads reading them, several at a time.
+     */
     protected void reportTable(TableReadSpec spec, ImportTableDTO table) {
         progress.table(spec.importId(), table);
     }
@@ -79,18 +124,6 @@ public abstract class TableReaderSupport {
                 ImportTableDTO.reading(table, position, total, rows, columnCount, rowsPerSecond));
     }
 
-    /** Empty cells across a finished table, from the statistics gathered while it was read. */
-    protected static Long missingValues(TableData table) {
-        if (table == null || table.getColumnProfiles() == null || table.getColumnProfiles().isEmpty()) {
-            return null;
-        }
-        long missing = 0L;
-        for (ColumnProfile profile : table.getColumnProfiles()) {
-            missing += profile.missing();
-        }
-        return missing;
-    }
-
     /**
      * A table to read rows into: on the heap when the caller asked for a bounded number of rows, on
      * disk otherwise, because a full read has no upper bound the heap could be sized for.
@@ -101,7 +134,9 @@ public abstract class TableReaderSupport {
                 : TableData.diskBacked(columns, new ArrayList<>(), workDirectory());
     }
 
-    /** Moves a growing in-memory table to disk once it has outgrown the configured row limit. */
+    /**
+     * Moves a growing in-memory table to disk once it has outgrown the configured row limit.
+     */
     protected void spillIfNeeded(TableData table, TableReadSpec spec) {
         if (table == null || table.isDiskBacked() || spec.maxRows() != null) {
             return;
@@ -136,7 +171,9 @@ public abstract class TableReaderSupport {
         return TableDataTempFiles.baseDirectory(config);
     }
 
-    /** Tables of one file read at the same time, capped by the cores actually available. */
+    /**
+     * Tables of one file read at the same time, capped by the cores actually available.
+     */
     protected int parseParallelism() {
         int configured = config == null ? 1 : config.connector().importParseParallelism();
         return Math.max(1, Math.min(configured, Runtime.getRuntime().availableProcessors()));
@@ -151,30 +188,5 @@ public abstract class TableReaderSupport {
         int configured = config == null ? 1 : config.connector().importProfileParallelism();
         int available = Math.min(configured, Runtime.getRuntime().availableProcessors());
         return Math.max(1, available / Math.max(1, concurrentTables));
-    }
-
-    /** The name of the merged table, for logs and for the sheet the merge is published under. */
-    protected static String mergedTableName() {
-        return SheetMergePlan.MERGED_TABLE_NAME;
-    }
-
-    /**
-     * Label for the import phase logs: the file the rows came from, the sheet or ZIP entry within it,
-     * and the position in the file's table list so a long multi-table import shows progress.
-     */
-    protected static String sourceName(File file, String sheet, int index, int total) {
-        StringBuilder out = new StringBuilder(file == null ? "unknown file" : file.getName());
-        if (sheet != null && !sheet.isBlank()) {
-            out.append(" / ").append(sheet);
-        }
-        return out.append(" (").append(index).append('/').append(total).append(')').toString();
-    }
-
-    protected static String sourceName(File file) {
-        return sourceName(file, null, 1, 1);
-    }
-
-    protected static String sourceName(File file, String sheet) {
-        return sourceName(file, sheet, 1, 1);
     }
 }

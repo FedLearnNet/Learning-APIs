@@ -56,7 +56,9 @@ public class TransformerHelper {
         return connector;
     }
 
-    /** Whether a patient has several rows, e.g. one per encounter, so the rows need a visit to be told apart. */
+    /**
+     * Whether a patient has several rows, e.g. one per encounter, so the rows need a visit to be told apart.
+     */
     public static boolean hasSeveralRowsPerPatient(TableSample preview, String patientIdColumn,
                                                    Map<String, ColumnProfile> fileProfiles) {
         if (patientIdColumn == null) {
@@ -75,7 +77,9 @@ public class TransformerHelper {
         return patientIds.stream().distinct().count() < patientIds.size();
     }
 
-    /** Every column with a few of its values, e.g. "encounter_id: 2278392, 149190, 64410", and whether its cells are packed. */
+    /**
+     * Every column with a few of its values, e.g. "encounter_id: 2278392, 149190, 64410", and whether its cells are packed.
+     */
     public static List<String> columnExamples(TableSample preview) {
         return preview.getColumns().stream()
                 .map(column -> {
@@ -193,7 +197,9 @@ public class TransformerHelper {
         return column != null && preview.getColumns().contains(column);
     }
 
-    /** Parses like the import does it, see PatientMapper#normalizeVisitTimestamp. */
+    /**
+     * Parses like the import does it, see PatientMapper#normalizeVisitTimestamp.
+     */
     private static boolean parsesAll(String format, TableSample preview, String column) {
         if (format == null || format.isBlank()) {
             return false;

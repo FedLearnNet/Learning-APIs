@@ -1,15 +1,15 @@
 package bio.cosy.feddb.local.api.cohort;
 
-import bio.cosy.feddb.local.api.cohort.patient.tools.PatientToolBO;
 import bio.cosy.feddb.core.base.BaseBo;
 import bio.cosy.feddb.local.api.cohort.inclusion.CohortCriterionBO;
 import bio.cosy.feddb.local.api.cohort.member.CohortMemberAuthBO;
 import bio.cosy.feddb.local.api.cohort.patient.PatientAO;
 import bio.cosy.feddb.local.api.cohort.patient.PatientEntity;
+import bio.cosy.feddb.local.api.cohort.patient.tools.PatientToolBO;
 import bio.cosy.feddb.local.api.cohort.patient.traceability.crud.PatientDataAuditAO;
 import bio.cosy.feddb.local.api.cohort.permission.PermissionBO;
-import bio.cosy.feddb.local.api.eam.ClientManager;
 import bio.cosy.feddb.local.api.cohort.queryability.CohortQueryAbilityAO;
+import bio.cosy.feddb.local.api.eam.ClientManager;
 import bio.cosy.feddb.local.api.importer.connector.ConnectorBO;
 import bio.cosy.feddb.local.api.importer.run.ConnectorRunAO;
 import bio.cosy.feddb.local.api.schema.SchemaBO;

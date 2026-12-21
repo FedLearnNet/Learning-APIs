@@ -12,14 +12,6 @@ public record ReuploadTableDiffDTO(
         List<String> notFoundColumns
 ) {
 
-    @Schema(description = "How a table fared in the comparison")
-    public enum ReuploadTableState {
-        MATCHED,
-        CHANGED,
-        MISSING,
-        ADDED
-    }
-
     public static ReuploadTableDiffDTO of(
             String name,
             List<String> missingColumns,
@@ -41,5 +33,13 @@ public record ReuploadTableDiffDTO(
 
     public boolean matches() {
         return state == ReuploadTableState.MATCHED;
+    }
+
+    @Schema(description = "How a table fared in the comparison")
+    public enum ReuploadTableState {
+        MATCHED,
+        CHANGED,
+        MISSING,
+        ADDED
     }
 }

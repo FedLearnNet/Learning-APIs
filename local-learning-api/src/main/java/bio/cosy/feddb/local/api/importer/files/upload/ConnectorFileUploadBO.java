@@ -4,14 +4,7 @@ import bio.cosy.feddb.core.api.file.FileParsingSettingsDTO;
 import bio.cosy.feddb.core.base.BaseFileBO;
 import bio.cosy.feddb.local.api.cohort.CohortAO;
 import bio.cosy.feddb.local.api.importer.ImportPhaseTimer;
-import bio.cosy.feddb.local.api.importer.files.ConnectorFileUploadInfoDTO;
-import bio.cosy.feddb.local.api.importer.files.ConnectorFileUploadRequestDTO;
-import bio.cosy.feddb.local.api.importer.files.ConnectorFileUploadSettingsDTO;
-import bio.cosy.feddb.local.api.importer.files.ConnectorFilesAO;
-import bio.cosy.feddb.local.api.importer.files.ConnectorFilesDTO;
-import bio.cosy.feddb.local.api.importer.files.ConnectorFilesDetailDTO;
-import bio.cosy.feddb.local.api.importer.files.ConnectorFilesEntity;
-import bio.cosy.feddb.local.api.importer.files.ConnectorFilesMapper;
+import bio.cosy.feddb.local.api.importer.files.*;
 import bio.cosy.feddb.local.api.importer.files.read.FileAnalysis;
 import bio.cosy.feddb.local.api.importer.files.read.FileAnalysisBO;
 import bio.cosy.feddb.local.api.importer.files.read.TableReadSpec;
@@ -34,6 +27,20 @@ public class ConnectorFileUploadBO
 
     @Inject
     CohortAO cohortAO;
+
+    private static FileParsingSettingsDTO parsingSettings(
+            ConnectorFileUploadSettingsDTO requested,
+            FileParsingSettingsDTO fallback,
+            FileUpload file
+    ) {
+        if (requested != null && requested.getFileType() != null) {
+            return requested.toFileParsingSettings();
+        }
+        if (fallback != null && fallback.getFileType() != null) {
+            return fallback;
+        }
+        return FileParsingSettingsDTO.forFileName(file.fileName());
+    }
 
     public List<ConnectorFilesDetailDTO> uploadFileForCohort(
             Long cohortId,
@@ -99,26 +106,14 @@ public class ConnectorFileUploadBO
         return detail;
     }
 
-    /** Removes both the database row and its PostgreSQL large object. */
+    /**
+     * Removes both the database row and its PostgreSQL large object.
+     */
     protected void deleteFile(ConnectorFilesEntity entity) {
         if (entity.getLargeObjectId() != null) {
             deleteStoredFile(entity.getLargeObjectId());
         }
         ao.delete(entity);
-    }
-
-    private static FileParsingSettingsDTO parsingSettings(
-            ConnectorFileUploadSettingsDTO requested,
-            FileParsingSettingsDTO fallback,
-            FileUpload file
-    ) {
-        if (requested != null && requested.getFileType() != null) {
-            return requested.toFileParsingSettings();
-        }
-        if (fallback != null && fallback.getFileType() != null) {
-            return fallback;
-        }
-        return FileParsingSettingsDTO.forFileName(file.fileName());
     }
 
     public ConnectorFilesDTO uploadFileForCohort(

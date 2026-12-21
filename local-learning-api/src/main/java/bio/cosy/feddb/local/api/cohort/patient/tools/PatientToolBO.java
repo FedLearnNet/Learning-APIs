@@ -40,49 +40,39 @@ public class PatientToolBO {
     public static final String DATA_NAME = "data";
     private static final int MAX_HISTORY = 50;
     private static final Duration RUN_TIMEOUT = Duration.ofMinutes(30);
-
+    // Input of a run until its app's volume holds it.
+    private final Map<Long, Path> inputs = new ConcurrentHashMap<>();
     @Inject
     @RestClient
     GlobalAPIStoreService globalAPIStoreService;
-
     @Inject
     WorkflowExecutionBO workflowExecutionBO;
-
     @Inject
     WorkflowOrchestrator orchestrator;
-
     @Inject
     ExecutionRunAO runAO;
-
     @Inject
     ExecutionAttemptAO attemptAO;
-
     @Inject
     ExecutionRunBO runBO;
-
     @Inject
     ExecutionRunMapper mapper;
-
     @Inject
     ExecutionFileBO executionFileBO;
-
     @Inject
     CohortAO cohortAO;
-
     @Inject
     FLNetClientConfig config;
-
     @Inject
     @VirtualThreads
     ExecutorService virtualThreads;
 
-    // Input of a run until its app's volume holds it.
-    private final Map<Long, Path> inputs = new ConcurrentHashMap<>();
-
-    /** Starts the app on the input file; the file is removed once the app has it. */
+    /**
+     * Starts the app on the input file; the file is removed once the app has it.
+     */
     @Transactional
     public ExecutionRunDTO startTransactional(Long cohortId, Long appVersionId, LinkedHashMap<String, Object> hyperParams,
-                                 PatientToolRunType toolType, Path input) {
+                                              PatientToolRunType toolType, Path input) {
         if (appVersionId == null) {
             throw new BadRequestException("No app version selected");
         }
@@ -130,7 +120,9 @@ public class PatientToolBO {
         return extractOutputsTransactional(runId);
     }
 
-    /** Puts the input into the volume of the attempt, before its app starts. */
+    /**
+     * Puts the input into the volume of the attempt, before its app starts.
+     */
     public void stageInput(ExecutionAttemptEntity attempt) {
         Long runId = attempt.getStep().getRun().getId();
         Path input = inputs.remove(runId);
@@ -148,7 +140,9 @@ public class PatientToolBO {
         }
     }
 
-    /** Keeps what a patient tool wrote, before it counts as finished; nothing for any other attempt. */
+    /**
+     * Keeps what a patient tool wrote, before it counts as finished; nothing for any other attempt.
+     */
     public void keepOutputs(Long attemptId) {
         Optional<Long> runId = findToolRunIdTransactional(attemptId);
         if (runId.isEmpty()) {

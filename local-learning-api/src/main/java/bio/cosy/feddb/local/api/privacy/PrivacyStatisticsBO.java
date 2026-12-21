@@ -57,7 +57,9 @@ public class PrivacyStatisticsBO {
                 .toList();
     }
 
-    /** The column statistics as other sites may see them: rounded counts, no rare categories, no minimum and maximum. */
+    /**
+     * The column statistics as other sites may see them: rounded counts, no rare categories, no minimum and maximum.
+     */
     public ColumnProfile sanitizeProfile(ColumnProfile profile) {
         long count = roundUp(profile.count(), countRoundingBase());
         long missing = roundUp(profile.missing(), countRoundingBase());

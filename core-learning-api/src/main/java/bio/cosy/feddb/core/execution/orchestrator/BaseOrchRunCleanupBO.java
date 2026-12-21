@@ -16,13 +16,11 @@ public abstract class BaseOrchRunCleanupBO<
         > {
 
     @Inject
-    OrchestratorGateway orchestrator;
-
-    @Inject
     public AttemptAO attemptAO;
-
     @Inject
     public PipelineAO pipelineAO;
+    @Inject
+    OrchestratorGateway orchestrator;
 
     public void cleanupClosedRuns() {
         OpenRunsDTO openRuns = findOpenRunsTransactional();

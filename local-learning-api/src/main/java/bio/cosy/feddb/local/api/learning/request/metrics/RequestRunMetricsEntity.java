@@ -1,13 +1,13 @@
 package bio.cosy.feddb.local.api.learning.request.metrics;
 
+import bio.cosy.feddb.core.api.socket.RunResultRequestType;
 import bio.cosy.feddb.core.base.BaseEntity;
 import bio.cosy.feddb.local.api.learning.project.LearningProjectEntity;
 import bio.cosy.feddb.local.api.learning.request.LearningRequestStatus;
-import bio.cosy.feddb.core.api.socket.RunResultRequestType;
 import jakarta.persistence.*;
-import org.hibernate.annotations.ColumnDefault;
 import lombok.Getter;
 import lombok.Setter;
+import org.hibernate.annotations.ColumnDefault;
 
 import java.util.Date;
 import java.util.UUID;

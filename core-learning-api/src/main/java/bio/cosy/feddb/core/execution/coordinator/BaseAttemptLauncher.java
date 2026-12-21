@@ -1,9 +1,8 @@
 package bio.cosy.feddb.core.execution.coordinator;
 
-import bio.cosy.feddb.core.execution.step.BaseExecutionRunStepEntity;
-import bio.cosy.feddb.core.api.workflow.node.BaseWorkflowNodeEntity;
 import bio.cosy.feddb.core.api.workflow.WorkflowDTO;
 import bio.cosy.feddb.core.api.workflow.base.BaseWorkflowEngine;
+import bio.cosy.feddb.core.api.workflow.node.BaseWorkflowNodeEntity;
 import bio.cosy.feddb.core.api.workflow.node.WorkflowNodeDetailDTO;
 import bio.cosy.feddb.core.execution.ExecutionPurpose;
 import bio.cosy.feddb.core.execution.attempt.BaseExecutionAttemptAO;
@@ -15,6 +14,7 @@ import bio.cosy.feddb.core.execution.failure.ExecutionFailure;
 import bio.cosy.feddb.core.execution.failure.FailureCategory;
 import bio.cosy.feddb.core.execution.orchestrator.OrchestratorGateway;
 import bio.cosy.feddb.core.execution.run.types.RunStatusTypes;
+import bio.cosy.feddb.core.execution.step.BaseExecutionRunStepEntity;
 import bio.cosy.feddb.core.security.ToolApiKeyService;
 import bio.cosy.feddb.core.services.orch.dto.StartWorkflowNodeDTO;
 import bio.cosy.feddb.core.services.orch.dto.WorkflowNodeInputActionDTO;
@@ -37,21 +37,16 @@ public abstract class BaseAttemptLauncher<
         > {
 
     private static final BaseWorkflowEngine ENGINE = new BaseWorkflowEngine();
-
-    @Inject
-    OrchestratorGateway orchestrator;
-
-    @Inject
-    ToolApiKeyService toolApiKeyService;
-
-    @Inject
-    ExecutionEventPublisher events;
-
-    @Inject
-    public AttemptAO attemptAO;
-
     // Per run purpose, set by the BO and websocket that drive its apps.
     private final Map<ExecutionPurpose, ExecutionCallback> callbacks;
+    @Inject
+    public AttemptAO attemptAO;
+    @Inject
+    OrchestratorGateway orchestrator;
+    @Inject
+    ToolApiKeyService toolApiKeyService;
+    @Inject
+    ExecutionEventPublisher events;
 
     protected BaseAttemptLauncher(Map<ExecutionPurpose, ExecutionCallback> callbacks) {
         this.callbacks = Map.copyOf(callbacks);
@@ -127,7 +122,9 @@ public abstract class BaseAttemptLauncher<
         return Map.entry(callback.getPath(), start);
     }
 
-    /** Adjusts the container start, e.g. whether the app uploads its results; nothing by default. */
+    /**
+     * Adjusts the container start, e.g. whether the app uploads its results; nothing by default.
+     */
     protected void customizeStart(Attempt attempt, StartWorkflowNodeDTO start) {
     }
 
@@ -146,7 +143,9 @@ public abstract class BaseAttemptLauncher<
         return toolApiKeyService.issue(callback.getScope(), attempt.getId());
     }
 
-    /** The workflow of the attempt's node, whose connections hand over outputs; none by default. */
+    /**
+     * The workflow of the attempt's node, whose connections hand over outputs; none by default.
+     */
     protected WorkflowDTO workflowOf(Attempt attempt) {
         return null;
     }

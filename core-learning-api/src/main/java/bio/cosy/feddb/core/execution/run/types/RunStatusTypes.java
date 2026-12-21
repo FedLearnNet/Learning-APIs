@@ -20,20 +20,6 @@ public enum RunStatusTypes {
         name = s;
     }
 
-    public String toString() {
-        return this.name.toUpperCase();
-    }
-
-    public ProjectStatus getProjectStatus() {
-        return switch (this) {
-            case PENDING, INITIALIZED -> ProjectStatus.INIT;
-            case STARTED, RUNNING -> ProjectStatus.RUNNING;
-            case FINISHED -> ProjectStatus.FINISHED;
-            case ERROR -> ProjectStatus.ERROR;
-            default -> throw new IllegalArgumentException("Unknown RunStatusType: " + this);
-        };
-    }
-
     public static boolean isFinalStatus(RunStatusTypes status) {
         if (status == null) {
             return false;
@@ -47,7 +33,6 @@ public enum RunStatusTypes {
         }
         return startableStates().contains(status);
     }
-
 
     public static List<RunStatusTypes> terminalStates() {
         return List.of(
@@ -63,5 +48,19 @@ public enum RunStatusTypes {
                 RunStatusTypes.INITIALIZED,
                 RunStatusTypes.STARTED
         );
+    }
+
+    public String toString() {
+        return this.name.toUpperCase();
+    }
+
+    public ProjectStatus getProjectStatus() {
+        return switch (this) {
+            case PENDING, INITIALIZED -> ProjectStatus.INIT;
+            case STARTED, RUNNING -> ProjectStatus.RUNNING;
+            case FINISHED -> ProjectStatus.FINISHED;
+            case ERROR -> ProjectStatus.ERROR;
+            default -> throw new IllegalArgumentException("Unknown RunStatusType: " + this);
+        };
     }
 }

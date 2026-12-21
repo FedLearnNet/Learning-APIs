@@ -6,10 +6,11 @@ import java.util.List;
 
 public record PieChartData(List<Slice> slices) implements CustomStatisticData {
 
-    public record Slice(String name, double value) {}
-
     @Override
     public CustomStatisticType type() {
         return CustomStatisticType.PIE;
+    }
+
+    public record Slice(String name, double value) {
     }
 }

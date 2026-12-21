@@ -1,7 +1,6 @@
 package de.unihamburg.daibetes.api.app.audit;
 
 import bio.cosy.feddb.core.api.app.FederatedAppDetailDTO;
-import bio.cosy.feddb.core.api.app.FederatedAppVersionDTO;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;

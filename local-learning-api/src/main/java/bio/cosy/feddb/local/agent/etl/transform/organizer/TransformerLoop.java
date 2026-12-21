@@ -5,8 +5,8 @@ import bio.cosy.feddb.core.api.file.analytics.ColumnProfile;
 import bio.cosy.feddb.local.agent.etl.transform.assistant.TransformerAssistantMessageDTO;
 import bio.cosy.feddb.local.agent.etl.transform.assistant.TransformerAssistantUser;
 import bio.cosy.feddb.local.agent.etl.transform.config.TransformerAgentConfig;
-import bio.cosy.feddb.local.agent.etl.transform.helper.EtlAgentLog;
 import bio.cosy.feddb.local.agent.etl.transform.helper.AgentDataPrivacy;
+import bio.cosy.feddb.local.agent.etl.transform.helper.EtlAgentLog;
 import bio.cosy.feddb.local.agent.etl.transform.model.ColumnCandidate;
 import bio.cosy.feddb.local.agent.etl.transform.model.ConnectorSelectedTransformer;
 import bio.cosy.feddb.local.agent.etl.transform.model.Recheck;
@@ -79,6 +79,20 @@ public class TransformerLoop {
 
     @Inject
     FLNetClientConfig config;
+
+    private static Map<Long, ConnectorSelectedTransformer> selected(Map<Long, TransformerAssistantMessageDTO> results) {
+        Map<Long, ConnectorSelectedTransformer> selected = new HashMap<>();
+        results.forEach((schemaId, result) -> selected.put(schemaId, result.getSelectedTransformer()));
+        return selected;
+    }
+
+    private static Map<String, String> mappedColumns(ConnectorConfigDTO config) {
+        Map<String, String> mappedColumns = new HashMap<>();
+        config.getSchemaMapping().stream()
+                .filter(mapping -> mapping.getColumn() != null && mapping.getMapping() != null)
+                .forEach(mapping -> mappedColumns.put(mapping.getColumn(), mapping.getMapping()));
+        return mappedColumns;
+    }
 
     public void run(ConnectorDTO connector,
                     String keycloakId,
@@ -156,12 +170,6 @@ public class TransformerLoop {
         }
     }
 
-    private static Map<Long, ConnectorSelectedTransformer> selected(Map<Long, TransformerAssistantMessageDTO> results) {
-        Map<Long, ConnectorSelectedTransformer> selected = new HashMap<>();
-        results.forEach((schemaId, result) -> selected.put(schemaId, result.getSelectedTransformer()));
-        return selected;
-    }
-
     public TableSample runForOneSchemaNode(LocalSchemaNodeWithPathDTO node,
                                            TableSample preview,
                                            TransformerRunContext context,
@@ -207,7 +215,6 @@ public class TransformerLoop {
         return preview;
     }
 
-
     private String patientIdColumn(ConnectorDTO connector, TableSample preview, TransformerAssistantUser user,
                                    Consumer<TransformerAssistantMessageDTO> events) {
         String patientIdColumn = mappingBO.resolveExternalIdSourceColumn(connector.getSchemaMapping());
@@ -231,7 +238,6 @@ public class TransformerLoop {
         connector.setSchemaMapping(mappings);
     }
 
-
     private ConnectorConfigDTO config(ConnectorDTO connector, String patientIdColumn) {
         List<ConnectorMappingDTO> mappings = new ArrayList<>(
                 connector.getSchemaMapping() == null ? List.of() : connector.getSchemaMapping());
@@ -245,14 +251,6 @@ public class TransformerLoop {
                 connector.getTransformer() == null ? List.of() : connector.getTransformer());
         return new ConnectorConfigDTO(connector.getId(), connector.getCohortId(), connector.getInputConfig(),
                 connector.getUploadInfo(), transformers, mappings, connector.getMergeConfig(), connector.getPivotConfig());
-    }
-
-    private static Map<String, String> mappedColumns(ConnectorConfigDTO config) {
-        Map<String, String> mappedColumns = new HashMap<>();
-        config.getSchemaMapping().stream()
-                .filter(mapping -> mapping.getColumn() != null && mapping.getMapping() != null)
-                .forEach(mapping -> mappedColumns.put(mapping.getColumn(), mapping.getMapping()));
-        return mappedColumns;
     }
 
     @Transactional

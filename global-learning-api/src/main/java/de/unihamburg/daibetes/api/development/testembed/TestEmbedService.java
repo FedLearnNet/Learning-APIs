@@ -10,19 +10,18 @@ import bio.cosy.feddb.core.execution.run.dto.UpdateRunDTO;
 import bio.cosy.feddb.core.execution.run.types.AppConnectionTypesEnum;
 import bio.cosy.feddb.core.execution.run.types.AppMessageTypeEnum;
 import bio.cosy.feddb.core.execution.run.types.AppRunTypeEnum;
+import bio.cosy.feddb.core.security.Scope;
 import bio.cosy.feddb.core.security.ToolApiKeyAuthenticationMechanism;
 import bio.cosy.feddb.core.security.ToolApiKeyService;
-import bio.cosy.feddb.core.security.Scope;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import de.unihamburg.daibetes.api.app.author.FederatedAppAuthorBO;
 import de.unihamburg.daibetes.api.auth.UserIdentity;
 import de.unihamburg.daibetes.api.development.engine.TestEngineRunBO;
+import de.unihamburg.daibetes.api.development.run.TestRunBO;
+import de.unihamburg.daibetes.api.development.run.TestRunCreateDTO;
+import de.unihamburg.daibetes.api.development.run.TestRunLauncher;
 import de.unihamburg.daibetes.api.development.run.federated.FederatedParticipantUpdateDTO;
 import de.unihamburg.daibetes.api.development.run.federated.FederatedRoundMessageCreateDTO;
 import de.unihamburg.daibetes.api.development.run.federated.FederatedTestRunCreateDTO;
-import de.unihamburg.daibetes.api.development.run.TestRunCreateDTO;
-import de.unihamburg.daibetes.api.development.run.TestRunBO;
-import de.unihamburg.daibetes.api.development.run.TestRunLauncher;
 import de.unihamburg.daibetes.api.development.testembed.pydantic.PydanticUpdateDTO;
 import io.quarkus.arc.log.LoggerName;
 import io.quarkus.security.Authenticated;
@@ -30,6 +29,7 @@ import io.quarkus.websockets.next.*;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import org.jboss.logging.Logger;
+import tools.jackson.databind.ObjectMapper;
 
 import java.util.List;
 
@@ -42,19 +42,16 @@ public class TestEmbedService {
     // Keep the bean stateless and store authorization state on each connection instead.
     private static final UserData.TypedKey<Boolean> ACCEPTED = UserData.TypedKey.forBoolean("testembed.accepted");
     private static final UserData.TypedKey<Boolean> ENGINE_CONTAINER = UserData.TypedKey.forBoolean("testembed.engineContainer");
-
-    @Inject
-    ToolApiKeyService apiKeys;
-
-    @Inject
-    ObjectMapper objectMapper;
-
     private final List<AppMessageTypeEnum> DONT_FORWARD_DIRECTLY = List.of(AppMessageTypeEnum.START_RUN,
             AppMessageTypeEnum.CONFIG_CHANGED, AppMessageTypeEnum.UPDATE_RUN, AppMessageTypeEnum.LOG_MESSAGE,
             AppMessageTypeEnum.LOG_METRIC, AppMessageTypeEnum.NOTIFY_START_EXPERIMENT, AppMessageTypeEnum.CONFIG_INITIAL_SEND,
             AppMessageTypeEnum.START_FEDERATED_RUN, AppMessageTypeEnum.UPDATE_FEDERATED_RUN,
             AppMessageTypeEnum.FINISH_FEDERATED_RUN, AppMessageTypeEnum.FEDERATED_PARTICIPANT_UPDATE,
             AppMessageTypeEnum.FEDERATED_ROUND_MESSAGE);
+    @Inject
+    ToolApiKeyService apiKeys;
+    @Inject
+    ObjectMapper objectMapper;
     @Inject
     WebSocketConnection connection;
     @Inject

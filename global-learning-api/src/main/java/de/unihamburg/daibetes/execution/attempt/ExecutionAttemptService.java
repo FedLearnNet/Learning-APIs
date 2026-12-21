@@ -29,6 +29,18 @@ public class ExecutionAttemptService {
 
     @Inject
     ExecutionAttemptLifecycle lifecycle;
+    @Inject
+    DataAnalysisExecutionBO executionBO;
+    @Inject
+    PlatformTrainingBO trainingBO;
+    @Inject
+    FederatedTrainingAggregatorBO aggregatorBO;
+    @Inject
+    ExecutionAttemptAO attemptAO;
+    @Inject
+    ExecutionFileBO executionFileBO;
+    @Inject
+    TestRunBO testRunBO;
 
     @POST
     @Path("credential")
@@ -39,24 +51,6 @@ public class ExecutionAttemptService {
         return Response.ok(Map.of("apiKey", lifecycle.bootstrapCredentialTransactional(attemptId)))
                 .header("Cache-Control", "no-store").build();
     }
-
-    @Inject
-    DataAnalysisExecutionBO executionBO;
-
-    @Inject
-    PlatformTrainingBO trainingBO;
-
-    @Inject
-    FederatedTrainingAggregatorBO aggregatorBO;
-
-    @Inject
-    ExecutionAttemptAO attemptAO;
-
-    @Inject
-    ExecutionFileBO executionFileBO;
-
-    @Inject
-    TestRunBO testRunBO;
 
     @Transactional
     ExecutionAttemptEntity activeAttempt(Long attemptId) {

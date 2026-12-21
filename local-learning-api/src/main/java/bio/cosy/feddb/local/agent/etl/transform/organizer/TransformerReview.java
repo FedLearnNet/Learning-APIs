@@ -26,6 +26,26 @@ public class TransformerReview {
     @Inject
     ConnectorTransformationBO transformationBO;
 
+    private static Optional<String> sourceColumn(ConnectorSelectedTransformer selected, TransformerRunContext context) {
+        if (selected == null || !selected.isFoundTransformer()
+                || selected.getSelectedTransformers().stream().anyMatch(ConnectorTransformerDTO::isAppBased)) {
+            return Optional.empty();
+        }
+        List<ConnectorTransformerDTO> transformers = selected.getSelectedTransformers();
+        List<String> inputs = (transformers.isEmpty() ? Stream.of(selected.getMappedColumn()) : transformers.stream()
+                .flatMap(transformer -> ConnectorHelper.transformerInputs(transformer).stream()))
+                .filter(context.fileProfiles()::containsKey)
+                .distinct()
+                .toList();
+        return inputs.size() == 1 ? Optional.of(inputs.getFirst()) : Optional.empty();
+    }
+
+    private static boolean hasValues(String column, TableSample original, TransformerRunContext context) {
+        ColumnProfile profile = context.fileProfiles().get(column);
+        return profile != null ? TransformerHelper.fileValues(profile).stream().anyMatch(value -> !RowProfiler.isMissing(value))
+                : original.getValues().getOrDefault(column, List.of()).stream().anyMatch(value -> !String.valueOf(value).isBlank());
+    }
+
     public Optional<Recheck> leftover(List<LocalSchemaNodeWithPathDTO> nodes,
                                       Map<Long, ConnectorSelectedTransformer> selected,
                                       TableSample original,
@@ -70,20 +90,6 @@ public class TransformerReview {
         return partlyUsed;
     }
 
-    private static Optional<String> sourceColumn(ConnectorSelectedTransformer selected, TransformerRunContext context) {
-        if (selected == null || !selected.isFoundTransformer()
-                || selected.getSelectedTransformers().stream().anyMatch(ConnectorTransformerDTO::isAppBased)) {
-            return Optional.empty();
-        }
-        List<ConnectorTransformerDTO> transformers = selected.getSelectedTransformers();
-        List<String> inputs = (transformers.isEmpty() ? Stream.of(selected.getMappedColumn()) : transformers.stream()
-                .flatMap(transformer -> ConnectorHelper.transformerInputs(transformer).stream()))
-                .filter(context.fileProfiles()::containsKey)
-                .distinct()
-                .toList();
-        return inputs.size() == 1 ? Optional.of(inputs.getFirst()) : Optional.empty();
-    }
-
     private Optional<Long> results(ConnectorSelectedTransformer selected, String column, TableSample original,
                                    TransformerRunContext context) {
         List<Map<String, Object>> rows = TransformerHelper.valueRows(original, List.of(column), context.fileProfiles(),
@@ -100,11 +106,5 @@ public class TransformerReview {
         } catch (RuntimeException e) {
             return Optional.empty();
         }
-    }
-
-    private static boolean hasValues(String column, TableSample original, TransformerRunContext context) {
-        ColumnProfile profile = context.fileProfiles().get(column);
-        return profile != null ? TransformerHelper.fileValues(profile).stream().anyMatch(value -> !RowProfiler.isMissing(value))
-                : original.getValues().getOrDefault(column, List.of()).stream().anyMatch(value -> !String.valueOf(value).isBlank());
     }
 }

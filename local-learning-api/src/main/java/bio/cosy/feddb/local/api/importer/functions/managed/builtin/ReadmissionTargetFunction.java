@@ -7,21 +7,15 @@ import bio.cosy.feddb.local.api.importer.functions.managed.AbstractManagedPatien
 import bio.cosy.feddb.local.api.importer.functions.managed.PatientFunctionExecutionContext;
 import jakarta.enterprise.context.ApplicationScoped;
 
-import java.time.Instant;
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.OffsetDateTime;
-import java.time.ZoneId;
+import java.time.*;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.time.temporal.ChronoUnit;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.Date;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
-/** Calculates a binary readmission target from the next dated row of one patient. */
+/**
+ * Calculates a binary readmission target from the next dated row of one patient.
+ */
 @ApplicationScoped
 public class ReadmissionTargetFunction extends AbstractManagedPatientFunction {
 

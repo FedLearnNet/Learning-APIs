@@ -1,8 +1,8 @@
 package de.unihamburg.daibetes.api.execution;
 
 import bio.cosy.feddb.core.api.execution.ExecutionRunSummaryDTO;
-import de.unihamburg.daibetes.helper.QuarkusMappingConfig;
 import de.unihamburg.daibetes.execution.run.ExecutionRunEntity;
+import de.unihamburg.daibetes.helper.QuarkusMappingConfig;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.Mappings;

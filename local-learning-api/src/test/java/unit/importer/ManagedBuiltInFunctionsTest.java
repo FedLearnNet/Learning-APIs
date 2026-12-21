@@ -8,13 +8,53 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 class ManagedBuiltInFunctionsTest {
+
+    private static Map<String, Object> diagnosisRow(Object diag1, Object diag2, Object combined) {
+        Map<String, Object> map = new LinkedHashMap<>();
+        map.put("diag_1", diag1);
+        map.put("diag_2", diag2);
+        map.put("diag_combined", combined);
+        return map;
+    }
+
+    private static Map<String, Object> labRow(Object hba1c, Object hba1cUnit, Object glucose, Object glucoseUnit,
+                                              Object bmi) {
+        Map<String, Object> map = new LinkedHashMap<>();
+        map.put("pid", "p1");
+        map.put("visit", "v1");
+        map.put("date", "2024-05-17");
+        map.put("sex", "female");
+        map.put("HbA1c", hba1c);
+        map.put("HbA1c unit", hba1cUnit);
+        map.put("HbA1c range", "1-12");
+        map.put("Glucose", glucose);
+        map.put("Glucose unit", glucoseUnit);
+        map.put("BMI", bmi);
+        return map;
+    }
+
+    private static Object reformatDate(Object value, String inputFormat, String outputFormat) {
+        List<Map<String, Object>> result = new ReformatDateFunction().apply(
+                List.of(row("value", value)),
+                "value",
+                (Map<String, String>) null,
+                (Map<String, String>) null,
+                Map.of("input_format", inputFormat, "output_format", outputFormat),
+                (String) null,
+                (Long) null,
+                (Long) null
+        );
+        return result.get(0).get("value");
+    }
+
+    private static Map<String, Object> row(String key, Object value) {
+        Map<String, Object> map = new LinkedHashMap<>();
+        map.put(key, value);
+        return map;
+    }
 
     @Test
     void dateTimeToDateSupportsPythonStyleFormats() {
@@ -189,14 +229,6 @@ class ManagedBuiltInFunctionsTest {
                 () -> function.apply(rows, "  ", null, null, null, null, null, null));
     }
 
-    private static Map<String, Object> diagnosisRow(Object diag1, Object diag2, Object combined) {
-        Map<String, Object> map = new LinkedHashMap<>();
-        map.put("diag_1", diag1);
-        map.put("diag_2", diag2);
-        map.put("diag_combined", combined);
-        return map;
-    }
-
     @Test
     void wideToLongAddsOneRowPerFilledMeasurement() {
         List<Map<String, Object>> rows = new ArrayList<>(List.of(labRow("6.1", "%", "", "mg/dL", "24.3")));
@@ -263,41 +295,5 @@ class ManagedBuiltInFunctionsTest {
                 () -> function.apply(rows, null, Map.of(), null,
                         Map.of("measurement columns", "{\"HbA1c\": null}"), null, null, null));
         assertTrue(noPatient.getMessage().contains("patient ID"), noPatient.getMessage());
-    }
-
-    private static Map<String, Object> labRow(Object hba1c, Object hba1cUnit, Object glucose, Object glucoseUnit,
-                                              Object bmi) {
-        Map<String, Object> map = new LinkedHashMap<>();
-        map.put("pid", "p1");
-        map.put("visit", "v1");
-        map.put("date", "2024-05-17");
-        map.put("sex", "female");
-        map.put("HbA1c", hba1c);
-        map.put("HbA1c unit", hba1cUnit);
-        map.put("HbA1c range", "1-12");
-        map.put("Glucose", glucose);
-        map.put("Glucose unit", glucoseUnit);
-        map.put("BMI", bmi);
-        return map;
-    }
-
-    private static Object reformatDate(Object value, String inputFormat, String outputFormat) {
-        List<Map<String, Object>> result = new ReformatDateFunction().apply(
-                List.of(row("value", value)),
-                "value",
-                (Map<String, String>) null,
-                (Map<String, String>) null,
-                Map.of("input_format", inputFormat, "output_format", outputFormat),
-                (String) null,
-                (Long) null,
-                (Long) null
-        );
-        return result.get(0).get("value");
-    }
-
-    private static Map<String, Object> row(String key, Object value) {
-        Map<String, Object> map = new LinkedHashMap<>();
-        map.put(key, value);
-        return map;
     }
 }

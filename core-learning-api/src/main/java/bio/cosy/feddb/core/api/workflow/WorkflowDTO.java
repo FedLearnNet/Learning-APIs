@@ -25,7 +25,9 @@ public class WorkflowDTO extends BaseAuthDTO {
         return nodes.stream().filter(node -> nodeId.equals(node.getNodeId())).findFirst();
     }
 
-    /** Whether one of the workflow's inputs feeds the node. */
+    /**
+     * Whether one of the workflow's inputs feeds the node.
+     */
     public boolean feedsInputInto(String nodeId) {
         return connections.stream().anyMatch(connection -> connection.isInputConnection() && nodeId.equals(connection.getInputNodeId()));
     }

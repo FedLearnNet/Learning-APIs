@@ -10,6 +10,15 @@ public enum PublishStatus {
         name = s;
     }
 
+    public static PublishStatus valueOfLabel(String label) {
+        for (PublishStatus e : values()) {
+            if (e.name.equalsIgnoreCase(label)) {
+                return e;
+            }
+        }
+        return null;
+    }
+
     public boolean equalsName(String otherName) {
         return name.equalsIgnoreCase(otherName);
     }
@@ -20,14 +29,5 @@ public enum PublishStatus {
 
     public String toString() {
         return this.name;
-    }
-
-    public static PublishStatus valueOfLabel(String label) {
-        for (PublishStatus e : values()) {
-            if (e.name.equalsIgnoreCase(label)) {
-                return e;
-            }
-        }
-        return null;
     }
 }

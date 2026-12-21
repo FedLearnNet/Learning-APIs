@@ -24,39 +24,6 @@ public class DataAnalysisReportRendererBO {
     @Inject
     DataAnalysisReportMapper reportMapper;
 
-    public String getSummaryForAgents(Long id, String keycloakId) {
-        DataAnalysisDetailDTO analysis = dataAnalysisBO.findForReport(id, keycloakId, false);
-        if (analysis == null) {
-            return "DataAnalysis with id " + id + " not found";
-        }
-        ReportView view = reportMapper.runToReport(analysis);
-        return llmAnalysisReport
-                .data("v", view)
-                .render();
-    }
-
-
-    public byte[] render(Long id, String keycloakId) {
-        DataAnalysisDetailDTO analysis = dataAnalysisBO.findForReport(id, keycloakId, true);
-        ReportView view = reportMapper.runToReport(analysis);
-        String html = dataAnalysis
-                .data("v", view)
-                .render();
-        html = sanitizeForXhtml(html);
-        if (Log.isDebugEnabled()) {
-            Log.debugf("Report HTML head: %s", previewHead(html, 120));
-        }
-        try (ByteArrayOutputStream out = new ByteArrayOutputStream(128_000)) {
-            PdfRendererBuilder builder = new PdfRendererBuilder();
-            builder.withHtmlContent(html, null);
-            builder.toStream(out);
-            builder.run();
-            return out.toByteArray();
-        } catch (Exception e) {
-            throw new IllegalStateException("Failed to render DataAnalysis report PDF", e);
-        }
-    }
-
     private static String sanitizeForXhtml(String html) {
         if (html == null) return "";
 
@@ -81,5 +48,37 @@ public class DataAnalysisReportRendererBO {
                 .replace("\r", "\\r")
                 .replace("\n", "\\n")
                 .replace("\t", "\\t");
+    }
+
+    public String getSummaryForAgents(Long id, String keycloakId) {
+        DataAnalysisDetailDTO analysis = dataAnalysisBO.findForReport(id, keycloakId, false);
+        if (analysis == null) {
+            return "DataAnalysis with id " + id + " not found";
+        }
+        ReportView view = reportMapper.runToReport(analysis);
+        return llmAnalysisReport
+                .data("v", view)
+                .render();
+    }
+
+    public byte[] render(Long id, String keycloakId) {
+        DataAnalysisDetailDTO analysis = dataAnalysisBO.findForReport(id, keycloakId, true);
+        ReportView view = reportMapper.runToReport(analysis);
+        String html = dataAnalysis
+                .data("v", view)
+                .render();
+        html = sanitizeForXhtml(html);
+        if (Log.isDebugEnabled()) {
+            Log.debugf("Report HTML head: %s", previewHead(html, 120));
+        }
+        try (ByteArrayOutputStream out = new ByteArrayOutputStream(128_000)) {
+            PdfRendererBuilder builder = new PdfRendererBuilder();
+            builder.withHtmlContent(html, null);
+            builder.toStream(out);
+            builder.run();
+            return out.toByteArray();
+        } catch (Exception e) {
+            throw new IllegalStateException("Failed to render DataAnalysis report PDF", e);
+        }
     }
 }

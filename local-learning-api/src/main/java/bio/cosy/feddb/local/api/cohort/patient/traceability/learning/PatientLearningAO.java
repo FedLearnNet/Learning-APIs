@@ -4,11 +4,7 @@ import io.quarkus.hibernate.orm.panache.PanacheRepository;
 import io.quarkus.panache.common.Page;
 import jakarta.enterprise.context.ApplicationScoped;
 
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 
 @ApplicationScoped
 public class PatientLearningAO implements PanacheRepository<PatientLearningEntity> {
@@ -79,14 +75,13 @@ public class PatientLearningAO implements PanacheRepository<PatientLearningEntit
         if (cohortIds == null || cohortIds.isEmpty()) {
             return Map.of();
         }
-        @SuppressWarnings("unchecked")
         List<Object[]> rows = getEntityManager()
                 .createQuery("""
                         select p.patient.cohort.id, count(p)
                         from PatientLearningEntity p
                         where p.request.id = :requestId and p.patient.cohort.id in :cohortIds
                         group by p.patient.cohort.id
-                        """)
+                        """, Object[].class)
                 .setParameter("requestId", requestId)
                 .setParameter("cohortIds", cohortIds)
                 .getResultList();
@@ -118,10 +113,10 @@ public class PatientLearningAO implements PanacheRepository<PatientLearningEntit
 
     public int insertFromQueryPatients(String patientMatchSql, Long queryId, Long requestId) {
         return getEntityManager()
-                .createNativeQuery(INSERT_FROM_QUERY_PATIENTS_SQL.formatted(patientMatchSql))
+                .createNativeStatement(INSERT_FROM_QUERY_PATIENTS_SQL.formatted(patientMatchSql))
                 .setParameter("requestId", requestId)
                 .setParameter("queryId", queryId)
-                .executeUpdate();
+                .execute();
     }
 
     public List<PatientLearningEntity> list(

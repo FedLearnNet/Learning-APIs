@@ -4,7 +4,6 @@ import bio.cosy.feddb.core.api.datamodler.datatype.DataTypeNodeDTO;
 import bio.cosy.feddb.core.api.datamodler.datatype.DataTypes;
 import bio.cosy.feddb.core.api.file.analytics.ColumnProfile;
 import bio.cosy.feddb.core.api.file.analytics.FileAnalytics;
-import bio.cosy.feddb.local.api.importer.files.table.TableData;
 import bio.cosy.feddb.local.agent.etl.transform.helper.AgentDataPrivacy;
 import bio.cosy.feddb.local.agent.etl.transform.helper.TransformerHelper;
 import bio.cosy.feddb.local.agent.etl.transform.model.ConnectorSelectedTransformer;
@@ -12,8 +11,9 @@ import bio.cosy.feddb.local.agent.etl.transform.model.TransformerRunContext;
 import bio.cosy.feddb.local.agent.etl.transform.tools.TransformerListTool;
 import bio.cosy.feddb.local.agent.etl.transform.tools.TransformerValidateTool;
 import bio.cosy.feddb.local.api.importer.connector.ConnectorConfigDTO;
-import bio.cosy.feddb.local.api.importer.files.table.TableSample;
 import bio.cosy.feddb.local.api.importer.files.read.TableDataProfileBO;
+import bio.cosy.feddb.local.api.importer.files.table.TableData;
+import bio.cosy.feddb.local.api.importer.files.table.TableSample;
 import bio.cosy.feddb.local.api.importer.functions.managed.builtin.ReplaceValueFunction;
 import bio.cosy.feddb.local.api.importer.run.preview.ConnectorPreviewRunnerBO;
 import bio.cosy.feddb.local.api.importer.transformer.ConnectorTransformationBO;
@@ -24,7 +24,6 @@ import bio.cosy.feddb.local.api.importer.validation.ConnectorValidationBO;
 import bio.cosy.feddb.local.api.importer.validation.ConnectorValidationResultDTO;
 import bio.cosy.feddb.local.api.importer.validation.PreviewValidationBO;
 import bio.cosy.feddb.local.api.schema.LocalSchemaNodeDTO;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -32,13 +31,13 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.lang.reflect.Field;
 import java.util.*;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
@@ -50,31 +49,52 @@ class TransformerValidateToolTest {
     private static final String PATIENT_FUNCTION = "First Value Of Patient";
 
     private final ReplaceValueFunction replaceValue = new ReplaceValueFunction();
+    @Mock
+    ConnectorPreviewRunnerBO previewRunnerBO;
+    @Mock
+    TransformerListTool listTool;
+    @Mock
+    ConnectorTransformationBO transformationBO;
+    @Mock
+    AgentDataPrivacy dataPrivacy;
+    @Spy
+    PreviewValidationBO previewValidationBO = previewValidation();
+    @Spy
+    ObjectMapper objectMapper = new JsonMapper();
+    @InjectMocks
+    TransformerValidateTool tool;
     private TransformerRunContext context;
     private LocalSchemaNodeDTO node;
     private DataTypeNodeDTO dataType;
     private List<Map<String, Object>> previewRows;
 
-    @Mock
-    ConnectorPreviewRunnerBO previewRunnerBO;
+    private static ConnectorTransformerDTO function(String method, Map<String, Object> inputMapping, Map<String, Object> returnMapping) {
+        ConnectorTransformerDTO transformer = new ConnectorTransformerDTO();
+        transformer.setModuleName("builtin");
+        transformer.setMethodName(method);
+        transformer.setInputMapping(new LinkedHashMap<>(inputMapping));
+        transformer.setReturnMapping(new LinkedHashMap<>(returnMapping));
+        transformer.setHyperparams(new LinkedHashMap<>(PATIENT_FUNCTION.equals(method) ? Map.of("patient_id_column", "patient") : Map.of()));
+        return transformer;
+    }
 
-    @Mock
-    TransformerListTool listTool;
+    private static PreviewValidationBO previewValidation() {
+        PreviewValidationBO previewValidation = new PreviewValidationBO();
+        set(previewValidation, "validationBO", new ConnectorValidationBO());
+        set(previewValidation, "profileBO", new TableDataProfileBO(new FileAnalytics()));
+        set(previewValidation, "maxCategoricalValues", 50);
+        return previewValidation;
+    }
 
-    @Mock
-    ConnectorTransformationBO transformationBO;
-
-    @Mock
-    AgentDataPrivacy dataPrivacy;
-
-    @Spy
-    PreviewValidationBO previewValidationBO = previewValidation();
-
-    @Spy
-    ObjectMapper objectMapper = new ObjectMapper();
-
-    @InjectMocks
-    TransformerValidateTool tool;
+    private static void set(Object target, String name, Object value) {
+        try {
+            Field field = target.getClass().getDeclaredField(name);
+            field.setAccessible(true);
+            field.set(target, value);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
 
     @BeforeEach
     void setUp() {
@@ -471,16 +491,6 @@ class TransformerValidateToolTest {
         tool.init(context, node, dataType, List.of("metformin_rx"), previewRows);
     }
 
-    private static ConnectorTransformerDTO function(String method, Map<String, Object> inputMapping, Map<String, Object> returnMapping) {
-        ConnectorTransformerDTO transformer = new ConnectorTransformerDTO();
-        transformer.setModuleName("builtin");
-        transformer.setMethodName(method);
-        transformer.setInputMapping(new LinkedHashMap<>(inputMapping));
-        transformer.setReturnMapping(new LinkedHashMap<>(returnMapping));
-        transformer.setHyperparams(new LinkedHashMap<>(PATIENT_FUNCTION.equals(method) ? Map.of("patient_id_column", "patient") : Map.of()));
-        return transformer;
-    }
-
     private void init(String column, List<String> values, DataTypes type, List<String> options) {
         node = new LocalSchemaNodeDTO();
         node.setId(1L);
@@ -539,23 +549,5 @@ class TransformerValidateToolTest {
         transformer.setInputMapping(new LinkedHashMap<>(Map.of("search", "[VALUE]" + search, "replace", "[VALUE]" + replacement)));
         transformer.setHyperparams(new LinkedHashMap<>());
         return transformer;
-    }
-
-    private static PreviewValidationBO previewValidation() {
-        PreviewValidationBO previewValidation = new PreviewValidationBO();
-        set(previewValidation, "validationBO", new ConnectorValidationBO());
-        set(previewValidation, "profileBO", new TableDataProfileBO(new FileAnalytics()));
-        set(previewValidation, "maxCategoricalValues", 50);
-        return previewValidation;
-    }
-
-    private static void set(Object target, String name, Object value) {
-        try {
-            Field field = target.getClass().getDeclaredField(name);
-            field.setAccessible(true);
-            field.set(target, value);
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException(e);
-        }
     }
 }

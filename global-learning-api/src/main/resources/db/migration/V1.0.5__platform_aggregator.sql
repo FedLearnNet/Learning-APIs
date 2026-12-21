@@ -7,4 +7,5 @@ alter table project_federated_experiments_steps
     add column platform_relay_info jsonb;
 
 alter table projects
-    drop column platform_is_coordinator;
+drop
+column platform_is_coordinator;

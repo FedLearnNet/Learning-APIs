@@ -15,14 +15,6 @@ public class BaseChatMessageDTO extends BaseDTO {
     private String errorMessage;
     private String statusMessage;
 
-    public void addChunk(String chunk) {
-        if (this.message == null) {
-            this.message = chunk;
-        } else {
-            this.message += chunk;
-        }
-    }
-
     @SuppressWarnings("unchecked")
     public static <T extends BaseChatMessageDTO> T copy(T source) {
         T copy;
@@ -41,5 +33,13 @@ public class BaseChatMessageDTO extends BaseDTO {
         copy.setErrorMessage(source.getErrorMessage());
         copy.setStatusMessage(source.getStatusMessage());
         return copy;
+    }
+
+    public void addChunk(String chunk) {
+        if (this.message == null) {
+            this.message = chunk;
+        } else {
+            this.message += chunk;
+        }
     }
 }

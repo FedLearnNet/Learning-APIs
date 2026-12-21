@@ -2,31 +2,21 @@ package unit;
 
 import bio.cosy.feddb.core.api.query.QueryDTO;
 import bio.cosy.feddb.core.api.query.QueryOperatorTypes;
-import bio.cosy.feddb.core.api.query.item.ConnectingOperator;
-import bio.cosy.feddb.core.api.query.item.IntervalPartDTO;
-import bio.cosy.feddb.core.api.query.item.IntervalUnit;
-import bio.cosy.feddb.core.api.query.item.QueryItemDTO;
-import bio.cosy.feddb.core.api.query.item.QueryItemHelper;
-import bio.cosy.feddb.core.api.query.item.TemporalRelationDTO;
-import bio.cosy.feddb.core.api.query.item.TemporalRelationship;
-import bio.cosy.feddb.core.api.query.item.TimeAggregationMethod;
-import bio.cosy.feddb.core.api.query.item.TimeFilterDTO;
-import bio.cosy.feddb.core.api.query.item.ValueAggregationMethod;
-import bio.cosy.feddb.core.api.query.item.ValueMode;
+import bio.cosy.feddb.core.api.query.QueryRejectedException;
+import bio.cosy.feddb.core.api.query.item.*;
 import bio.cosy.feddb.local.api.query.LocalQueryDTO;
 import bio.cosy.feddb.local.api.query.QueryAO;
 import bio.cosy.feddb.local.api.query.QueryBO;
-import bio.cosy.feddb.core.api.query.QueryRejectedException;
 import bio.cosy.feddb.local.api.query.QueryResultWrapperDTO;
 import bio.cosy.feddb.local.api.query.builder.QueryBuilderBO;
-import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.TestTransaction;
+import io.quarkus.test.junit.QuarkusTest;
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.*;
 
-import java.util.ArrayList;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.regex.Matcher;
@@ -86,8 +76,8 @@ public class QueryBuilderTest {
         Assertions.assertEquals(1L, response.getResult().size());
         Assertions.assertEquals(5L, response.getResult().getFirst().getCohortId());
         Assertions.assertTrue(
-            matchedPatientIds(response).contains(10L),
-            "Patient 10 should be included in the result for diabetes query"
+                matchedPatientIds(response).contains(10L),
+                "Patient 10 should be included in the result for diabetes query"
         );
     }
 
@@ -625,14 +615,14 @@ public class QueryBuilderTest {
     @Order(30)
     @TestTransaction
     void testSameGroupCorrelatesBeforeFirstAggregation() {
-        entityManager.createNativeQuery("""
+        entityManager.createNativeStatement("""
                 UPDATE patient_data SET import_schema_group_id = CASE id
                     WHEN 1 THEN 'AGE_DIAG_1' WHEN 4 THEN 'AGE_DIAG_1'
                     WHEN 2 THEN 'AGE_DIAG_2' WHEN 5 THEN 'AGE_DIAG_2'
                     WHEN 6 THEN 'AGE_ASTHMA_1' WHEN 8 THEN 'AGE_ASTHMA_1'
                     WHEN 7 THEN 'AGE_ONLY_2' ELSE import_schema_group_id END
                 WHERE id IN (1, 2, 4, 5, 6, 7, 8)
-                """).executeUpdate();
+                """).execute();
         QueryItemDTO diagnosis = leaf("2001", "1001", QueryOperatorTypes.EQUAL, "Diabetes Type 2");
         QueryItemDTO age = leaf("2002", "1002", QueryOperatorTypes.BIGGER, 24);
         age.setTimeAggregationMethod(TimeAggregationMethod.FIRST);
@@ -768,14 +758,14 @@ public class QueryBuilderTest {
     @Order(33)
     @TestTransaction
     void testConditionOccurrenceCounts() {
-        entityManager.createNativeQuery("""
+        entityManager.createNativeStatement("""
                 UPDATE patient_data SET import_schema_group_id = CASE id
                     WHEN 1 THEN 'AGE_DIAG_1' WHEN 4 THEN 'AGE_DIAG_1'
                     WHEN 2 THEN 'AGE_DIAG_2' WHEN 5 THEN 'AGE_DIAG_2'
                     WHEN 6 THEN 'AGE_ASTHMA_1' WHEN 8 THEN 'AGE_ASTHMA_1'
                     WHEN 7 THEN 'AGE_ONLY_2' ELSE import_schema_group_id END
                 WHERE id IN (1, 2, 4, 5, 6, 7, 8)
-                """).executeUpdate();
+                """).execute();
 
         // Patient 1 has one age above 26. Patient 2 has two. Everyone else has none.
         QueryItemDTO age = leaf("2002", "1002", QueryOperatorTypes.BIGGER, 26);
@@ -1060,9 +1050,7 @@ public class QueryBuilderTest {
     }
 
     private List<Long> patientIds(String sql) {
-        List<?> rows = entityManager.createNativeQuery(sql).getResultList();
-        return rows.stream()
-                .map(row -> ((Number) row).longValue())
+        return entityManager.createNativeQuery(sql, Long.class).getResultList().stream()
                 .sorted()
                 .toList();
     }

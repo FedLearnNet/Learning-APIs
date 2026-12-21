@@ -1,10 +1,10 @@
 config:
-  hyperparams: [ ]
-  input: [ ]
-  output: [ ]
+    hyperparams: [ ]
+    input: [ ]
+    output: [ ]
 info:
-  name: {app.name}
-  shortDescription: {app.shortDescription}
-  slug: {app.slug}
-  sourceUrl: {app.sourceUrl}
-  type: {app.type}
+    name: {app.name}
+    shortDescription: {app.shortDescription}
+    slug: {app.slug}
+    sourceUrl: {app.sourceUrl}
+    type: {app.type}

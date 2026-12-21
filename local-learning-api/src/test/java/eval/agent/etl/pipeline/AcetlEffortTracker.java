@@ -4,8 +4,8 @@ import bio.cosy.feddb.core.api.model.workflow.chat.ModelWorkflowChatMessageDTO;
 import bio.cosy.feddb.local.agent.etl.transform.assistant.TransformerAssistantMessageDTO;
 import bio.cosy.feddb.local.agent.etl.transform.model.ConnectorSelectedTransformer;
 import bio.cosy.feddb.local.api.importer.transformer.ConnectorTransformerDTO;
-
 import eval.agent.etl.pojo.AcetlEffort;
+
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -30,6 +30,25 @@ public class AcetlEffortTracker {
 
     public AcetlEffortTracker(ModelCallCounter calls) {
         this.calls = calls;
+    }
+
+    private static boolean isQuestion(ModelWorkflowChatMessageDTO chat) {
+        return chat != null && !chat.isDone() && chat.getHumanInTheLoop() != null && !chat.getHumanInTheLoop().isEmpty();
+    }
+
+    private static String source(ConnectorSelectedTransformer selected, List<String> steps) {
+        if (selected == null || !selected.isFoundTransformer()) {
+            return "not found";
+        }
+        List<ConnectorTransformerDTO> chain = selected.getSelectedTransformers();
+        if (chain.isEmpty()) {
+            return "direct";
+        }
+        if (chain.stream().anyMatch(ConnectorTransformerDTO::isCodeTransformer)) {
+            // TransformerWriterTool logs "custom code '<name>' built" when it saves code for this node
+            return steps.stream().anyMatch(step -> step.startsWith(BUILT) && step.contains("' built")) ? "new code" : "saved code";
+        }
+        return chain.stream().anyMatch(ConnectorTransformerDTO::isStoreTool) ? "store tool" : "built-in";
     }
 
     public synchronized void accept(TransformerAssistantMessageDTO message) {
@@ -65,24 +84,5 @@ public class AcetlEffortTracker {
         List<String> steps = message.getSteps() == null ? List.of() : message.getSteps();
         effort.setValidations(effort.getValidations() + (int) steps.stream().filter(step -> VALIDATION.matcher(step).find()).count());
         effort.setSource(source(message.getSelectedTransformer(), steps));
-    }
-
-    private static boolean isQuestion(ModelWorkflowChatMessageDTO chat) {
-        return chat != null && !chat.isDone() && chat.getHumanInTheLoop() != null && !chat.getHumanInTheLoop().isEmpty();
-    }
-
-    private static String source(ConnectorSelectedTransformer selected, List<String> steps) {
-        if (selected == null || !selected.isFoundTransformer()) {
-            return "not found";
-        }
-        List<ConnectorTransformerDTO> chain = selected.getSelectedTransformers();
-        if (chain.isEmpty()) {
-            return "direct";
-        }
-        if (chain.stream().anyMatch(ConnectorTransformerDTO::isCodeTransformer)) {
-            // TransformerWriterTool logs "custom code '<name>' built" when it saves code for this node
-            return steps.stream().anyMatch(step -> step.startsWith(BUILT) && step.contains("' built")) ? "new code" : "saved code";
-        }
-        return chain.stream().anyMatch(ConnectorTransformerDTO::isStoreTool) ? "store tool" : "built-in";
     }
 }

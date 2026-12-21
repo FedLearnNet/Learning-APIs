@@ -19,13 +19,30 @@ public class ModelWorkflowChatMessageDTO extends BaseChatMessageDTO {
     private List<ToolDTO> tools;
     private List<HumanInTheLoopDTO> humanInTheLoop;
 
+    public static ModelWorkflowChatMessageDTO copy(ModelWorkflowChatMessageDTO source) {
+        ModelWorkflowChatMessageDTO copy = BaseChatMessageDTO.copy(source);
+        copy.setWorkflowId(source.getWorkflowId());
+        copy.setAction(source.getAction());
+        copy.setTools(source.getTools());
+        copy.setReasonings(source.getReasonings());
+        copy.setHumanInTheLoop(source.getHumanInTheLoop());
+        return copy;
+    }
+
+    public static ModelWorkflowChatMessageDTO snapshot(
+            ModelWorkflowChatMessageDTO state,
+            Consumer<ModelWorkflowChatMessageDTO> mut
+    ) {
+        if (mut != null) mut.accept(state);
+        return ModelWorkflowChatMessageDTO.copy(state);
+    }
+
     public void addReasoning(String reasoning) {
         if (this.reasonings == null) {
             this.reasonings = new ArrayList<>();
         }
         this.reasonings.add(new ReasoningDTO(reasoning));
     }
-
 
     public void addReasoning(ReasoningDTO reasoning) {
         if (this.reasonings == null) {
@@ -63,23 +80,5 @@ public class ModelWorkflowChatMessageDTO extends BaseChatMessageDTO {
             }
         }
         this.tools.add(tool);
-    }
-
-    public static ModelWorkflowChatMessageDTO copy(ModelWorkflowChatMessageDTO source) {
-        ModelWorkflowChatMessageDTO copy = BaseChatMessageDTO.copy(source);
-        copy.setWorkflowId(source.getWorkflowId());
-        copy.setAction(source.getAction());
-        copy.setTools(source.getTools());
-        copy.setReasonings(source.getReasonings());
-        copy.setHumanInTheLoop(source.getHumanInTheLoop());
-        return copy;
-    }
-
-    public static ModelWorkflowChatMessageDTO snapshot(
-            ModelWorkflowChatMessageDTO state,
-            Consumer<ModelWorkflowChatMessageDTO> mut
-    ) {
-        if (mut != null) mut.accept(state);
-        return ModelWorkflowChatMessageDTO.copy(state);
     }
 }

@@ -62,6 +62,7 @@ public class DataTypeDAO extends BaseDAO<DataTypeNodeDTO, DataTypeEdgeDTO, DataT
                 ))
                 .map(mapper::fromDetailRecord);
     }
+
     public Uni<PagedResponse<DataTypeNodeDetailDTO>> getAllPaged(int page, int pageSize, String search) {
         int safePage = Math.max(0, page);
         int safePageSize = Math.max(1, pageSize);
@@ -69,35 +70,35 @@ public class DataTypeDAO extends BaseDAO<DataTypeNodeDTO, DataTypeEdgeDTO, DataT
         String q = search == null ? "" : search.trim().toLowerCase();
 
         String cypher = CypherTemplate.of("""
-            MATCH (d:${DATA_LABEL})
-            WHERE $q = ''
-               OR toLower(coalesce(d.name, '')) CONTAINS $q
-               OR toLower(coalesce(d.description, '')) CONTAINS $q
-               OR toLower(coalesce(toString(d.type), '')) CONTAINS $q
-               OR any(v IN coalesce(d.allowedValues, []) WHERE toLower(coalesce(v, '')) CONTAINS $q)
-               OR toLower(coalesce(toString(d.validations), '')) CONTAINS $q
-            WITH count(DISTINCT d) AS total
-
-            MATCH (d:${DATA_LABEL})
-            WHERE $q = ''
-               OR toLower(coalesce(d.name, '')) CONTAINS $q
-               OR toLower(coalesce(d.description, '')) CONTAINS $q
-               OR toLower(coalesce(toString(d.type), '')) CONTAINS $q
-               OR any(v IN coalesce(d.allowedValues, []) WHERE toLower(coalesce(v, '')) CONTAINS $q)
-               OR toLower(coalesce(toString(d.validations), '')) CONTAINS $q
-            WITH DISTINCT d, total
-            SKIP $skip
-            LIMIT $limit
-
-            OPTIONAL MATCH (d)<-[:${SCHEMA_HAS_DATA_TYPE_REL}]-(s:${SCHEMA_LABEL})
-            OPTIONAL MATCH (d)<-[:${ONTO_HAS_DATA_TYPE_REL}]-(o:${ONTO_LABEL})
-
-            RETURN
-                d AS node,
-                collect(DISTINCT s.${ID_PROP}) AS schemaIds,
-                collect(DISTINCT o)           AS ontologies,
-                total                         AS total
-            """)
+                        MATCH (d:${DATA_LABEL})
+                        WHERE $q = ''
+                           OR toLower(coalesce(d.name, '')) CONTAINS $q
+                           OR toLower(coalesce(d.description, '')) CONTAINS $q
+                           OR toLower(coalesce(toString(d.type), '')) CONTAINS $q
+                           OR any(v IN coalesce(d.allowedValues, []) WHERE toLower(coalesce(v, '')) CONTAINS $q)
+                           OR toLower(coalesce(toString(d.validations), '')) CONTAINS $q
+                        WITH count(DISTINCT d) AS total
+                        
+                        MATCH (d:${DATA_LABEL})
+                        WHERE $q = ''
+                           OR toLower(coalesce(d.name, '')) CONTAINS $q
+                           OR toLower(coalesce(d.description, '')) CONTAINS $q
+                           OR toLower(coalesce(toString(d.type), '')) CONTAINS $q
+                           OR any(v IN coalesce(d.allowedValues, []) WHERE toLower(coalesce(v, '')) CONTAINS $q)
+                           OR toLower(coalesce(toString(d.validations), '')) CONTAINS $q
+                        WITH DISTINCT d, total
+                        SKIP $skip
+                        LIMIT $limit
+                        
+                        OPTIONAL MATCH (d)<-[:${SCHEMA_HAS_DATA_TYPE_REL}]-(s:${SCHEMA_LABEL})
+                        OPTIONAL MATCH (d)<-[:${ONTO_HAS_DATA_TYPE_REL}]-(o:${ONTO_LABEL})
+                        
+                        RETURN
+                            d AS node,
+                            collect(DISTINCT s.${ID_PROP}) AS schemaIds,
+                            collect(DISTINCT o)           AS ontologies,
+                            total                         AS total
+                        """)
                 .bind("DATA_LABEL", getNodeLabel())
                 .bind("SCHEMA_LABEL", SchemaNodeDTO.nodeLabel())
                 .bind("ONTO_LABEL", OntologyNodeDTO.nodeLabel())
@@ -122,6 +123,7 @@ public class DataTypeDAO extends BaseDAO<DataTypeNodeDTO, DataTypeEdgeDTO, DataT
                     return new PagedResponse<>(items, safePage, safePageSize, total);
                 });
     }
+
     public Multi<DataTypeNodeDetailDTO> getAllByOntology(UUID ontologyId, String search) {
         String q = search == null ? "" : search.trim().toLowerCase();
 
@@ -284,25 +286,25 @@ public class DataTypeDAO extends BaseDAO<DataTypeNodeDTO, DataTypeEdgeDTO, DataT
                 .toList();
 
         String cypher = CypherTemplate.of("""
-            MATCH (d:${DATA_LABEL})
-            WHERE d.${ID_PROP} IN $ids
-            WITH count(DISTINCT d) AS total
-
-            MATCH (d:${DATA_LABEL})
-            WHERE d.${ID_PROP} IN $ids
-            WITH DISTINCT d, total
-            SKIP $skip
-            LIMIT $limit
-
-            OPTIONAL MATCH (d)<-[:${SCHEMA_HAS_DATA_TYPE_REL}]-(s:${SCHEMA_LABEL})
-            OPTIONAL MATCH (d)<-[:${ONTO_HAS_DATA_TYPE_REL}]-(o:${ONTO_LABEL})
-
-            RETURN
-                d AS node,
-                collect(DISTINCT s.${ID_PROP}) AS schemaIds,
-                collect(DISTINCT o)           AS ontologies,
-                total                         AS total
-            """)
+                        MATCH (d:${DATA_LABEL})
+                        WHERE d.${ID_PROP} IN $ids
+                        WITH count(DISTINCT d) AS total
+                        
+                        MATCH (d:${DATA_LABEL})
+                        WHERE d.${ID_PROP} IN $ids
+                        WITH DISTINCT d, total
+                        SKIP $skip
+                        LIMIT $limit
+                        
+                        OPTIONAL MATCH (d)<-[:${SCHEMA_HAS_DATA_TYPE_REL}]-(s:${SCHEMA_LABEL})
+                        OPTIONAL MATCH (d)<-[:${ONTO_HAS_DATA_TYPE_REL}]-(o:${ONTO_LABEL})
+                        
+                        RETURN
+                            d AS node,
+                            collect(DISTINCT s.${ID_PROP}) AS schemaIds,
+                            collect(DISTINCT o)           AS ontologies,
+                            total                         AS total
+                        """)
                 .bind("DATA_LABEL", getNodeLabel())
                 .bind("SCHEMA_LABEL", SchemaNodeDTO.nodeLabel())
                 .bind("ONTO_LABEL", OntologyNodeDTO.nodeLabel())

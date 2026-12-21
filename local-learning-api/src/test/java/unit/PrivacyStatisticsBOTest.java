@@ -16,6 +16,39 @@ import static org.mockito.Mockito.when;
 
 public class PrivacyStatisticsBOTest {
 
+    private static FLNetClientConfig config(
+            boolean enabled,
+            int minSubjects,
+            int countRoundingBase,
+            int uniqueRoundingBase,
+            int minCategoryCount,
+            int numericDecimals,
+            boolean removeExtremeValues,
+            boolean keepLocalIds
+    ) {
+        FLNetClientConfig config = mock(FLNetClientConfig.class);
+        FLNetClientConfig.PrivacyConfig privacyConfig = mock(FLNetClientConfig.PrivacyConfig.class);
+        FLNetClientConfig.StatisticsPrivacyConfig statisticsConfig = mock(FLNetClientConfig.StatisticsPrivacyConfig.class);
+
+        when(config.privacy()).thenReturn(privacyConfig);
+        when(privacyConfig.statistics()).thenReturn(statisticsConfig);
+        when(statisticsConfig.enabled()).thenReturn(enabled);
+        when(statisticsConfig.minSubjects()).thenReturn(minSubjects);
+        when(statisticsConfig.countRoundingBase()).thenReturn(countRoundingBase);
+        when(statisticsConfig.uniqueRoundingBase()).thenReturn(uniqueRoundingBase);
+        when(statisticsConfig.minCategoryCount()).thenReturn(minCategoryCount);
+        when(statisticsConfig.numericDecimals()).thenReturn(numericDecimals);
+        when(statisticsConfig.removeExtremeValues()).thenReturn(removeExtremeValues);
+        when(statisticsConfig.keepLocalIds()).thenReturn(keepLocalIds);
+        return config;
+    }
+
+    private static void injectField(Object target, String fieldName, Object value) throws Exception {
+        Field field = target.getClass().getDeclaredField(fieldName);
+        field.setAccessible(true);
+        field.set(target, value);
+    }
+
     @Test
     void modifyStatisticsRoundsValuesAndRemovesSensitiveDetailsByDefault() {
         LocalDataStatisticsDTO statistics = new LocalDataStatisticsDTO();
@@ -129,38 +162,5 @@ public class PrivacyStatisticsBOTest {
         Assertions.assertEquals(43.0, age.mean());
         Assertions.assertEquals(40.0, age.min());
         Assertions.assertEquals(45.0, age.max());
-    }
-
-    private static FLNetClientConfig config(
-            boolean enabled,
-            int minSubjects,
-            int countRoundingBase,
-            int uniqueRoundingBase,
-            int minCategoryCount,
-            int numericDecimals,
-            boolean removeExtremeValues,
-            boolean keepLocalIds
-    ) {
-        FLNetClientConfig config = mock(FLNetClientConfig.class);
-        FLNetClientConfig.PrivacyConfig privacyConfig = mock(FLNetClientConfig.PrivacyConfig.class);
-        FLNetClientConfig.StatisticsPrivacyConfig statisticsConfig = mock(FLNetClientConfig.StatisticsPrivacyConfig.class);
-
-        when(config.privacy()).thenReturn(privacyConfig);
-        when(privacyConfig.statistics()).thenReturn(statisticsConfig);
-        when(statisticsConfig.enabled()).thenReturn(enabled);
-        when(statisticsConfig.minSubjects()).thenReturn(minSubjects);
-        when(statisticsConfig.countRoundingBase()).thenReturn(countRoundingBase);
-        when(statisticsConfig.uniqueRoundingBase()).thenReturn(uniqueRoundingBase);
-        when(statisticsConfig.minCategoryCount()).thenReturn(minCategoryCount);
-        when(statisticsConfig.numericDecimals()).thenReturn(numericDecimals);
-        when(statisticsConfig.removeExtremeValues()).thenReturn(removeExtremeValues);
-        when(statisticsConfig.keepLocalIds()).thenReturn(keepLocalIds);
-        return config;
-    }
-
-    private static void injectField(Object target, String fieldName, Object value) throws Exception {
-        Field field = target.getClass().getDeclaredField(fieldName);
-        field.setAccessible(true);
-        field.set(target, value);
     }
 }

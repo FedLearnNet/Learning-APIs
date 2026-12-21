@@ -47,6 +47,42 @@ public class ConnectorLoadPatientBO {
     @Inject
     EntityManager entityManager;
 
+    private static void addToStatistic(ConnectorRunDTO run, long valueToAdd, BulkImportStatisticsTypeEnum type) {
+        switch (type) {
+            case NEW_ENTITIES:
+                run.setNewEntities(Optional.ofNullable(run.getNewEntities()).orElseGet(() -> 0L) + valueToAdd);
+                break;
+            case UPDATED_ENTITIES:
+                run.setUpdatedEntities(Optional.ofNullable(run.getUpdatedEntities()).orElseGet(() -> 0L) + valueToAdd);
+                break;
+            case DELETED_ENTITIES:
+                run.setDeletedEntities(Optional.ofNullable(run.getDeletedEntities()).orElseGet(() -> 0L) + valueToAdd);
+                break;
+            case FAILED_ENTITIES:
+                run.setFailedEntities(Optional.ofNullable(run.getFailedEntities()).orElseGet(() -> 0L) + valueToAdd);
+                break;
+            case UNCHANGED_ENTITIES:
+                run.setUnchangedEntities(
+                        Optional.ofNullable(run.getUnchangedEntities()).orElseGet(() -> 0L) + valueToAdd);
+                break;
+            case RECEIVED_ENTITIES:
+                run.setReceivedEntities(
+                        Optional.ofNullable(run.getReceivedEntities()).orElseGet(() -> 0L) + valueToAdd);
+                break;
+            case PROCCESSED_ENTITIES:
+                run.setProcessedEntities(
+                        Optional.ofNullable(run.getProcessedEntities()).orElseGet(() -> 0L) + valueToAdd);
+                break;
+            case NEW_DATA_ENTRIES:
+                run.setNewDataEntries(Optional.ofNullable(run.getNewDataEntries()).orElseGet(() -> 0L) + valueToAdd);
+                break;
+            case FAILED_DATA_ENTRIES:
+                run.setFailedDataEntries(
+                        Optional.ofNullable(run.getFailedDataEntries()).orElseGet(() -> 0L) + valueToAdd);
+                break;
+        }
+    }
+
     @Transactional
     public void importPatient(
             @Nonnull ConnectorLoadPatient patient,
@@ -242,42 +278,6 @@ public class ConnectorLoadPatientBO {
 
     private void updateStatistics(ConnectorRunDTO run, long valueToAdd, BulkImportStatisticsTypeEnum type) {
         addToStatistic(run, valueToAdd, type);
-    }
-
-    private static void addToStatistic(ConnectorRunDTO run, long valueToAdd, BulkImportStatisticsTypeEnum type) {
-        switch (type) {
-            case NEW_ENTITIES:
-                run.setNewEntities(Optional.ofNullable(run.getNewEntities()).orElseGet(() -> 0L) + valueToAdd);
-                break;
-            case UPDATED_ENTITIES:
-                run.setUpdatedEntities(Optional.ofNullable(run.getUpdatedEntities()).orElseGet(() -> 0L) + valueToAdd);
-                break;
-            case DELETED_ENTITIES:
-                run.setDeletedEntities(Optional.ofNullable(run.getDeletedEntities()).orElseGet(() -> 0L) + valueToAdd);
-                break;
-            case FAILED_ENTITIES:
-                run.setFailedEntities(Optional.ofNullable(run.getFailedEntities()).orElseGet(() -> 0L) + valueToAdd);
-                break;
-            case UNCHANGED_ENTITIES:
-                run.setUnchangedEntities(
-                        Optional.ofNullable(run.getUnchangedEntities()).orElseGet(() -> 0L) + valueToAdd);
-                break;
-            case RECEIVED_ENTITIES:
-                run.setReceivedEntities(
-                        Optional.ofNullable(run.getReceivedEntities()).orElseGet(() -> 0L) + valueToAdd);
-                break;
-            case PROCCESSED_ENTITIES:
-                run.setProcessedEntities(
-                        Optional.ofNullable(run.getProcessedEntities()).orElseGet(() -> 0L) + valueToAdd);
-                break;
-            case NEW_DATA_ENTRIES:
-                run.setNewDataEntries(Optional.ofNullable(run.getNewDataEntries()).orElseGet(() -> 0L) + valueToAdd);
-                break;
-            case FAILED_DATA_ENTRIES:
-                run.setFailedDataEntries(
-                        Optional.ofNullable(run.getFailedDataEntries()).orElseGet(() -> 0L) + valueToAdd);
-                break;
-        }
     }
 
     private PatientDataEntryEntity mapToPatientDataEntryEntity(

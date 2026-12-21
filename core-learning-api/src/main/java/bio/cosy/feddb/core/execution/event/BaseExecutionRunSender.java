@@ -31,27 +31,20 @@ public abstract class BaseExecutionRunSender<
         AttemptAO extends BaseExecutionAttemptAO<?>> {
 
     private static final Duration WINDOW = Duration.ofMillis(250);
-
-    @Inject
-    protected RunAO runAO;
-
-    @Inject
-    StepAO stepAO;
-
-    @Inject
-    AttemptAO attemptAO;
-
-    @Inject
-    Event<ExecutionRunsChangedEvent> runsChanged;
-
-    @Inject
-    @VirtualThreads
-    ExecutorService virtualThreads;
-
     // Fed by the observers of every committing thread, so access is serialized.
     private final UnicastProcessor<ExecutionRunChange> changes = UnicastProcessor.create();
     private final Flow.Processor<ExecutionRunChange, ExecutionRunChange> changed = changes.serialized();
-
+    @Inject
+    protected RunAO runAO;
+    @Inject
+    StepAO stepAO;
+    @Inject
+    AttemptAO attemptAO;
+    @Inject
+    Event<ExecutionRunsChangedEvent> runsChanged;
+    @Inject
+    @VirtualThreads
+    ExecutorService virtualThreads;
 
     @PostConstruct
     void announceChangedRuns() {

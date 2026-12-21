@@ -4,20 +4,33 @@ import bio.cosy.feddb.local.config.FLNetClientConfig;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import java.util.*;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 class TableDataGroupingBOTest {
+
+    private static TableDataGroupingBO createBo() {
+        FLNetClientConfig config = mock(FLNetClientConfig.class);
+        FLNetClientConfig.ConnectorConfig connectorConfig = mock(FLNetClientConfig.ConnectorConfig.class);
+        when(config.connector()).thenReturn(connectorConfig);
+        when(connectorConfig.etlWorkDirectory()).thenReturn(Optional.empty());
+
+        TableDataGroupingBO bo = new TableDataGroupingBO();
+        bo.config = config;
+        return bo;
+    }
+
+    private static Map<String, Object> row(Object... values) {
+        Map<String, Object> row = new LinkedHashMap<>();
+        List<String> columns = Arrays.asList("pid", "age", "gender");
+        for (int i = 0; i < values.length; i++) {
+            row.put(columns.get(i), values[i]);
+        }
+        return row;
+    }
 
     @Test
     void indexesAndGroupsRowsByColumnAcrossMultipleBuckets() throws IOException {
@@ -85,25 +98,5 @@ class TableDataGroupingBOTest {
                 assertNull(cursor.next());
             }
         }
-    }
-
-    private static TableDataGroupingBO createBo() {
-        FLNetClientConfig config = mock(FLNetClientConfig.class);
-        FLNetClientConfig.ConnectorConfig connectorConfig = mock(FLNetClientConfig.ConnectorConfig.class);
-        when(config.connector()).thenReturn(connectorConfig);
-        when(connectorConfig.etlWorkDirectory()).thenReturn(Optional.empty());
-
-        TableDataGroupingBO bo = new TableDataGroupingBO();
-        bo.config = config;
-        return bo;
-    }
-
-    private static Map<String, Object> row(Object... values) {
-        Map<String, Object> row = new LinkedHashMap<>();
-        List<String> columns = Arrays.asList("pid", "age", "gender");
-        for (int i = 0; i < values.length; i++) {
-            row.put(columns.get(i), values[i]);
-        }
-        return row;
     }
 }

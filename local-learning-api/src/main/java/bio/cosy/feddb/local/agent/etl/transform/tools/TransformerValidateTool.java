@@ -2,8 +2,8 @@ package bio.cosy.feddb.local.agent.etl.transform.tools;
 
 import bio.cosy.feddb.core.api.datamodler.datatype.DataTypeNodeDTO;
 import bio.cosy.feddb.core.api.file.analytics.ColumnProfile;
-import bio.cosy.feddb.local.agent.etl.transform.helper.EtlAgentLog;
 import bio.cosy.feddb.local.agent.etl.transform.helper.AgentDataPrivacy;
+import bio.cosy.feddb.local.agent.etl.transform.helper.EtlAgentLog;
 import bio.cosy.feddb.local.agent.etl.transform.helper.TransformerHelper;
 import bio.cosy.feddb.local.agent.etl.transform.model.ConnectorSelectedTransformer;
 import bio.cosy.feddb.local.agent.etl.transform.model.TransformerRunContext;
@@ -17,22 +17,15 @@ import bio.cosy.feddb.local.api.importer.validation.ConnectorValidationBO;
 import bio.cosy.feddb.local.api.importer.validation.ConnectorValidationResultDTO;
 import bio.cosy.feddb.local.api.importer.validation.PreviewValidationBO;
 import bio.cosy.feddb.local.api.schema.LocalSchemaNodeDTO;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import dev.langchain4j.agent.tool.P;
 import dev.langchain4j.agent.tool.Tool;
 import dev.langchain4j.agentic.Agent;
 import io.quarkus.arc.Arc;
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.inject.Inject;
+import tools.jackson.databind.ObjectMapper;
 
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
-import java.util.TreeSet;
+import java.util.*;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
@@ -76,6 +69,32 @@ public class TransformerValidateTool {
     // The execution preview after the transformers of the last check, null for a direct mapping
     private List<Map<String, Object>> previewRows;
 
+    @Agent(description = "Validates the selected transformer on the preview data", outputKey = "validation")
+    public static ConnectorValidationResultDTO validateSelected(ConnectorSelectedTransformer selectedTransformer) {
+        return Arc.container().select(TransformerValidateTool.class).get().validateAnswer(selectedTransformer);
+    }
+
+    private static String label(Object value) {
+        return String.valueOf(value).trim().toLowerCase(Locale.ROOT);
+    }
+
+    private static boolean isNumber(String value) {
+        try {
+            Double.parseDouble(value);
+            return true;
+        } catch (NumberFormatException e) {
+            return false;
+        }
+    }
+
+    private static String shownValues(Set<String> values) {
+        return values.stream().limit(MAX_REPORTED_ERRORS).map(value -> "'" + value + "'").collect(Collectors.joining(", ", "[", "]"));
+    }
+
+    private static String shown(Object value) {
+        return value == null || String.valueOf(value).isBlank() ? "(empty)" : "'" + value + "'";
+    }
+
     public void init(TransformerRunContext context, LocalSchemaNodeDTO schemaNode, DataTypeNodeDTO dataType,
                      List<String> selectedColumns, List<Map<String, Object>> valueRows) {
         this.context = context;
@@ -90,11 +109,6 @@ public class TransformerValidateTool {
             @P(value = "The transformers in execution order", required = false) List<ConnectorTransformerDTO> transformers,
             @P("The column mapped onto the schema node") String mappedColumn) {
         return validate(ConnectorSelectedTransformer.mapping(mappedColumn, transformers));
-    }
-
-    @Agent(description = "Validates the selected transformer on the preview data", outputKey = "validation")
-    public static ConnectorValidationResultDTO validateSelected(ConnectorSelectedTransformer selectedTransformer) {
-        return Arc.container().select(TransformerValidateTool.class).get().validateAnswer(selectedTransformer);
     }
 
     public ConnectorValidationResultDTO validateAnswer(ConnectorSelectedTransformer selected) {
@@ -208,7 +222,6 @@ public class TransformerValidateTool {
                 && previewRows.stream().noneMatch(row -> hasValue(row.get(column)));
     }
 
-
     private String mismatchedCode(List<ConnectorTransformerDTO> transformers) {
         for (ConnectorTransformerDTO transformer : transformers) {
             if (!transformer.isCodeTransformer()) {
@@ -248,23 +261,6 @@ public class TransformerValidateTool {
         return values.filter(this::hasValue).toList();
     }
 
-    private static String label(Object value) {
-        return String.valueOf(value).trim().toLowerCase(Locale.ROOT);
-    }
-
-    private static boolean isNumber(String value) {
-        try {
-            Double.parseDouble(value);
-            return true;
-        } catch (NumberFormatException e) {
-            return false;
-        }
-    }
-
-    private static String shownValues(Set<String> values) {
-        return values.stream().limit(MAX_REPORTED_ERRORS).map(value -> "'" + value + "'").collect(Collectors.joining(", ", "[", "]"));
-    }
-
     private boolean hasValue(Object value) {
         return value != null && !String.valueOf(value).isBlank()
                 && !ConnectorValidationBO.isMissingPlaceholder(value, dataType == null ? null : dataType.getOptions());
@@ -286,7 +282,6 @@ public class TransformerValidateTool {
         Map<Object, String> rejected = previewValidationBO.rejectedValues(rows, column, schemaNode.getId(), dataType);
         return rejected == null ? Map.of() : rejected;
     }
-
 
     private boolean readsSeveralColumns(List<ConnectorTransformerDTO> transformers) {
         return transformers.stream()
@@ -368,7 +363,6 @@ public class TransformerValidateTool {
         return (emptied(selected.getMappedColumn()) + merged(selected.getMappedColumn())).replaceFirst("^\\. ", "");
     }
 
-
     public String flagGuessedCodes(ConnectorSelectedTransformer selected) {
         if (selected == null || !check(selected).isValid()) {
             return "";
@@ -417,10 +411,6 @@ public class TransformerValidateTool {
         String text = String.join("; ", guessed);
         context.step("codes told apart only by their shares: %s", text);
         return text;
-    }
-
-    private static String shown(Object value) {
-        return value == null || String.valueOf(value).isBlank() ? "(empty)" : "'" + value + "'";
     }
 
     private String json(ConnectorSelectedTransformer selected) {

@@ -1,14 +1,14 @@
 package de.unihamburg.daibetes.api.umls;
 
-import bio.cosy.feddb.core.security.Roles;
-import jakarta.annotation.security.RolesAllowed;
 import bio.cosy.feddb.core.base.PagedResponse;
+import bio.cosy.feddb.core.security.Roles;
 import de.unihamburg.daibetes.api.umls.importer.ImportStatus;
 import de.unihamburg.daibetes.api.umls.search.UMLSCytoscapeGraphElementDTO;
 import de.unihamburg.daibetes.api.umls.search.UMLSDetailResultDTO;
 import de.unihamburg.daibetes.api.umls.search.UMLSIdSourceDTO;
 import de.unihamburg.daibetes.api.umls.search.UMLSSearchResultDTO;
 import io.smallrye.mutiny.Uni;
+import jakarta.annotation.security.RolesAllowed;
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.Response;
 import org.eclipse.microprofile.openapi.annotations.Operation;
@@ -91,7 +91,7 @@ public interface UmlsService {
                     name = "sources",
                     description = "Comma-separated list of UMLS sources to filter by (e.g. SNOMEDCT_US,ICD10CM)"
             )
-            @QueryParam("sources")   UMLSSources sources
+            @QueryParam("sources") UMLSSources sources
     );
 
     @GET

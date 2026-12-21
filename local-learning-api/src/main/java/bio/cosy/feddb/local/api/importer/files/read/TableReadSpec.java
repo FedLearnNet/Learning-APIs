@@ -32,7 +32,9 @@ public record TableReadSpec(
         return new TableReadSpec(settings, maxRows, preview, maxRows != null || preview, null);
     }
 
-    /** Everything the file has, unprofiled: what a run reads. */
+    /**
+     * Everything the file has, unprofiled: what a run reads.
+     */
     public static TableReadSpec whole(FileParsingSettingsDTO settings) {
         return of(settings, null, false);
     }
@@ -50,17 +52,23 @@ public record TableReadSpec(
         return of(settings, statistics ? null : sampleRows, preview);
     }
 
-    /** The same read without a row limit, for a step that has to see the whole table first. */
+    /**
+     * The same read without a row limit, for a step that has to see the whole table first.
+     */
     public TableReadSpec unbounded() {
         return new TableReadSpec(settings, null, false, false, importId);
     }
 
-    /** The same read without statistics, for tables whose profile is taken from what they become. */
+    /**
+     * The same read without statistics, for tables whose profile is taken from what they become.
+     */
     public TableReadSpec unprofiled() {
         return new TableReadSpec(settings, maxRows, preview, false, importId);
     }
 
-    /** The same read, reported to whoever is watching the import it belongs to. */
+    /**
+     * The same read, reported to whoever is watching the import it belongs to.
+     */
     public TableReadSpec forImport(String id) {
         return new TableReadSpec(settings, maxRows, preview, profile, id);
     }
@@ -73,12 +81,16 @@ public record TableReadSpec(
         return settings.isHasHeader();
     }
 
-    /** Whether all of the file's tables are wanted rather than only its first. */
+    /**
+     * Whether all of the file's tables are wanted rather than only its first.
+     */
     public boolean allTables() {
         return Boolean.FALSE.equals(settings.getFirstSheetOnly());
     }
 
-    /** Whether {@code rowsRead} has reached the requested limit. */
+    /**
+     * Whether {@code rowsRead} has reached the requested limit.
+     */
     public boolean isFull(long rowsRead) {
         return maxRows != null && rowsRead >= maxRows;
     }

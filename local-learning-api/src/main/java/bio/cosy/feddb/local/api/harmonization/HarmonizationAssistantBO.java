@@ -28,17 +28,13 @@ import static bio.cosy.feddb.local.agent.etl.transform.assistant.TransformerAssi
 public class HarmonizationAssistantBO {
 
     private static final String SESSION_PREFIX = "harmonization-";
-
+    private final Map<Long, TransformerAssistantStream> runs = new ConcurrentHashMap<>();
     @Inject
     TransformerAgentStarter agentStarter;
-
     @Inject
     HarmonizationConnectorMapper connectorMapper;
-
     @Inject
     FLNetClientConfig config;
-
-    private final Map<Long, TransformerAssistantStream> runs = new ConcurrentHashMap<>();
 
     public synchronized void start(HarmonizationDTO harmonization, Map<String, ColumnProfile> fileProfiles, String keycloakId) {
         if (isRunning(harmonization.getId())) {

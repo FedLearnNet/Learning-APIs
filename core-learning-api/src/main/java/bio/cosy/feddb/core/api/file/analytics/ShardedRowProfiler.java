@@ -5,11 +5,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.concurrent.Callable;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
+import java.util.concurrent.*;
 
 /**
  * Profiles one table across several threads.
@@ -35,12 +31,16 @@ public final class ShardedRowProfiler implements AutoCloseable {
      */
     private static final int BATCH_ROWS = 8_192;
 
-    /** Number of rendered rows kept as a sample of the input. */
+    /**
+     * Number of rendered rows kept as a sample of the input.
+     */
     private static final int MAX_SAMPLES = 3;
 
     private final List<String> columns;
 
-    /** Single-threaded fallback; when set, no shards, batch or executor exist at all. */
+    /**
+     * Single-threaded fallback; when set, no shards, batch or executor exist at all.
+     */
     private final RowProfiler sequential;
 
     private final List<Shard> shards;
@@ -48,9 +48,8 @@ public final class ShardedRowProfiler implements AutoCloseable {
     private final RowProgress progress;
 
     private final Object[][] batch;
-    private int batched;
-
     private final List<String> samples = new ArrayList<>(MAX_SAMPLES);
+    private int batched;
     private long rowCount;
 
     private ShardedRowProfiler(
@@ -131,7 +130,9 @@ public final class ShardedRowProfiler implements AutoCloseable {
         return shards;
     }
 
-    /** Feeds one row of cells, in column order. */
+    /**
+     * Feeds one row of cells, in column order.
+     */
     public void accept(Object[] values) {
         if (sequential != null) {
             sequential.accept(values);
@@ -185,7 +186,9 @@ public final class ShardedRowProfiler implements AutoCloseable {
         return sample.toString();
     }
 
-    /** Builds the profiles, in the table's column order. The instance is finished afterwards. */
+    /**
+     * Builds the profiles, in the table's column order. The instance is finished afterwards.
+     */
     public FileProfile finish() {
         if (sequential != null) {
             return sequential.finish();
@@ -210,7 +213,9 @@ public final class ShardedRowProfiler implements AutoCloseable {
         }
     }
 
-    /** One thread's columns and the aggregators for them. */
+    /**
+     * One thread's columns and the aggregators for them.
+     */
     private record Shard(int[] columnIndices, RowProfiler profiler) {
 
         void consume(Object[][] rows, int size) {

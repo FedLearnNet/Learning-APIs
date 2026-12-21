@@ -33,6 +33,113 @@ public class TimeSeriesReducer {
     PatientMapper patientMapper;
 
     /**
+     * Compares two entries by timestamp with fallback logic:
+     * 1. Primary: visitTimestamp (if not null)
+     * 2. If both visitTimestamp are equal, comparison returns 0 (random selection by stream operations)
+     *
+     * @param e1 first entry
+     * @param e2 second entry
+     * @return comparison result (-1, 0, 1)
+     */
+    private static int compareByTimestamp(PatientDataEntryEntity e1, PatientDataEntryEntity e2) {
+        // Primary ordering: visitTimestamp
+        Instant ts1 = e1.getVisitTimestamp();
+        Instant ts2 = e2.getVisitTimestamp();
+
+        if (ts1 != null && ts2 != null) {
+            return ts1.compareTo(ts2);
+        } else if (ts1 != null) {
+            return 1; // e1 is newer (has timestamp)
+        } else if (ts2 != null) {
+            return -1; // e2 is newer (has timestamp)
+        }
+
+        // Both timestamps are null - return 0 for random selection
+        // This handles the case where multiple visitIds were added at the same time
+        return 0;
+    }
+
+    /**
+     * Determines if a data entry contains numeric data by checking the schema node's data type
+     *
+     * @param entry the data entry to check
+     * @return true if the entry's schema node has a numeric data type (INT or FLOAT)
+     * @throws IllegalStateException if the schema node or data type is null (indicates serious internal state issue)
+     */
+    public static boolean isNumericData(PatientDataEntryEntity entry) {
+        if (entry.getSchemaNode() == null) {
+            throw new IllegalStateException("PatientDataEntryEntity has null schema node - this indicates a serious internal state issue");
+        }
+
+        if (entry.getSchemaNode().getDataType() == null) {
+            throw new IllegalStateException("SchemaNode has null data type - this indicates a serious internal state issue");
+        }
+
+        if (entry.getSchemaNode().getDataType().getType() == null) {
+            throw new IllegalStateException("DataType has null type - this indicates a serious internal state issue");
+        }
+
+        DataTypes dataType = entry.getSchemaNode().getDataType().getType();
+        return dataType == DataTypes.INT || dataType == DataTypes.FLOAT;
+    }
+
+    /**
+     * Determines if a list of entries contains only numeric data
+     *
+     * @param entries the entries to check
+     * @return true if all entries contain numeric data
+     */
+    public static boolean isAllNumericData(List<PatientDataEntryEntity> entries) {
+        return entries.stream().allMatch(TimeSeriesReducer::isNumericData);
+    }
+
+    private static Optional<PatientDataEntryDTO> getCountEntry(List<PatientDataEntryEntity> entries) {
+        // Create a synthetic DTO with count as integer value
+        // Return empty if count creation fails (BO will handle fallback)
+        try {
+            PatientDataEntryDTO countDto = new PatientDataEntryDTO();
+            PatientDataEntryEntity template = entries.get(0);
+
+            // Copy basic properties from template
+            countDto.setSchemaNodeId(template.getSchemaNode().getId());
+            countDto.setVisitTimestamp(Instant.now().toString()); // Use current timestamp for count
+
+            // Set count as integer value
+            countDto.setValue(entries.size());
+
+            return Optional.of(countDto);
+        } catch (Exception e) {
+            // Return empty to let BO handle fallback
+            return Optional.empty();
+        }
+    }
+
+    private static double getNumericValue(PatientDataEntryEntity entry) {
+        if (entry.getSchemaNode() == null) {
+            throw new IllegalStateException("PatientDataEntryEntity has null schema node - this indicates a serious internal state issue");
+        }
+
+        if (entry.getSchemaNode().getDataType() == null) {
+            throw new IllegalStateException("SchemaNode has null data type - this indicates a serious internal state issue");
+        }
+
+        if (entry.getSchemaNode().getDataType().getType() == null) {
+            throw new IllegalStateException("DataType has null type - this indicates a serious internal state issue");
+        }
+
+        DataTypes dataType = entry.getSchemaNode().getDataType().getType();
+
+        switch (dataType) {
+            case INT:
+                return entry.getValueInt() != null ? entry.getValueInt().doubleValue() : 0.0;
+            case FLOAT:
+                return entry.getValueFloat() != null ? entry.getValueFloat().doubleValue() : 0.0;
+            default:
+                throw new IllegalStateException("Attempting to get numeric value from non-numeric data type: " + dataType);
+        }
+    }
+
+    /**
      * Reduces a list of numeric data entries to a single entry based on the reduction method
      *
      * @param entries List of data entries for the same schema node and patient (assumed to be numeric)
@@ -108,68 +215,6 @@ public class TimeSeriesReducer {
                 .map(patientMapper::entityToDto);
     }
 
-    /**
-     * Compares two entries by timestamp with fallback logic:
-     * 1. Primary: visitTimestamp (if not null)
-     * 2. If both visitTimestamp are equal, comparison returns 0 (random selection by stream operations)
-     *
-     * @param e1 first entry
-     * @param e2 second entry
-     * @return comparison result (-1, 0, 1)
-     */
-    private static int compareByTimestamp(PatientDataEntryEntity e1, PatientDataEntryEntity e2) {
-        // Primary ordering: visitTimestamp
-        Instant ts1 = e1.getVisitTimestamp();
-        Instant ts2 = e2.getVisitTimestamp();
-
-        if (ts1 != null && ts2 != null) {
-            return ts1.compareTo(ts2);
-        } else if (ts1 != null) {
-            return 1; // e1 is newer (has timestamp)
-        } else if (ts2 != null) {
-            return -1; // e2 is newer (has timestamp)
-        }
-
-        // Both timestamps are null - return 0 for random selection
-        // This handles the case where multiple visitIds were added at the same time
-        return 0;
-    }
-
-
-    /**
-     * Determines if a data entry contains numeric data by checking the schema node's data type
-     *
-     * @param entry the data entry to check
-     * @return true if the entry's schema node has a numeric data type (INT or FLOAT)
-     * @throws IllegalStateException if the schema node or data type is null (indicates serious internal state issue)
-     */
-    public static boolean isNumericData(PatientDataEntryEntity entry) {
-        if (entry.getSchemaNode() == null) {
-            throw new IllegalStateException("PatientDataEntryEntity has null schema node - this indicates a serious internal state issue");
-        }
-
-        if (entry.getSchemaNode().getDataType() == null) {
-            throw new IllegalStateException("SchemaNode has null data type - this indicates a serious internal state issue");
-        }
-
-        if (entry.getSchemaNode().getDataType().getType() == null) {
-            throw new IllegalStateException("DataType has null type - this indicates a serious internal state issue");
-        }
-
-        DataTypes dataType = entry.getSchemaNode().getDataType().getType();
-        return dataType == DataTypes.INT || dataType == DataTypes.FLOAT;
-    }
-
-    /**
-     * Determines if a list of entries contains only numeric data
-     *
-     * @param entries the entries to check
-     * @return true if all entries contain numeric data
-     */
-    public static boolean isAllNumericData(List<PatientDataEntryEntity> entries) {
-        return entries.stream().allMatch(TimeSeriesReducer::isNumericData);
-    }
-
     private Optional<PatientDataEntryDTO> getAverageEntry(List<PatientDataEntryEntity> entries) {
         // For numeric types, calculate average and create a synthetic DTO
         // Return empty if calculation fails (BO will handle fallback)
@@ -219,27 +264,6 @@ public class TimeSeriesReducer {
             // Return empty to let BO handle fallback
         }
         return Optional.empty();
-    }
-
-    private static Optional<PatientDataEntryDTO> getCountEntry(List<PatientDataEntryEntity> entries) {
-        // Create a synthetic DTO with count as integer value
-        // Return empty if count creation fails (BO will handle fallback)
-        try {
-            PatientDataEntryDTO countDto = new PatientDataEntryDTO();
-            PatientDataEntryEntity template = entries.get(0);
-
-            // Copy basic properties from template
-            countDto.setSchemaNodeId(template.getSchemaNode().getId());
-            countDto.setVisitTimestamp(Instant.now().toString()); // Use current timestamp for count
-
-            // Set count as integer value
-            countDto.setValue(entries.size());
-
-            return Optional.of(countDto);
-        } catch (Exception e) {
-            // Return empty to let BO handle fallback
-            return Optional.empty();
-        }
     }
 
     private Optional<PatientDataEntryDTO> calculateNumericAverage(List<PatientDataEntryEntity> entries) {
@@ -327,30 +351,5 @@ public class TimeSeriesReducer {
                     return Double.compare(val1, val2);
                 })
                 .map(patientMapper::entityToDto);
-    }
-
-    private static double getNumericValue(PatientDataEntryEntity entry) {
-        if (entry.getSchemaNode() == null) {
-            throw new IllegalStateException("PatientDataEntryEntity has null schema node - this indicates a serious internal state issue");
-        }
-
-        if (entry.getSchemaNode().getDataType() == null) {
-            throw new IllegalStateException("SchemaNode has null data type - this indicates a serious internal state issue");
-        }
-
-        if (entry.getSchemaNode().getDataType().getType() == null) {
-            throw new IllegalStateException("DataType has null type - this indicates a serious internal state issue");
-        }
-
-        DataTypes dataType = entry.getSchemaNode().getDataType().getType();
-
-        switch (dataType) {
-            case INT:
-                return entry.getValueInt() != null ? entry.getValueInt().doubleValue() : 0.0;
-            case FLOAT:
-                return entry.getValueFloat() != null ? entry.getValueFloat().doubleValue() : 0.0;
-            default:
-                throw new IllegalStateException("Attempting to get numeric value from non-numeric data type: " + dataType);
-        }
     }
 }

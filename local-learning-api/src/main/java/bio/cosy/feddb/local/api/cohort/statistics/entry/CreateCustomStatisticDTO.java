@@ -1,7 +1,6 @@
 package bio.cosy.feddb.local.api.cohort.statistics.entry;
 
 import bio.cosy.feddb.local.api.cohort.statistics.entry.config.CustomStatisticConfig;
-import com.fasterxml.jackson.databind.JsonNode;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;

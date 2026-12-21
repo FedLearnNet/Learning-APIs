@@ -1,6 +1,6 @@
 package bio.cosy.feddb.core.api.file.analytics;
 
-import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
+import tools.jackson.databind.annotation.JsonDeserialize;
 
 import java.util.List;
 import java.util.Map;
@@ -27,7 +27,8 @@ public record ColumnProfile(
         @JsonDeserialize(contentUsing = StringIntegerEntryDeserializer.class)
         List<Map.Entry<String, Integer>> valueCounts, // complete distinct-value frequencies for file mapping
         @JsonDeserialize(contentUsing = StringIntegerEntryDeserializer.class)
-        List<Map.Entry<String, Integer>> missingValues // texts counted as missing, e.g. 'NULL' or ' none ', with frequencies
+        List<Map.Entry<String, Integer>> missingValues
+        // texts counted as missing, e.g. 'NULL' or ' none ', with frequencies
 ) {
     public ColumnProfile(
             String name,
@@ -71,6 +72,6 @@ public record ColumnProfile(
         return Objects.equals(name, newName)
                 ? this
                 : new ColumnProfile(newName, type, count, missing, uniqueValues, mean, std, min, p25,
-                        median, p75, max, topCategories, valueCounts, missingValues);
+                median, p75, max, topCategories, valueCounts, missingValues);
     }
 }

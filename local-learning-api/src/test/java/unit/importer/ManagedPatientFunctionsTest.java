@@ -16,6 +16,12 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 
 class ManagedPatientFunctionsTest {
 
+    private static Map<String, Object> row(String key, Object value) {
+        Map<String, Object> row = new LinkedHashMap<>();
+        row.put(key, value);
+        return row;
+    }
+
     @Test
     void filterKeepsEveryRowWhenOnePatientRowContainsTheHit() {
         FilterPatientByHitFunction function = new FilterPatientByHitFunction();
@@ -113,11 +119,5 @@ class ManagedPatientFunctionsTest {
 
         assertEquals(1, result.get(0).get("readmitted"));
         assertEquals(0, result.get(1).get("readmitted"));
-    }
-
-    private static Map<String, Object> row(String key, Object value) {
-        Map<String, Object> row = new LinkedHashMap<>();
-        row.put(key, value);
-        return row;
     }
 }

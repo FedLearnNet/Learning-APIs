@@ -2,20 +2,13 @@ package bio.cosy.feddb.local.api.schema.ontology;
 
 import bio.cosy.feddb.core.base.BaseEntity;
 import bio.cosy.feddb.local.api.schema.schemanode.SchemaNodeEntity;
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.Table;
-import jakarta.persistence.OneToMany;
-import jakarta.persistence.CascadeType;
+import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.Setter;
+import org.hibernate.envers.Audited;
 
 import java.util.HashSet;
 import java.util.Set;
-
-import org.hibernate.envers.Audited;
-
-import lombok.Getter;
-import lombok.Setter;
-import lombok.ToString;
 
 @Entity(name = "ontology")
 @Table(name = "ontology")

@@ -12,10 +12,10 @@ import de.unihamburg.daibetes.api.analysis.DataAnalysisResultDTO;
 import de.unihamburg.daibetes.api.app.FederatedAppBO;
 import de.unihamburg.daibetes.api.file.FileBO;
 import de.unihamburg.daibetes.api.model.ModelBO;
+import de.unihamburg.daibetes.config.FLNetConfig;
 import de.unihamburg.daibetes.helper.HyperParamMapper;
 import de.unihamburg.daibetes.helper.QuarkusMappingConfig;
 import jakarta.enterprise.context.ApplicationScoped;
-import de.unihamburg.daibetes.config.FLNetConfig;
 import jakarta.inject.Inject;
 import org.mapstruct.*;
 
@@ -155,12 +155,16 @@ public abstract class DataAnalysisReportMapper {
         }
     }
 
-    /** Null-safe read of a single timing metric (ms) from a run's metadata. */
+    /**
+     * Null-safe read of a single timing metric (ms) from a run's metadata.
+     */
     private Long timing(DataAnalysisResultDTO run, RunTimingMetric metric) {
         return run.getMeta() == null ? null : run.getMeta().timing(metric);
     }
 
-    /** Aggregate runtime (mean ± SD, sample SD) across the prediction runs in this analysis. */
+    /**
+     * Aggregate runtime (mean ± SD, sample SD) across the prediction runs in this analysis.
+     */
     public ReportView.Performance mapPerformance(DataAnalysisDetailDTO run) {
         List<Long> runtimes = run.getMessages().stream()
                 .filter(m -> ModelWorkflowChatMessageType.isPrediction(m.getType()))
@@ -182,7 +186,9 @@ public abstract class DataAnalysisReportMapper {
                 formatDuration(Math.round(mean)), formatDuration(Math.round(sd)), config.runtime().overheadEnabled());
     }
 
-    /** Human-readable duration; "—" for null/negative. */
+    /**
+     * Human-readable duration; "—" for null/negative.
+     */
     protected String formatDuration(Long ms) {
         if (ms == null || ms < 0) {
             return "—";
@@ -199,7 +205,9 @@ public abstract class DataAnalysisReportMapper {
         return remaining == 0 ? minutes + " min" : minutes + " min " + remaining + " s";
     }
 
-    /** Overhead as a percentage of wall-clock total (runtime + overhead); "—" when undefined. */
+    /**
+     * Overhead as a percentage of wall-clock total (runtime + overhead); "—" when undefined.
+     */
     protected String formatPercent(Long overheadTotalMs, Long runtimeMs) {
         if (overheadTotalMs == null || runtimeMs == null) {
             return "—";

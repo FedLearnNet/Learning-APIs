@@ -24,6 +24,10 @@ public class BffCsrfFilter implements ContainerRequestFilter {
     static final String CSRF_HEADER = "X-Requested-With";
     private static final Set<String> SAFE_METHODS = Set.of(HttpMethod.GET, HttpMethod.HEAD, HttpMethod.OPTIONS);
 
+    private static boolean hasSessionCookie(ContainerRequestContext request) {
+        return request.getCookies().keySet().stream().anyMatch(name -> name.startsWith(SESSION_COOKIE_PREFIX));
+    }
+
     @Override
     public void filter(ContainerRequestContext request) {
         if (SAFE_METHODS.contains(request.getMethod())
@@ -35,9 +39,5 @@ public class BffCsrfFilter implements ContainerRequestFilter {
         request.abortWith(Response.status(Response.Status.FORBIDDEN)
                 .entity("Missing " + CSRF_HEADER + " header")
                 .build());
-    }
-
-    private static boolean hasSessionCookie(ContainerRequestContext request) {
-        return request.getCookies().keySet().stream().anyMatch(name -> name.startsWith(SESSION_COOKIE_PREFIX));
     }
 }

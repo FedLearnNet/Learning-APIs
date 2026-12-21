@@ -38,7 +38,9 @@ public final class ImportPhaseTimer {
         return new ImportPhaseTimer(phase);
     }
 
-    /** Starts the phase without a log line, for phases too small to be worth announcing twice. */
+    /**
+     * Starts the phase without a log line, for phases too small to be worth announcing twice.
+     */
     public static ImportPhaseTimer silent(String phase) {
         return new ImportPhaseTimer(phase);
     }
