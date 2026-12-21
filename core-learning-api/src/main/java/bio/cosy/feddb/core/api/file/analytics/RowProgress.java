@@ -17,13 +17,19 @@ import java.util.concurrent.TimeUnit;
  */
 final class RowProgress {
 
-    /** How often a long scan reports to the log. */
+    /**
+     * How often a long scan reports to the log.
+     */
     private static final long LOG_INTERVAL_NANOS = TimeUnit.SECONDS.toNanos(30);
 
-    /** How often it reports to whoever is watching it happen. */
+    /**
+     * How often it reports to whoever is watching it happen.
+     */
     private static final long LISTEN_INTERVAL_NANOS = TimeUnit.SECONDS.toNanos(2);
 
-    /** Rows between clock reads; a power-of-two mask keeps the check off the per-row hot path. */
+    /**
+     * Rows between clock reads; a power-of-two mask keeps the check off the per-row hot path.
+     */
     private static final long CHECK_MASK = (1L << 16) - 1L;
 
     private final String phase;
@@ -35,7 +41,9 @@ final class RowProgress {
     private long nextLogNanos = startedNanos + LOG_INTERVAL_NANOS;
     private long nextListenNanos = startedNanos + LISTEN_INTERVAL_NANOS;
 
-    /** @param detail appended to the log line, e.g. how many columns and threads are doing the work */
+    /**
+     * @param detail appended to the log line, e.g. how many columns and threads are doing the work
+     */
     RowProgress(String phase, String source, String detail, RowScanListener listener) {
         this.phase = phase;
         this.source = source;
@@ -43,7 +51,9 @@ final class RowProgress {
         this.listener = listener == null ? RowScanListener.NONE : listener;
     }
 
-    /** Records that a row is done. Costs a masked comparison on all but every 65,536th row. */
+    /**
+     * Records that a row is done. Costs a masked comparison on all but every 65,536th row.
+     */
     void rowDone(long rowCount) {
         if ((rowCount & CHECK_MASK) == 0L) {
             report(rowCount);

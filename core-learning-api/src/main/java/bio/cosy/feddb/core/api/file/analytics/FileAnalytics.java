@@ -1,24 +1,19 @@
 package bio.cosy.feddb.core.api.file.analytics;
 
 import bio.cosy.feddb.core.api.app.config.ToolConfigDataType;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.enterprise.context.ApplicationScoped;
 import org.apache.commons.csv.CSVFormat;
 import org.apache.commons.csv.CSVParser;
 import org.apache.commons.csv.CSVRecord;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.io.IOException;
 import java.io.Reader;
 import java.io.StringReader;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Stream;
 
 /**
@@ -30,6 +25,69 @@ import java.util.stream.Stream;
  */
 @ApplicationScoped
 public class FileAnalytics {
+
+    /**
+     * Maps each sanitized header back to the raw key it came from, by positional order.
+     * Built once per profiling run so that per-cell lookups stay O(1).
+     */
+    private static Map<String, String> buildSanitizedToRawKey(LinkedHashSet<String> rawKeys, List<String> headers) {
+        Map<String, String> out = new HashMap<>();
+        int idx = 0;
+        for (String raw : rawKeys) {
+            if (idx >= headers.size()) break;
+            out.put(headers.get(idx), raw);
+            idx++;
+        }
+        return out;
+    }
+
+    private static JsonNode extractJsonValue(JsonNode row, String sanitizedHeader, Map<String, String> sanitizedToRaw) {
+        if (row == null) return null;
+
+        // Common case: keys already safe/unique -> direct lookup by header
+        if (row.isObject() && row.has(sanitizedHeader)) {
+            return row.get(sanitizedHeader);
+        }
+
+        // Fallback: the header was sanitized (empty/duplicate key) -> resolve via positional mapping
+        if (row.isObject()) {
+            String raw = sanitizedToRaw.get(sanitizedHeader);
+            return raw == null ? null : row.get(raw);
+        }
+
+        // Non-object rows -> single value
+        return row;
+    }
+
+    private static List<String> sanitizeHeaders(List<String> raw) {
+        List<String> out = new ArrayList<>(raw.size());
+        Set<String> seen = new HashSet<>();
+        for (int i = 0; i < raw.size(); i++) {
+            String h = raw.get(i);
+            if (h != null) {
+                h = removeBOM(h.trim());
+            }
+            if (h == null || h.isEmpty()) {
+                h = "col_" + i;
+            }
+            // Make duplicates unique
+            String base = h;
+            int k = 1;
+            while (seen.contains(h)) {
+                h = base + "_" + (++k);
+            }
+            seen.add(h);
+            out.add(h);
+        }
+        return out;
+    }
+
+    private static String removeBOM(String s) {
+        if (s != null && !s.isEmpty() && s.charAt(0) == '\uFEFF') {
+            return s.substring(1);
+        }
+        return s;
+    }
 
     public FileProfile profile(String fileContent, ToolConfigDataType fileType) {
         CSVFormat format = CSVFormat.DEFAULT.builder()
@@ -77,11 +135,11 @@ public class FileAnalytics {
             return new FileProfile("", 0L, List.of(), List.of());
         }
 
-        final ObjectMapper mapper = new ObjectMapper();
+        final ObjectMapper mapper = new JsonMapper();
         final JsonNode root;
         try {
             root = mapper.readTree(jsonContent);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalArgumentException("Invalid JSON content", e);
         }
 
@@ -98,7 +156,7 @@ public class FileAnalytics {
         LinkedHashSet<String> rawKeys = new LinkedHashSet<>();
         for (JsonNode r : rows) {
             if (r != null && r.isObject()) {
-                r.fieldNames().forEachRemaining(rawKeys::add);
+                r.propertyNames().iterator().forEachRemaining(rawKeys::add);
             }
         }
 
@@ -122,6 +180,8 @@ public class FileAnalytics {
         return profiler.finish();
     }
 
+    // ---------- Header sanitization ----------
+
     /**
      * Profiles already parsed rows without serializing the complete table to an
      * intermediate JSON document. Prefer {@link #newProfiler} where the caller is the one producing
@@ -133,7 +193,7 @@ public class FileAnalytics {
     }
 
     /**
-     * @param source       what is being profiled, for the progress log
+     * @param source what is being profiled, for the progress log
      */
     public FileProfile profileRows(
             List<String> columns,
@@ -143,70 +203,5 @@ public class FileAnalytics {
         RowProfiler profiler = RowProfiler.of(columns, source);
         rows.forEach(profiler::acceptRow);
         return profiler.finish();
-    }
-
-    /**
-     * Maps each sanitized header back to the raw key it came from, by positional order.
-     * Built once per profiling run so that per-cell lookups stay O(1).
-     */
-    private static Map<String, String> buildSanitizedToRawKey(LinkedHashSet<String> rawKeys, List<String> headers) {
-        Map<String, String> out = new HashMap<>();
-        int idx = 0;
-        for (String raw : rawKeys) {
-            if (idx >= headers.size()) break;
-            out.put(headers.get(idx), raw);
-            idx++;
-        }
-        return out;
-    }
-
-    private static JsonNode extractJsonValue(JsonNode row, String sanitizedHeader, Map<String, String> sanitizedToRaw) {
-        if (row == null) return null;
-
-        // Common case: keys already safe/unique -> direct lookup by header
-        if (row.isObject() && row.has(sanitizedHeader)) {
-            return row.get(sanitizedHeader);
-        }
-
-        // Fallback: the header was sanitized (empty/duplicate key) -> resolve via positional mapping
-        if (row.isObject()) {
-            String raw = sanitizedToRaw.get(sanitizedHeader);
-            return raw == null ? null : row.get(raw);
-        }
-
-        // Non-object rows -> single value
-        return row;
-    }
-
-    // ---------- Header sanitization ----------
-
-    private static List<String> sanitizeHeaders(List<String> raw) {
-        List<String> out = new ArrayList<>(raw.size());
-        Set<String> seen = new HashSet<>();
-        for (int i = 0; i < raw.size(); i++) {
-            String h = raw.get(i);
-            if (h != null) {
-                h = removeBOM(h.trim());
-            }
-            if (h == null || h.isEmpty()) {
-                h = "col_" + i;
-            }
-            // Make duplicates unique
-            String base = h;
-            int k = 1;
-            while (seen.contains(h)) {
-                h = base + "_" + (++k);
-            }
-            seen.add(h);
-            out.add(h);
-        }
-        return out;
-    }
-
-    private static String removeBOM(String s) {
-        if (s != null && !s.isEmpty() && s.charAt(0) == '\uFEFF') {
-            return s.substring(1);
-        }
-        return s;
     }
 }

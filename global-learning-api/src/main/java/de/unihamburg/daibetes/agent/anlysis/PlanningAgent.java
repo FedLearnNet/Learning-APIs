@@ -5,13 +5,11 @@ import bio.cosy.feddb.core.api.model.workflow.chat.ModelWorkflowChatMessageDTO;
 import bio.cosy.feddb.core.api.model.workflow.chat.PlanStep;
 import bio.cosy.feddb.core.api.model.workflow.chat.ReasoningDTO;
 import bio.cosy.feddb.core.api.store.StoreDTO;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import de.unihamburg.daibetes.agent.anlysis.bots.*;
 import de.unihamburg.daibetes.agent.anlysis.tools.*;
 import de.unihamburg.daibetes.api.analysis.DataAnalysisBO;
 import de.unihamburg.daibetes.api.analysis.chat.hitl.HumanInTheLoopRequestBO;
 import de.unihamburg.daibetes.api.analysis.chat.hitl.HumanInTheLoopRequestDTO;
-import de.unihamburg.daibetes.services.research.ResearchService;
 import dev.langchain4j.data.message.ChatMessage;
 import dev.langchain4j.data.message.UserMessage;
 import dev.langchain4j.store.memory.chat.ChatMemoryStore;
@@ -20,6 +18,8 @@ import io.smallrye.mutiny.subscription.MultiEmitter;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import org.apache.commons.lang3.StringUtils;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -69,7 +69,7 @@ public class PlanningAgent {
     @Inject
     HumanInTheLoopRequestBO humanInTheLoopRequestBO;
 
-    private final ObjectMapper om = new ObjectMapper();
+    private final ObjectMapper om = new JsonMapper();
 
     public AgentResult planAnswer(Long workflowId,
                                   String keycloakId,

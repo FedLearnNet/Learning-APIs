@@ -94,6 +94,9 @@ public interface SchemaNodeMapper extends BaseMapper<LocalSchemaNodeDTO, SchemaN
     @Mappings({
             @Mapping(target = "childNodes", source = "entity", qualifiedByName = "mapChildren"),
             @Mapping(target = "globalVersion", source = "entity.version"),
+            // only known to the global schema service, see GlobalSchemaServiceMapper
+            @Mapping(target = "globalCreatedAt", ignore = true),
+            @Mapping(target = "globalUpdatedAt", ignore = true)
     })
     LocalSchemaRootNodeDTO entityToRoot(SchemaNodeEntity entity);
 

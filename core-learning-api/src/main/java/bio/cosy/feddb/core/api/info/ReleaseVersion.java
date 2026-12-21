@@ -19,15 +19,11 @@ public class ReleaseVersion implements Comparable<ReleaseVersion> {
             .thenComparingInt(ReleaseVersion::getPatch)
             .thenComparing(ReleaseVersion::getStage)
             .thenComparingInt(ReleaseVersion::getRc);
-
-    public enum Stage {DEV, RC, RELEASE}
-
     private final int major;
     private final int minor;
     private final int patch;
     private final Stage stage;
     private final int rc;
-
     private ReleaseVersion(int major, int minor, int patch, Stage stage, int rc) {
         this.major = major;
         this.minor = minor;
@@ -63,4 +59,6 @@ public class ReleaseVersion implements Comparable<ReleaseVersion> {
     public int compareTo(ReleaseVersion other) {
         return ORDER.compare(this, other);
     }
+
+    public enum Stage {DEV, RC, RELEASE}
 }

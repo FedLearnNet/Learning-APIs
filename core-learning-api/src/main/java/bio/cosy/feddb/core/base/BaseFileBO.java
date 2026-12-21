@@ -6,7 +6,6 @@ import bio.cosy.feddb.core.api.file.FileResult;
 import bio.cosy.feddb.core.api.file.analytics.FileAnalytics;
 import bio.cosy.feddb.core.api.file.analytics.FileProfile;
 import bio.cosy.feddb.core.api.file.analytics.FileTypeAnalyzer;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import io.quarkus.hibernate.orm.panache.PanacheRepository;
 import io.quarkus.logging.Log;
 import jakarta.inject.Inject;
@@ -14,6 +13,8 @@ import jakarta.ws.rs.NotFoundException;
 import org.apache.commons.lang3.RandomStringUtils;
 import org.jboss.resteasy.reactive.multipart.FileUpload;
 import org.jboss.resteasy.reactive.server.multipart.FormValue;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.io.*;
 import java.nio.file.Files;
@@ -278,7 +279,7 @@ public abstract class BaseFileBO<Dto extends BaseDTO, Entity extends BaseFileEnt
                 }
             case CSV, TSV, JSON: {
                 FileProfile profile = getFileStatistics(entity);
-                ObjectMapper mapper = new ObjectMapper();
+                ObjectMapper mapper = new JsonMapper();
                 try {
                     return mapper.writeValueAsString(profile);
                 } catch (Exception e) {

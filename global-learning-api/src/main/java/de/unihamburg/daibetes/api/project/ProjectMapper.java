@@ -104,7 +104,8 @@ public interface ProjectMapper extends BaseMapper<ProjectDetailDTO, ProjectEntit
             @Mapping(target = "workflowId", ignore = true),
             @Mapping(target = "file", ignore = true),
             @Mapping(target = "globalUniqueQueryId", ignore = true),
-            @Mapping(target = "exportConfig", ignore = true)
+            @Mapping(target = "exportConfig", ignore = true),
+            @Mapping(target = "treSource", ignore = true)
     })
     ProjectDetailDTO createToDTO(ProjectCreateDTO projectCreateDTO);
 

@@ -9,11 +9,11 @@ import bio.cosy.feddb.local.api.importer.connector.ConnectorDTO;
 import bio.cosy.feddb.local.api.importer.files.table.TableDataGroup;
 import bio.cosy.feddb.local.api.importer.run.AppTransformerSessionFailure;
 import bio.cosy.feddb.local.config.FLNetClientConfig;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -58,7 +58,9 @@ public class AppTransformerBatchBO {
         return jsonBytes(rows).length;
     }
 
-    /** Reserve the longest possible batch id, so every actual message fits this budget. */
+    /**
+     * Reserve the longest possible batch id, so every actual message fits this budget.
+     */
     public long rowsBudget(ConnectorTransformerDTO transformer) {
         long overhead = jsonBytes(messageOf(Long.MIN_VALUE, transformer, List.of())).length - 2L;
         long budget = maxMessageBytes() - overhead;
@@ -96,7 +98,7 @@ public class AppTransformerBatchBO {
     }
 
     private AppMessageWrapperDTO<StartRunDTO> messageOf(Long batchId, ConnectorTransformerDTO transformer,
-                                                       List<Map<String, Object>> rows) {
+                                                        List<Map<String, Object>> rows) {
         StartRunDTO start = new StartRunDTO();
         start.setId(batchId);
         start.setStatus(RunStatusTypes.PENDING);
@@ -129,7 +131,7 @@ public class AppTransformerBatchBO {
     private byte[] jsonBytes(Object value) {
         try {
             return objectMapper.writeValueAsBytes(value);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new AppTransformerSessionFailure("Could not serialize app transformer input", e);
         }
     }

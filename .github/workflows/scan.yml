@@ -6,7 +6,7 @@ on:
       tag:
         description: Image tag to scan
         type: choice
-        options: [latest, staging]
+        options: [ latest, staging ]
         default: latest
   workflow_call:
     inputs:
@@ -36,7 +36,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        image: [global-learning-api, local-learning-api, datamodeler-api]
+        image: [ global-learning-api, local-learning-api, datamodeler-api ]
         # Scheduled runs have no inputs and scan both published tags
         tag: ${{ fromJSON(inputs.tag && format('["{0}"]', inputs.tag) || '["latest", "staging"]') }}
     steps:
