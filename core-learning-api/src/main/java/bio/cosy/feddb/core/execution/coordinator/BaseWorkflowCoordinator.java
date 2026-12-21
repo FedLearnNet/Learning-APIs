@@ -32,15 +32,12 @@ public abstract class BaseWorkflowCoordinator<
 
     // Waiting for their turn; a step that started belongs to the step coordinator until it ends.
     private static final Set<RunStatusTypes> WAITING = EnumSet.of(RunStatusTypes.PENDING, RunStatusTypes.INITIALIZED);
-
-    @Inject
-    ExecutionEventPublisher events;
-
     @Inject
     public RunAO runAO;
-
     @Inject
     public StepAO stepAO;
+    @Inject
+    ExecutionEventPublisher events;
 
     @Transactional
     public void onRunStartedTransactional(RunStartedEvent event) {

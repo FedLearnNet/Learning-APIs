@@ -14,11 +14,7 @@ import jakarta.inject.Inject;
 import org.apache.commons.lang3.StringUtils;
 
 import java.lang.reflect.Array;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 @ApplicationScoped
 public class MappingBO {
@@ -170,18 +166,18 @@ public class MappingBO {
         List<Long> schemaIds = schemaMapping == null
                 ? List.of()
                 : schemaMapping.stream()
-                  .filter(mapping -> mapping != null)
-                  .flatMap(mapping -> {
-                      if (mapping.getValueMappingConfig() == null) {
-                          return java.util.stream.Stream.of(mapping.getSchemaId());
-                      }
-                      return valueTargets(mapping).stream()
-                              .filter(target -> target != null)
-                              .map(ConnectorValueTargetDTO::getSchemaId);
-                  })
-                  .filter(id -> id != null)
-                  .distinct()
-                  .toList();
+                .filter(mapping -> mapping != null)
+                .flatMap(mapping -> {
+                    if (mapping.getValueMappingConfig() == null) {
+                        return java.util.stream.Stream.of(mapping.getSchemaId());
+                    }
+                    return valueTargets(mapping).stream()
+                            .filter(target -> target != null)
+                            .map(ConnectorValueTargetDTO::getSchemaId);
+                })
+                .filter(id -> id != null)
+                .distinct()
+                .toList();
 
         return loadValidationNodes(schemaIds);
     }

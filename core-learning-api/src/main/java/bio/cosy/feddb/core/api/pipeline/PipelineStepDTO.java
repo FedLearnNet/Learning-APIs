@@ -10,14 +10,13 @@ import java.util.Date;
 @Data
 public class PipelineStepDTO extends BaseDTO {
 
-    private StepName name;
-    private PipelineStatus stepStatus;
-    private String logs;
-
     public Date startedAt;
     public Date finishedAt;
     public String errorCode;
     public String errorMessage;
+    private StepName name;
+    private PipelineStatus stepStatus;
+    private String logs;
     private Integer progress;
 
     private Long pipelineId;

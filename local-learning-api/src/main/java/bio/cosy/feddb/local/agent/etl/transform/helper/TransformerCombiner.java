@@ -6,20 +6,12 @@ import bio.cosy.feddb.local.api.importer.functions.FunctionParameterDTO;
 import bio.cosy.feddb.local.api.importer.functions.FunctionParameterUsage;
 import bio.cosy.feddb.local.api.importer.functions.FunctionRegistry;
 import bio.cosy.feddb.local.api.importer.transformer.ConnectorTransformerDTO;
-import tools.jackson.databind.ObjectMapper;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
+import java.util.*;
 
 import static bio.cosy.feddb.local.api.importer.functions.managed.AbstractManagedFunction.VALUE_PREFIX;
 
@@ -31,7 +23,7 @@ public class TransformerCombiner {
 
     @Inject
     ObjectMapper objectMapper;
-    
+
     public ConnectorTransformerDTO normalize(ConnectorTransformerDTO transformer) {
         Map<String, Object> inputMapping = new LinkedHashMap<>(transformer.getInputMapping() == null ? Map.of() : transformer.getInputMapping());
         Map<String, Object> hyperparams = new LinkedHashMap<>(transformer.getHyperparams() == null ? Map.of() : transformer.getHyperparams());
@@ -84,7 +76,7 @@ public class TransformerCombiner {
     }
 
     private ConnectorTransformerDTO combineTarget(List<ConnectorTransformerDTO> combined, ConnectorTransformerDTO transformer,
-                                                         String column) {
+                                                  String column) {
         for (int index = combined.size() - 1; index >= 0; index--) {
             ConnectorTransformerDTO candidate = combined.get(index);
             if (isCellTransformer(candidate)

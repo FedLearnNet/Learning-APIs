@@ -1,7 +1,5 @@
 package de.unihamburg.daibetes;
 
-import bio.cosy.feddb.core.security.Roles;
-import io.quarkus.test.security.TestSecurity;
 import bio.cosy.feddb.core.api.datamodler.datatype.DataTypeNodeDTO;
 import bio.cosy.feddb.core.api.datamodler.datatype.DataTypes;
 import bio.cosy.feddb.core.api.datamodler.datatype.DummyDataRequestDTO;
@@ -13,7 +11,9 @@ import bio.cosy.feddb.core.api.datamodler.validation.DataTypeValidationDTO;
 import bio.cosy.feddb.core.api.datamodler.validation.DataTypeValidationType;
 import bio.cosy.feddb.core.api.project.PatientExportFeatureDTO;
 import bio.cosy.feddb.core.api.project.SelectedDataIdsDTO;
+import bio.cosy.feddb.core.security.Roles;
 import io.quarkus.test.junit.QuarkusTest;
+import io.quarkus.test.security.TestSecurity;
 import io.restassured.http.ContentType;
 import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Order;

@@ -1,6 +1,5 @@
 package de.unihamburg.daibetes.api.analysis.llm;
 
-import de.unihamburg.daibetes.agent.anlysis.pojo.FileResultAnalyzer;
 import de.unihamburg.daibetes.api.auth.UserIdentity;
 import io.smallrye.mutiny.Multi;
 import io.smallrye.mutiny.Uni;

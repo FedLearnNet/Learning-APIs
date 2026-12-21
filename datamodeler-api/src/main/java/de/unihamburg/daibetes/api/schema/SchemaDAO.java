@@ -34,18 +34,18 @@ public class SchemaDAO extends BaseDAO<SchemaNodeDTO, SchemaEdgeDTO, SchemaMappe
     public Multi<SchemaNodeDetailDTO> findAllDetail(int page, int pageSize) {
         String cypher = CypherTemplate.of("""
                         MATCH (n:${SCHEMA_LABEL})
-
+                        
                         OPTIONAL MATCH (n)-[:${SCHEMA_TO_ONTOLOGY_REL}]->(o:${ONTO_LABEL})
                         OPTIONAL MATCH (n)-[:${SCHEMA_TO_DATA_TYPE_REL}]->(dt:${DATA_LABEL})
                         OPTIONAL MATCH (parent:${SCHEMA_LABEL})-[:${SUB_SCHEMA_REL}]->(n)
                         OPTIONAL MATCH (n)-[:${SUB_SCHEMA_REL}]->(child:${SCHEMA_LABEL})
-
+                        
                         WITH n,
                              head(collect(DISTINCT o))                      AS ontology,
                              head(collect(DISTINCT dt))                     AS dataType,
                              head(collect(DISTINCT parent.${ID_PROP}))      AS parentId,
                              collect(DISTINCT child.${ID_PROP})             AS childrenIds
-
+                        
                         RETURN
                             n           AS node,
                             ontology    AS ontology,
@@ -80,18 +80,18 @@ public class SchemaDAO extends BaseDAO<SchemaNodeDTO, SchemaEdgeDTO, SchemaMappe
 
         String cypher = CypherTemplate.of("""
                         MATCH (n:${SCHEMA_LABEL} {${ID_PROP}: $id})
-
+                        
                         OPTIONAL MATCH (n)-[:${SCHEMA_TO_ONTOLOGY_REL}]->(o:${ONTO_LABEL})
                         OPTIONAL MATCH (n)-[:${SCHEMA_TO_DATA_TYPE_REL}]->(dt:${DATA_LABEL})
                         OPTIONAL MATCH (parent:${SCHEMA_LABEL})-[:${SUB_SCHEMA_REL}]->(n)
                         OPTIONAL MATCH (n)-[:${SUB_SCHEMA_REL}]->(child:${SCHEMA_LABEL})
-
+                        
                         WITH n,
                              head(collect(DISTINCT o))                      AS ontology,
                              head(collect(DISTINCT dt))                     AS dataType,
                              head(collect(DISTINCT parent.${ID_PROP}))      AS parentId,
                              collect(DISTINCT child.${ID_PROP})             AS childrenIds
-
+                        
                         RETURN
                             n           AS node,
                             ontology    AS ontology,
@@ -123,18 +123,18 @@ public class SchemaDAO extends BaseDAO<SchemaNodeDTO, SchemaEdgeDTO, SchemaMappe
                         MATCH (n:${SCHEMA_LABEL} {${ID_PROP}: $unique_id})
                         MATCH path = (n)<-[:${SUB_SCHEMA_REL}*0..]-(root:${SCHEMA_LABEL})
                         WHERE root.isRoot = true
-
+                        
                         OPTIONAL MATCH (root)-[:${SCHEMA_TO_ONTOLOGY_REL}]->(o:${ONTO_LABEL})
                         OPTIONAL MATCH (root)-[:${SCHEMA_TO_DATA_TYPE_REL}]->(dt:${DATA_LABEL})
                         OPTIONAL MATCH (parent:${SCHEMA_LABEL})-[:${SUB_SCHEMA_REL}]->(root)
                         OPTIONAL MATCH (root)-[:${SUB_SCHEMA_REL}]->(child:${SCHEMA_LABEL})
-
+                        
                         WITH root AS node,
                              head(collect(DISTINCT o))                      AS ontology,
                              head(collect(DISTINCT dt))                     AS dataType,
                              head(collect(DISTINCT parent.${ID_PROP}))      AS parentId,
                              collect(DISTINCT child.${ID_PROP})             AS childrenIds
-
+                        
                         RETURN
                             node,
                             ontology,
@@ -162,16 +162,16 @@ public class SchemaDAO extends BaseDAO<SchemaNodeDTO, SchemaEdgeDTO, SchemaMappe
         String cypher = CypherTemplate.of("""
                         MATCH (root:${SCHEMA_LABEL})
                         WHERE root.isRoot = true
-
+                        
                         OPTIONAL MATCH (root)-[:${SCHEMA_TO_ONTOLOGY_REL}]->(o:${ONTO_LABEL})
                         OPTIONAL MATCH (root)-[:${SCHEMA_TO_DATA_TYPE_REL}]->(dt:${DATA_LABEL})
                         OPTIONAL MATCH (root)-[:${SUB_SCHEMA_REL}]->(child:${SCHEMA_LABEL})
-
+                        
                         WITH root AS node,
                              head(collect(DISTINCT o))                      AS ontology,
                              head(collect(DISTINCT dt))                     AS dataType,
                              collect(DISTINCT child.${ID_PROP})             AS childrenIds
-
+                        
                         RETURN
                             node,
                             ontology,
@@ -257,10 +257,10 @@ public class SchemaDAO extends BaseDAO<SchemaNodeDTO, SchemaEdgeDTO, SchemaMappe
         }
 
         String cypher = CypherTemplate.of("""
-            MATCH (root:${SCHEMA_LABEL} {${ID_PROP}: $unique_id})
-            MATCH (root)-[:${SUB_SCHEMA_REL}*0..]->(n:${SCHEMA_LABEL})
-            RETURN DISTINCT n.${ID_PROP} AS id
-            """)
+                        MATCH (root:${SCHEMA_LABEL} {${ID_PROP}: $unique_id})
+                        MATCH (root)-[:${SUB_SCHEMA_REL}*0..]->(n:${SCHEMA_LABEL})
+                        RETURN DISTINCT n.${ID_PROP} AS id
+                        """)
                 .bind("SCHEMA_LABEL", getNodeLabel())
                 .bind("ID_PROP", idPropertyName)
                 .bind("SUB_SCHEMA_REL", getEdgeLabel())
@@ -280,18 +280,18 @@ public class SchemaDAO extends BaseDAO<SchemaNodeDTO, SchemaEdgeDTO, SchemaMappe
         String cypher = CypherTemplate.of("""
                         MATCH (parent:${SCHEMA_LABEL} {${ID_PROP}: $parent_id})
                         MATCH (parent)-[:${SUB_SCHEMA_REL}]->(child:${SCHEMA_LABEL})
-
+                        
                         OPTIONAL MATCH (child)-[:${SCHEMA_TO_ONTOLOGY_REL}]->(o:${ONTO_LABEL})
                         OPTIONAL MATCH (child)-[:${SCHEMA_TO_DATA_TYPE_REL}]->(dt:${DATA_LABEL})
                         OPTIONAL MATCH (p:${SCHEMA_LABEL})-[:${SUB_SCHEMA_REL}]->(child)
                         OPTIONAL MATCH (child)-[:${SUB_SCHEMA_REL}]->(cChild:${SCHEMA_LABEL})
-
+                        
                         WITH child AS node,
                              head(collect(DISTINCT o))                      AS ontology,
                              head(collect(DISTINCT dt))                     AS dataType,
                              head(collect(DISTINCT p.${ID_PROP}))           AS parentId,
                              collect(DISTINCT cChild.${ID_PROP})            AS childrenIds
-
+                        
                         RETURN
                             node,
                             ontology,
@@ -320,21 +320,21 @@ public class SchemaDAO extends BaseDAO<SchemaNodeDTO, SchemaEdgeDTO, SchemaMappe
         String cypher = CypherTemplate.of("""
                         MATCH (onto:${ONTO_LABEL} {${ID_PROP}: $onto_id})
                         MATCH (s:${SCHEMA_LABEL})-[:${SCHEMA_TO_ONTOLOGY_REL}]->(onto)
-
+                        
                         MATCH (s)<-[:${SUB_SCHEMA_REL}*0..]-(root:${SCHEMA_LABEL})
                         WHERE root.isRoot = true
-
+                        
                         OPTIONAL MATCH (root)-[:${SCHEMA_TO_ONTOLOGY_REL}]->(o:${ONTO_LABEL})
                         OPTIONAL MATCH (root)-[:${SCHEMA_TO_DATA_TYPE_REL}]->(dt:${DATA_LABEL})
                         OPTIONAL MATCH (p:${SCHEMA_LABEL})-[:${SUB_SCHEMA_REL}]->(root)
                         OPTIONAL MATCH (root)-[:${SUB_SCHEMA_REL}]->(child:${SCHEMA_LABEL})
-
+                        
                         WITH root AS node,
                              head(collect(DISTINCT o))                      AS ontology,
                              head(collect(DISTINCT dt))                     AS dataType,
                              head(collect(DISTINCT p.${ID_PROP}))           AS parentId,
                              collect(DISTINCT child.${ID_PROP})             AS childrenIds
-
+                        
                         RETURN
                             node,
                             ontology,
@@ -365,47 +365,47 @@ public class SchemaDAO extends BaseDAO<SchemaNodeDTO, SchemaEdgeDTO, SchemaMappe
 
         String cypher = CypherTemplate.of("""
                         MATCH (n:${SCHEMA_LABEL} {${ID_PROP}: $id})
-
+                        
                         OPTIONAL MATCH (p:${SCHEMA_LABEL})-[pr:${SUB_SCHEMA_REL}]->(n)
                         DELETE pr
-
+                        
                         // delete existing children relations
                         WITH n
                         OPTIONAL MATCH (n)-[cr:${SUB_SCHEMA_REL}]->(:${SCHEMA_LABEL})
                         DELETE cr
-
+                        
                         WITH n
                         OPTIONAL MATCH (n)-[or:${SCHEMA_TO_ONTOLOGY_REL}]->(:${ONTO_LABEL})
                         DELETE or
-
+                        
                         WITH n
                         OPTIONAL MATCH (n)-[dr:${SCHEMA_TO_DATA_TYPE_REL}]->(:${DATA_LABEL})
                         DELETE dr
-
+                        
                         WITH n
-
+                        
                         FOREACH (pid IN CASE WHEN $parentId IS NULL THEN [] ELSE [$parentId] END |
                             MERGE (p:${SCHEMA_LABEL} {${ID_PROP}: pid})
                             MERGE (p)-[:${SUB_SCHEMA_REL}]->(n)
                         )
-
+                        
                         FOREACH (cid IN $childrenIds |
                             MERGE (c:${SCHEMA_LABEL} {${ID_PROP}: cid})
                             MERGE (n)-[:${SUB_SCHEMA_REL}]->(c)
                         )
-
+                        
                         FOREACH (oid IN CASE WHEN $ontologyId IS NULL THEN [] ELSE [$ontologyId] END |
                             MERGE (o:${ONTO_LABEL} {${ID_PROP}: oid})
                             MERGE (n)-[:${SCHEMA_TO_ONTOLOGY_REL}]->(o)
                         )
-
+                        
                         FOREACH (did IN CASE WHEN $dataTypeId IS NULL THEN [] ELSE [$dataTypeId] END |
                             MERGE (dt:${DATA_LABEL} {${ID_PROP}: did})
                             MERGE (n)-[:${SCHEMA_TO_DATA_TYPE_REL}]->(dt)
                         )
-
+                        
                         SET n.${NODE_HASH_PROP} = $nodeHash
-
+                        
                         RETURN n
                         """)
                 .bind("SCHEMA_LABEL", SchemaNodeDTO.nodeLabel())
@@ -535,7 +535,7 @@ public class SchemaDAO extends BaseDAO<SchemaNodeDTO, SchemaEdgeDTO, SchemaMappe
     /**
      * Check if a schema node exists with same properties AND parent relationship.
      * Must be called with no ID set!
-     *
+     * <p>
      * Handles two cases:
      * 1. Node HAS a parent: Check for existing node with matching parentId relationship
      * 2. Node has NO parent: Check for existing root-like node with no parent relationship

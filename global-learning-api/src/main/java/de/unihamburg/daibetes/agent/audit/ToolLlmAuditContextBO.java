@@ -1,14 +1,7 @@
 package de.unihamburg.daibetes.agent.audit;
 
 import bio.cosy.feddb.core.api.app.AppPublishInfoDTO;
-import bio.cosy.feddb.core.api.pipeline.MalwareFindingDTO;
-import bio.cosy.feddb.core.api.pipeline.MalwareScanResultDTO;
-import bio.cosy.feddb.core.api.pipeline.SastFindingDTO;
-import bio.cosy.feddb.core.api.pipeline.SastScanResultDTO;
-import bio.cosy.feddb.core.api.pipeline.SecurityScanResultDTO;
-import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.ObjectMapper;
-import tools.jackson.databind.SerializationFeature;
+import bio.cosy.feddb.core.api.pipeline.*;
 import de.unihamburg.daibetes.agent.audit.pojo.ToolLlmAuditInput;
 import de.unihamburg.daibetes.agent.audit.pojo.ToolLlmAuditSourceSection;
 import de.unihamburg.daibetes.agent.audit.source.ToolSourceFile;
@@ -20,15 +13,11 @@ import jakarta.inject.Inject;
 import org.apache.commons.codec.digest.DigestUtils;
 import org.apache.commons.lang3.StringUtils;
 import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.SerializationFeature;
 
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.Comparator;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 
 @ApplicationScoped
 public class ToolLlmAuditContextBO {

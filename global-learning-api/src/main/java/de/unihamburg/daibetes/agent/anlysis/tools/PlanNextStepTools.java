@@ -5,8 +5,6 @@ import bio.cosy.feddb.core.api.app.config.ToolHyperParamConfigDTO;
 import bio.cosy.feddb.core.api.app.config.ToolInputConfigDTO;
 import bio.cosy.feddb.core.api.model.chat.ToolDTO;
 import bio.cosy.feddb.core.api.store.StoreDTO;
-import tools.jackson.databind.ObjectMapper;
-import tools.jackson.databind.json.JsonMapper;
 import de.unihamburg.daibetes.agent.store.StoreIngestor;
 import de.unihamburg.daibetes.api.analysis.chat.DataAnalysisChatMessageBO;
 import de.unihamburg.daibetes.api.app.version.FederatedAppVersionBO;
@@ -20,6 +18,8 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.util.*;
 import java.util.stream.Collectors;

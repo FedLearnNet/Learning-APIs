@@ -4,6 +4,7 @@ import io.quarkus.security.identity.SecurityIdentity;
 import io.quarkus.vertx.http.runtime.security.HttpSecurityPolicy;
 import io.smallrye.mutiny.Uni;
 import io.vertx.ext.web.RoutingContext;
+
 import java.util.List;
 import java.util.Optional;
 import java.util.regex.Pattern;
@@ -20,6 +21,41 @@ import java.util.regex.Pattern;
  * They should also carry {@code @RolesAllowed(ToolApiKeyAuthenticationMechanism.ROLE)}
  */
 public abstract class BaseToolEndpointSecurityPolicy implements HttpSecurityPolicy {
+
+    /**
+     * Returns the grant a request needs, or empty if it is not a tool endpoint.
+     *
+     * @param upgrade the request's {@code Upgrade} header, used to tell WebSocket rules apart
+     */
+    protected static Optional<RequestGrant> match(List<Rule> rules, String method, String path, String upgrade) {
+        return rules.stream()
+                .map(rule -> rule.match(method, path, upgrade))
+                .flatMap(Optional::stream)
+                .findFirst();
+    }
+
+    protected static Rule post(Scope scope, String path) {
+        return new Rule("POST", Pattern.compile("^" + path + "/?$", Pattern.CASE_INSENSITIVE), false, scope, false);
+    }
+
+    protected static Rule put(Scope scope, String path) {
+        return new Rule("PUT", Pattern.compile("^" + path + "/?$", Pattern.CASE_INSENSITIVE), false, scope, false);
+    }
+
+    protected static Rule get(Scope scope, String path) {
+        return new Rule("GET", Pattern.compile("^" + path + "/?$", Pattern.CASE_INSENSITIVE), false, scope, false);
+    }
+
+    protected static Rule websocket(Scope scope, String path) {
+        return new Rule("GET", Pattern.compile("^" + path + "/?$", Pattern.CASE_INSENSITIVE), true, scope, false);
+    }
+
+    /**
+     * Like {@link #websocket} on an endpoint users call as well; only an API key must match the scope and run id.
+     */
+    protected static Rule websocketAlsoForUsers(Scope scope, String path) {
+        return new Rule("GET", Pattern.compile("^" + path + "/?$", Pattern.CASE_INSENSITIVE), true, scope, true);
+    }
 
     protected abstract List<Rule> rules();
 
@@ -56,39 +92,8 @@ public abstract class BaseToolEndpointSecurityPolicy implements HttpSecurityPoli
     }
 
     /**
-     * Returns the grant a request needs, or empty if it is not a tool endpoint.
-     *
-     * @param upgrade the request's {@code Upgrade} header, used to tell WebSocket rules apart
+     * The scope and run id an API key must have to call the matched endpoint, and whether users may call it too.
      */
-    protected static Optional<RequestGrant> match(List<Rule> rules, String method, String path, String upgrade) {
-        return rules.stream()
-                .map(rule -> rule.match(method, path, upgrade))
-                .flatMap(Optional::stream)
-                .findFirst();
-    }
-
-    protected static Rule post(Scope scope, String path) {
-        return new Rule("POST", Pattern.compile("^" + path + "/?$", Pattern.CASE_INSENSITIVE), false, scope, false);
-    }
-
-    protected static Rule put(Scope scope, String path) {
-        return new Rule("PUT", Pattern.compile("^" + path + "/?$", Pattern.CASE_INSENSITIVE), false, scope, false);
-    }
-
-    protected static Rule get(Scope scope, String path) {
-        return new Rule("GET", Pattern.compile("^" + path + "/?$", Pattern.CASE_INSENSITIVE), false, scope, false);
-    }
-
-    protected static Rule websocket(Scope scope, String path) {
-        return new Rule("GET", Pattern.compile("^" + path + "/?$", Pattern.CASE_INSENSITIVE), true, scope, false);
-    }
-
-    /** Like {@link #websocket} on an endpoint users call as well; only an API key must match the scope and run id. */
-    protected static Rule websocketAlsoForUsers(Scope scope, String path) {
-        return new Rule("GET", Pattern.compile("^" + path + "/?$", Pattern.CASE_INSENSITIVE), true, scope, true);
-    }
-
-    /** The scope and run id an API key must have to call the matched endpoint, and whether users may call it too. */
     public record RequestGrant(Scope scope, Long runId, boolean usersAllowed) {
     }
 

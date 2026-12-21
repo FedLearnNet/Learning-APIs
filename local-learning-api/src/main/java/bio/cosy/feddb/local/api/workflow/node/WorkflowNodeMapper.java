@@ -6,11 +6,11 @@ import bio.cosy.feddb.core.api.workflow.node.WorkflowNodeDetailDTO;
 import bio.cosy.feddb.core.api.workflow.node.WorkflowPositionDTO;
 import bio.cosy.feddb.core.base.BaseMapper;
 import bio.cosy.feddb.local.helper.QuarkusMappingConfig;
-import tools.jackson.databind.ObjectMapper;
-import tools.jackson.databind.json.JsonMapper;
 import org.mapstruct.*;
 import org.mapstruct.factory.Mappers;
 import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 
 @Mapper(config = QuarkusMappingConfig.class)
 public interface WorkflowNodeMapper extends BaseMapper<WorkflowNodeDTO, WorkflowNodeEntity> {

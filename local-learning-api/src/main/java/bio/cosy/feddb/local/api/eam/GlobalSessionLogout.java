@@ -27,6 +27,10 @@ public class GlobalSessionLogout {
     @ConfigProperty(name = "quarkus.oidc-client.global-websocket.credentials.secret")
     Optional<String> clientSecret;
 
+    private static String encode(String value) {
+        return URLEncoder.encode(value, StandardCharsets.UTF_8);
+    }
+
     void logout(String refreshToken) {
         HttpRequest request = logoutRequest(refreshToken);
         try (HttpClient client = HttpClient.newBuilder().connectTimeout(TIMEOUT).build()) {
@@ -58,9 +62,5 @@ public class GlobalSessionLogout {
                 .header("Content-Type", "application/x-www-form-urlencoded")
                 .POST(HttpRequest.BodyPublishers.ofString(form))
                 .build();
-    }
-
-    private static String encode(String value) {
-        return URLEncoder.encode(value, StandardCharsets.UTF_8);
     }
 }

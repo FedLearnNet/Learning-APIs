@@ -5,18 +5,14 @@ import bio.cosy.feddb.local.api.cohort.AutoSubscriberBO;
 import bio.cosy.feddb.local.api.cohort.CohortAO;
 import bio.cosy.feddb.local.api.cohort.CohortEntity;
 import bio.cosy.feddb.local.api.cohort.patient.PatientAO;
-import bio.cosy.feddb.local.api.cohort.permission.AutoMetricsAccess;
-import bio.cosy.feddb.local.api.cohort.permission.AutoStatisticsAccess;
-import bio.cosy.feddb.local.api.cohort.permission.AutoTrainingAccess;
 import bio.cosy.feddb.local.api.importer.connector.ConnectorDTO;
 import bio.cosy.feddb.local.api.importer.run.ConnectorRunBO;
 import bio.cosy.feddb.local.api.importer.run.ConnectorRunDTO;
 import bio.cosy.feddb.local.api.importer.run.patientlog.ConnectorRunPatientLogBO;
-import bio.cosy.feddb.local.api.importer.run.patientlog.ConnectorRunPatientLogDTO;
 import bio.cosy.feddb.local.api.schema.schemanode.SchemaNodeAO;
 import bio.cosy.feddb.local.api.schema.schemanode.SchemaNodeEntity;
 import bio.cosy.feddb.local.config.FLNetClientConfig;
-import tools.jackson.databind.ObjectMapper;
+import bio.cosy.feddb.local.services.datamodler.GlobalSchemaSubscriptionService;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.junit.QuarkusMock;
 import io.quarkus.test.junit.QuarkusTest;
@@ -28,8 +24,7 @@ import jakarta.ws.rs.core.Response;
 import org.eclipse.microprofile.rest.client.inject.RestClient;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-
-import bio.cosy.feddb.local.services.datamodler.GlobalSchemaSubscriptionService;
+import tools.jackson.databind.ObjectMapper;
 
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -37,9 +32,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Evaluation test for data harmonization across heterogeneous sites (paper
@@ -73,28 +66,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @TestProfile(HarmonizationEvalTest.HarmonizationProfile.class)
 public class HarmonizationEvalTest {
 
-    /**
-     * Onboarding and harmonization are exercised entirely through the local BOs,
-     * so this evaluation needs no external identity provider. The profile disables
-     * OIDC and the startup global websocket so the test boots self-contained
-     * (no network to the auth server), which also makes it CI-reproducible.
-     */
-    public static class HarmonizationProfile implements QuarkusTestProfile {
-        @Override
-        public Map<String, String> getConfigOverrides() {
-            return Map.of(
-                    "quarkus.oidc.enabled", "false",
-                    "flnet.global.socket.enabled", "false");
-        }
-    }
-
     private static final String SCHEMA_DUMMY_PATH = "/connectors/global_schema_dummy.json";
-
-    /** A simulated site: its heterogeneous export plus the connector that harmonises it. */
-    private record Site(int id, String key, String cohortName, String csvPath,
-                        String connectorPath, String description) {
-    }
-
     private static final List<Site> SITES = List.of(
             new Site(1, "us130-site-1", "US 130 Site 1",
                     "/connectors/clinic_001.csv", "/connectors/us-130-clinics.json",
@@ -112,7 +84,6 @@ public class HarmonizationEvalTest {
                     "/connectors/site_05.csv", "/connectors/us-130-site-05.json",
                     "Messy casing/whitespace and heterogeneous missing sentinels")
     );
-
     /**
      * Shared-schema fields that every site must end up exposing once harmonised.
      * These span every transformation family exercised by the four heterogeneous
@@ -122,28 +93,20 @@ public class HarmonizationEvalTest {
             "Race", "Gender", "Age", "A1C Result", "Max Glu Serum",
             "Diabetes Med", "Change", "Readmitted", "Metformin", "Insulin",
             "Time in Hospital", "Num Lab Procedures");
-
     @Inject
     AutoSubscriberBO autoSubscriberBO;
-
     @Inject
     ConnectorRunBO connectorRunBO;
-
     @Inject
     ConnectorRunPatientLogBO patientLogBO;
-
     @Inject
     CohortAO cohortAO;
-
     @Inject
     PatientAO patientAO;
-
     @Inject
     SchemaNodeAO schemaNodeAO;
-
     @Inject
     FLNetClientConfig config;
-
     @Inject
     ObjectMapper objectMapper;
 
@@ -212,14 +175,6 @@ public class HarmonizationEvalTest {
         System.out.println("[HARMONIZATION] Saved: " + reportFile.toAbsolutePath());
     }
 
-    // ------------------------------------------------------------------
-    // Onboarding
-    // ------------------------------------------------------------------
-
-    private record HarmonizationOutcome(long patients, Set<String> mappedFields,
-                                        int sourceColumns, long rejections) {
-    }
-
     /**
      * Runs one site through the standard auto-subscribe onboarding: subscribe to
      * the (mocked) shared schema, create the cohort, load the declarative
@@ -270,6 +225,10 @@ public class HarmonizationEvalTest {
                 || m.contains("out of range")
                 || m.contains("does not match required pattern");
     }
+
+    // ------------------------------------------------------------------
+    // Onboarding
+    // ------------------------------------------------------------------
 
     /**
      * Builds an auto-subscribe group config for a site, delegating all defaults
@@ -351,7 +310,9 @@ public class HarmonizationEvalTest {
         return previous;
     }
 
-    /** Reads back the shared-schema field names that resolved to an ontology + datatype. */
+    /**
+     * Reads back the shared-schema field names that resolved to an ontology + datatype.
+     */
     private Set<String> resolveMappedFields(Long cohortId) {
         return QuarkusTransaction.requiringNew().call(() -> {
             Set<String> names = new HashSet<>();
@@ -365,7 +326,9 @@ public class HarmonizationEvalTest {
         });
     }
 
-    /** Counts the columns in a site's heterogeneous export (delimiter-aware). */
+    /**
+     * Counts the columns in a site's heterogeneous export (delimiter-aware).
+     */
     private int countSourceColumns(Site site) {
         try (InputStream in = Thread.currentThread().getContextClassLoader()
                 .getResourceAsStream(site.csvPath().substring(1))) {
@@ -382,5 +345,31 @@ public class HarmonizationEvalTest {
 
     private void printReport(String csv) {
         System.out.println("\n[HARMONIZATION] Harmonization report (heterogeneous sites -> shared schema)\n" + csv);
+    }
+
+    /**
+     * Onboarding and harmonization are exercised entirely through the local BOs,
+     * so this evaluation needs no external identity provider. The profile disables
+     * OIDC and the startup global websocket so the test boots self-contained
+     * (no network to the auth server), which also makes it CI-reproducible.
+     */
+    public static class HarmonizationProfile implements QuarkusTestProfile {
+        @Override
+        public Map<String, String> getConfigOverrides() {
+            return Map.of(
+                    "quarkus.oidc.enabled", "false",
+                    "flnet.global.socket.enabled", "false");
+        }
+    }
+
+    /**
+     * A simulated site: its heterogeneous export plus the connector that harmonises it.
+     */
+    private record Site(int id, String key, String cohortName, String csvPath,
+                        String connectorPath, String description) {
+    }
+
+    private record HarmonizationOutcome(long patients, Set<String> mappedFields,
+                                        int sourceColumns, long rejections) {
     }
 }

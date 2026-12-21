@@ -11,11 +11,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 
-import java.util.Collection;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Optional;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Collectors;
 
 /**
@@ -35,6 +31,35 @@ import java.util.stream.Collectors;
 @ApplicationScoped
 public class HyperParamSearchPlanner {
 
+    private static Optional<BaseExecutionAttemptDTO> best(HyperParamSearchDTO search, List<BaseExecutionAttemptDTO> finished) {
+        Comparator<BaseExecutionAttemptDTO> byTrial = Comparator.comparingInt(BaseExecutionAttemptDTO::getTrialIndex);
+        if (search.getMetric() == null || search.getMetric().isBlank()) {
+            return finished.stream().min(byTrial);
+        }
+        Comparator<Double> scores = search.getDirection() == OptimizationDirection.MAXIMIZE
+                ? Comparator.reverseOrder()
+                : Comparator.naturalOrder();
+        return finished.stream().min(Comparator
+                .comparing((BaseExecutionAttemptDTO attempt) -> score(search, attempt), Comparator.nullsLast(scores))
+                .thenComparing(byTrial));
+    }
+
+    /**
+     * Value of the attempt's score message; missing, of another metric, non-numeric or NaN ranks last.
+     */
+    private static Double score(HyperParamSearchDTO search, BaseExecutionAttemptDTO attempt) {
+        ExecutionMessageMetricDTO metric = attempt.getScoreMetric();
+        if (metric == null || metric.getValue() == null || !search.getMetric().equals(metric.getMetric())) {
+            return null;
+        }
+        try {
+            double value = Double.parseDouble(metric.getValue().trim());
+            return Double.isNaN(value) ? null : value;
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
     public SearchPlan plan(@NotNull @Valid HyperParamSearchDTO search,
                            @NotNull Collection<? extends BaseExecutionAttemptDTO> attempts) {
         if (attempts.stream().anyMatch(attempt -> !attempt.hasEnded())) {
@@ -53,32 +78,5 @@ public class HyperParamSearchPlanner {
                 .map(BaseExecutionAttemptDTO.class::cast)
                 .toList();
         return best(search, finished).map(SearchPlan::finished).orElseGet(SearchPlan::failed);
-    }
-
-    private static Optional<BaseExecutionAttemptDTO> best(HyperParamSearchDTO search, List<BaseExecutionAttemptDTO> finished) {
-        Comparator<BaseExecutionAttemptDTO> byTrial = Comparator.comparingInt(BaseExecutionAttemptDTO::getTrialIndex);
-        if (search.getMetric() == null || search.getMetric().isBlank()) {
-            return finished.stream().min(byTrial);
-        }
-        Comparator<Double> scores = search.getDirection() == OptimizationDirection.MAXIMIZE
-                ? Comparator.reverseOrder()
-                : Comparator.naturalOrder();
-        return finished.stream().min(Comparator
-                .comparing((BaseExecutionAttemptDTO attempt) -> score(search, attempt), Comparator.nullsLast(scores))
-                .thenComparing(byTrial));
-    }
-
-    /** Value of the attempt's score message; missing, of another metric, non-numeric or NaN ranks last. */
-    private static Double score(HyperParamSearchDTO search, BaseExecutionAttemptDTO attempt) {
-        ExecutionMessageMetricDTO metric = attempt.getScoreMetric();
-        if (metric == null || metric.getValue() == null || !search.getMetric().equals(metric.getMetric())) {
-            return null;
-        }
-        try {
-            double value = Double.parseDouble(metric.getValue().trim());
-            return Double.isNaN(value) ? null : value;
-        } catch (NumberFormatException e) {
-            return null;
-        }
     }
 }

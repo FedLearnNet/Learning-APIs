@@ -6,10 +6,11 @@ import java.util.List;
 
 public record HistogramData(List<Bin> bins) implements CustomStatisticData {
 
-    public record Bin(double start, double end, long count) {}
-
     @Override
     public CustomStatisticType type() {
         return CustomStatisticType.HISTOGRAM;
+    }
+
+    public record Bin(double start, double end, long count) {
     }
 }

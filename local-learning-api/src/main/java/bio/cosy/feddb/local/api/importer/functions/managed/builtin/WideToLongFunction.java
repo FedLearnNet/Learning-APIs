@@ -5,15 +5,10 @@ import bio.cosy.feddb.local.api.importer.functions.FunctionParameterDTO;
 import bio.cosy.feddb.local.api.importer.functions.FunctionParameterType;
 import bio.cosy.feddb.local.api.importer.functions.FunctionParameterUsage;
 import bio.cosy.feddb.local.api.importer.functions.managed.AbstractManagedFunction;
-import tools.jackson.core.type.TypeReference;
 import jakarta.enterprise.context.ApplicationScoped;
+import tools.jackson.core.type.TypeReference;
 
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 
 /**
  * Turns a wide table (one column per measurement, e.g. one column per lab test, each with an
@@ -46,6 +41,86 @@ public class WideToLongFunction extends AbstractManagedFunction {
     static final String VARIABLE_UNIT = "variable unit";
 
     private static final String EXAMPLE = "{\"HbA1c\": \"HbA1c unit\", \"Glucose\": \"Glucose unit\", \"BMI\": null}";
+
+    private static FunctionParameterDTO input(String name, boolean required, String description) {
+        return new FunctionParameterDTO(name, FunctionParameterType.STRING, required, null, description, null,
+                FunctionParameterUsage.INPUT);
+    }
+
+    /**
+     * Reads the value column → unit column object, keeping the order the user wrote it in.
+     */
+    static Map<String, String> readMeasurementColumns(Object raw) {
+        if (raw instanceof List<?> || raw instanceof String text && text.strip().startsWith("[")) {
+            throw invalidMeasurementColumns("it is a list, but it needs pairs of value column and unit column");
+        }
+        Map<String, Object> parsed;
+        try {
+            parsed = BuiltInFunctionSupport.readJson(raw, new TypeReference<LinkedHashMap<String, Object>>() {
+            }, MEASUREMENT_COLUMNS);
+        } catch (IllegalArgumentException e) {
+            throw invalidMeasurementColumns("it could not be read");
+        }
+        if (parsed == null || parsed.isEmpty()) {
+            throw invalidMeasurementColumns("no columns are given");
+        }
+        Map<String, String> measurements = new LinkedHashMap<>();
+        for (Map.Entry<String, Object> entry : parsed.entrySet()) {
+            String valueColumn = entry.getKey().strip();
+            if (valueColumn.isEmpty()) {
+                throw invalidMeasurementColumns("one value column has no name");
+            }
+            String unitColumn = entry.getValue() == null ? "" : String.valueOf(entry.getValue()).strip();
+            measurements.put(valueColumn, unitColumn.isEmpty() || "null".equals(unitColumn) ? null : unitColumn);
+        }
+        return measurements;
+    }
+
+    private static IllegalArgumentException invalidMeasurementColumns(String reason) {
+        return new IllegalArgumentException("Wide To Long: '" + MEASUREMENT_COLUMNS + "' is not valid, " + reason
+                + ". Write each value column, a colon, then its unit column (or null), e.g. " + EXAMPLE);
+    }
+
+    /**
+     * The column an input is mapped to, or {@code null} when it is not mapped to a column.
+     */
+    private static String columnOf(Map<String, String> inputMapping, String input) {
+        String spec = inputMapping == null ? null : inputMapping.get(input);
+        if (spec == null || spec.isBlank()) {
+            return null;
+        }
+        if (spec.startsWith(VALUE_PREFIX)) {
+            throw new IllegalArgumentException("Wide To Long: '" + input + "' needs a column, not a fixed value.");
+        }
+        return spec;
+    }
+
+    /**
+     * The value of an optional input for this row: the cell of its column, or its fixed value.
+     */
+    private static Object resolve(Map<String, String> inputMapping, String input, Map<String, Object> row) {
+        String spec = inputMapping == null ? null : inputMapping.get(input);
+        if (spec == null || spec.isBlank()) {
+            return null;
+        }
+        if (spec.startsWith(VALUE_PREFIX)) {
+            return spec.substring(VALUE_PREFIX.length());
+        }
+        return row.get(spec);
+    }
+
+    private static void writeOutputs(Map<String, Object> row, Map<String, Object> outputs,
+                                     Map<String, String> returnMapping) {
+        outputs.forEach((key, value) -> row.put(outputColumn(key, returnMapping), value));
+    }
+
+    /**
+     * The column an output is written to: its return mapping, else the output's own name.
+     */
+    private static String outputColumn(String key, Map<String, String> returnMapping) {
+        String target = returnMapping == null ? null : returnMapping.get(key);
+        return target == null || target.isBlank() ? key : target;
+    }
 
     @Override
     public String methodName() {
@@ -172,78 +247,6 @@ public class WideToLongFunction extends AbstractManagedFunction {
         logInfo(String.format("Wide To Long: added %d measurement rows to %d rows", added, rows.size()),
                 transformerId, runId);
         return result;
-    }
-
-    private static FunctionParameterDTO input(String name, boolean required, String description) {
-        return new FunctionParameterDTO(name, FunctionParameterType.STRING, required, null, description, null,
-                FunctionParameterUsage.INPUT);
-    }
-
-    /** Reads the value column → unit column object, keeping the order the user wrote it in. */
-    static Map<String, String> readMeasurementColumns(Object raw) {
-        if (raw instanceof List<?> || raw instanceof String text && text.strip().startsWith("[")) {
-            throw invalidMeasurementColumns("it is a list, but it needs pairs of value column and unit column");
-        }
-        Map<String, Object> parsed;
-        try {
-            parsed = BuiltInFunctionSupport.readJson(raw, new TypeReference<LinkedHashMap<String, Object>>() {
-            }, MEASUREMENT_COLUMNS);
-        } catch (IllegalArgumentException e) {
-            throw invalidMeasurementColumns("it could not be read");
-        }
-        if (parsed == null || parsed.isEmpty()) {
-            throw invalidMeasurementColumns("no columns are given");
-        }
-        Map<String, String> measurements = new LinkedHashMap<>();
-        for (Map.Entry<String, Object> entry : parsed.entrySet()) {
-            String valueColumn = entry.getKey().strip();
-            if (valueColumn.isEmpty()) {
-                throw invalidMeasurementColumns("one value column has no name");
-            }
-            String unitColumn = entry.getValue() == null ? "" : String.valueOf(entry.getValue()).strip();
-            measurements.put(valueColumn, unitColumn.isEmpty() || "null".equals(unitColumn) ? null : unitColumn);
-        }
-        return measurements;
-    }
-
-    private static IllegalArgumentException invalidMeasurementColumns(String reason) {
-        return new IllegalArgumentException("Wide To Long: '" + MEASUREMENT_COLUMNS + "' is not valid, " + reason
-                + ". Write each value column, a colon, then its unit column (or null), e.g. " + EXAMPLE);
-    }
-
-    /** The column an input is mapped to, or {@code null} when it is not mapped to a column. */
-    private static String columnOf(Map<String, String> inputMapping, String input) {
-        String spec = inputMapping == null ? null : inputMapping.get(input);
-        if (spec == null || spec.isBlank()) {
-            return null;
-        }
-        if (spec.startsWith(VALUE_PREFIX)) {
-            throw new IllegalArgumentException("Wide To Long: '" + input + "' needs a column, not a fixed value.");
-        }
-        return spec;
-    }
-
-    /** The value of an optional input for this row: the cell of its column, or its fixed value. */
-    private static Object resolve(Map<String, String> inputMapping, String input, Map<String, Object> row) {
-        String spec = inputMapping == null ? null : inputMapping.get(input);
-        if (spec == null || spec.isBlank()) {
-            return null;
-        }
-        if (spec.startsWith(VALUE_PREFIX)) {
-            return spec.substring(VALUE_PREFIX.length());
-        }
-        return row.get(spec);
-    }
-
-    private static void writeOutputs(Map<String, Object> row, Map<String, Object> outputs,
-                                     Map<String, String> returnMapping) {
-        outputs.forEach((key, value) -> row.put(outputColumn(key, returnMapping), value));
-    }
-
-    /** The column an output is written to: its return mapping, else the output's own name. */
-    private static String outputColumn(String key, Map<String, String> returnMapping) {
-        String target = returnMapping == null ? null : returnMapping.get(key);
-        return target == null || target.isBlank() ? key : target;
     }
 
     private void logMissingColumns(List<Map<String, Object>> rows, Map<String, String> measurements,

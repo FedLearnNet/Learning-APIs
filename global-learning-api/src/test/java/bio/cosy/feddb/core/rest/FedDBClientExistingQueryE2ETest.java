@@ -2,9 +2,8 @@ package bio.cosy.feddb.core.rest;
 
 import bio.cosy.feddb.core.api.query.QueryClientResponseDTO;
 import bio.cosy.feddb.core.api.query.QueryDTO;
-import bio.cosy.feddb.core.api.socket.*;
-import tools.jackson.databind.ObjectMapper;
-import tools.jackson.databind.json.JsonMapper;
+import bio.cosy.feddb.core.api.socket.FedDBClientDataDTO;
+import bio.cosy.feddb.core.api.socket.FedDBClientTypeEnum;
 import de.unihamburg.daibetes.api.query.QueryBO;
 import de.unihamburg.daibetes.api.query.QueryCreateDTO;
 import de.unihamburg.daibetes.api.query.QueryService;
@@ -23,6 +22,8 @@ import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 import org.instancio.Instancio;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.net.URI;
 import java.util.List;

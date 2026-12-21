@@ -1,7 +1,7 @@
 package de.unihamburg.daibetes.api.store.rating;
 
-import de.unihamburg.daibetes.api.app.FederatedAppEntity;
 import bio.cosy.feddb.core.base.BaseAuthEntity;
+import de.unihamburg.daibetes.api.app.FederatedAppEntity;
 import de.unihamburg.daibetes.api.model.version.ModelVersionEntity;
 import jakarta.persistence.*;
 import lombok.Getter;

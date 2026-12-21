@@ -11,17 +11,17 @@ public class PermissionAO implements PanacheRepository<PermissionEntity> {
 
     public List<PermissionEntity> isAllowedToQuery(String userId) {
         return find("isAllowedToQuery = true " +
-                "AND (userId = ?1 OR userId IS NULL) " +
-                "AND (validFrom IS NULL OR validFrom <= CURRENT_DATE) " +
-                "AND (validUntil IS NULL OR validUntil >= CURRENT_DATE)",
+                        "AND (userId = ?1 OR userId IS NULL) " +
+                        "AND (validFrom IS NULL OR validFrom <= CURRENT_DATE) " +
+                        "AND (validUntil IS NULL OR validUntil >= CURRENT_DATE)",
                 userId).list();
     }
 
     public List<PermissionEntity> getActivePermissionsForCohorts(String userId, Set<Long> cohortIds) {
         return find("(userId = ?1 OR userId IS NULL) " +
-                "AND cohort.id IN ?2 " +
-                "AND (validFrom IS NULL OR validFrom <= CURRENT_DATE) " +
-                "AND (validUntil IS NULL OR validUntil >= CURRENT_DATE)",
+                        "AND cohort.id IN ?2 " +
+                        "AND (validFrom IS NULL OR validFrom <= CURRENT_DATE) " +
+                        "AND (validUntil IS NULL OR validUntil >= CURRENT_DATE)",
                 userId, cohortIds).list();
     }
 

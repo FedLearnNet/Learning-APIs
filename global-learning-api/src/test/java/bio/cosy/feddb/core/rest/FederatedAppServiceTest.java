@@ -1,7 +1,7 @@
 package bio.cosy.feddb.core.rest;
 
-import bio.cosy.feddb.core.api.store.StoreRatingCreateDTO;
 import bio.cosy.feddb.core.api.app.FederatedAppDTO;
+import bio.cosy.feddb.core.api.store.StoreRatingCreateDTO;
 import bio.cosy.feddb.core.rest.helper.RestAssuredConfigUtil;
 import de.unihamburg.daibetes.api.app.FederatedAppService;
 import io.quarkus.test.common.http.TestHTTPEndpoint;
@@ -236,7 +236,7 @@ public class FederatedAppServiceTest {
                 .statusCode(400);
     }*/
 
-   //TODO
+    //TODO
    /*@Test
     @TestSecurity(user = "admin", roles = {"admin", "site-admin"})
     public void testGetReadMe() {

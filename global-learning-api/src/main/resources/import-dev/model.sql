@@ -30,8 +30,12 @@ VALUES (1, 'CREATED', 1, 'Group 1', NOW(), NOW(), 'test', 0),
        (4, 'CREATED', 4, 'Group 4', NOW(), NOW(), 'test', 0);
 
 
-ALTER TABLE models ALTER COLUMN id RESTART WITH 5;
+ALTER TABLE models
+    ALTER COLUMN id RESTART WITH 5;
 
-ALTER TABLE model_subs ALTER COLUMN id RESTART WITH 4;
-ALTER TABLE model_versions ALTER COLUMN id RESTART WITH 5;
-ALTER TABLE model_accesses ALTER COLUMN id RESTART WITH 5;
+ALTER TABLE model_subs
+    ALTER COLUMN id RESTART WITH 4;
+ALTER TABLE model_versions
+    ALTER COLUMN id RESTART WITH 5;
+ALTER TABLE model_accesses
+    ALTER COLUMN id RESTART WITH 5;

@@ -7,7 +7,9 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 
-/** A log line of an import; what its apps log goes to the messages of their runs. */
+/**
+ * A log line of an import; what its apps log goes to the messages of their runs.
+ */
 @Setter
 @Getter
 @Entity

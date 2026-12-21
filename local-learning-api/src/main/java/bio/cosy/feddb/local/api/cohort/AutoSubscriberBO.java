@@ -42,48 +42,47 @@ public class AutoSubscriberBO {
     private static final int SCHEMA_RETRY_MAX_ATTEMPTS = 20;
     private static final int SCHEMA_RETRY_INTERVAL_SECONDS = 15;
     private static final String SCHEMA_RETRY_JOB = "auto-subscribe-schema-retry";
-
-    private record PendingGroup(FLNetClientConfig.AutoSubscribeGroupConfig config, int attempts) {
-    }
-
-    /**
-     * Subscribing to the global schema failed because it does not exist (yet) or the global
-     * platform is not reachable; the group is worth retrying.
-     */
-    public static class SchemaNotAvailableException extends RuntimeException {
-        SchemaNotAvailableException(String globalSchemaId, Throwable cause) {
-            super("Schema " + globalSchemaId + " not available: " + cause.getMessage(), cause);
-        }
-    }
-
     private final Map<String, PendingGroup> pendingGroups = new ConcurrentHashMap<>();
-
     @Inject
     Scheduler scheduler;
-
     @Inject
     CohortBO cohortBO;
-
     @Inject
     CohortAO cohortAO;
-
     @Inject
     PermissionBO permissionBO;
-
     @Inject
     ConnectorBO connectorBO;
-
     @Inject
     ConnectorRunBO connectorRunBO;
-
     @Inject
     ImporterDataFileWatcherBO etlDataFileWatcherBO;
-
     @Inject
     ConnectorFileUploadBO uploadBO;
-
     @Inject
     FLNetClientConfig config;
+
+    /**
+     * The global platform answers 404 until the schema exists, and is unreachable or answers 5xx
+     * while it is still starting; its Keycloak may not accept the global login yet either
+     * (OidcClientException). Anything else is a real failure and is not retried.
+     */
+    private static boolean isSchemaNotYetAvailable(Throwable throwable) {
+        for (Throwable t = throwable; t != null; t = t.getCause()) {
+            if (t instanceof NotFoundException || t instanceof ProcessingException
+                    || t instanceof OidcClientException || t instanceof ConnectException) {
+                return true;
+            }
+            if (t instanceof WebApplicationException wae && wae.getResponse() != null
+                    && wae.getResponse().getStatus() >= 500) {
+                return true;
+            }
+            if (t.getCause() == t) {
+                break;
+            }
+        }
+        return false;
+    }
 
     public Uni<Boolean> subscribeToFLNet(Map<String, FLNetClientConfig.AutoSubscribeGroupConfig> groups) {
         if (groups == null || groups.isEmpty()) {
@@ -187,28 +186,6 @@ public class AutoSubscriberBO {
             scheduler.unscheduleJob(SCHEMA_RETRY_JOB);
             Log.info("AutoSubscribe: no groups left waiting for their schema, stopped retrying");
         }
-    }
-
-    /**
-     * The global platform answers 404 until the schema exists, and is unreachable or answers 5xx
-     * while it is still starting; its Keycloak may not accept the global login yet either
-     * (OidcClientException). Anything else is a real failure and is not retried.
-     */
-    private static boolean isSchemaNotYetAvailable(Throwable throwable) {
-        for (Throwable t = throwable; t != null; t = t.getCause()) {
-            if (t instanceof NotFoundException || t instanceof ProcessingException
-                    || t instanceof OidcClientException || t instanceof ConnectException) {
-                return true;
-            }
-            if (t instanceof WebApplicationException wae && wae.getResponse() != null
-                    && wae.getResponse().getStatus() >= 500) {
-                return true;
-            }
-            if (t.getCause() == t) {
-                break;
-            }
-        }
-        return false;
     }
 
     @ActivateRequestContext
@@ -388,5 +365,18 @@ public class AutoSubscriberBO {
             Log.infof("AutoSubscribe '%s': attached file %d to connector %d",
                     name, uploaded.getId(), connector.getId());
         });
+    }
+
+    private record PendingGroup(FLNetClientConfig.AutoSubscribeGroupConfig config, int attempts) {
+    }
+
+    /**
+     * Subscribing to the global schema failed because it does not exist (yet) or the global
+     * platform is not reachable; the group is worth retrying.
+     */
+    public static class SchemaNotAvailableException extends RuntimeException {
+        SchemaNotAvailableException(String globalSchemaId, Throwable cause) {
+            super("Schema " + globalSchemaId + " not available: " + cause.getMessage(), cause);
+        }
     }
 }

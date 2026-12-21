@@ -10,9 +10,7 @@ import lombok.NoArgsConstructor;
 import java.util.Map;
 
 import static bio.cosy.feddb.local.api.importer.functions.managed.AbstractManagedFunction.VALUE_PREFIX;
-import static bio.cosy.feddb.local.api.importer.transformer.ConnectorTransformerStatics.CODE_MODULE;
-import static bio.cosy.feddb.local.api.importer.transformer.ConnectorTransformerStatics.TOOLS_MODULE;
-import static bio.cosy.feddb.local.api.importer.transformer.ConnectorTransformerStatics.plain;
+import static bio.cosy.feddb.local.api.importer.transformer.ConnectorTransformerStatics.*;
 
 @Data
 @NoArgsConstructor

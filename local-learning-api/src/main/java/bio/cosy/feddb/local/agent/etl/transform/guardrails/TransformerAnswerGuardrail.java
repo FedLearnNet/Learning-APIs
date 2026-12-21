@@ -7,7 +7,6 @@ import bio.cosy.feddb.local.agent.etl.transform.model.ConnectorSelectedTransform
 import bio.cosy.feddb.local.agent.etl.transform.tools.TransformerListTool;
 import bio.cosy.feddb.local.api.importer.transformer.ConnectorTransformerDTO;
 import bio.cosy.feddb.local.api.schema.LocalSchemaNodeDTO;
-import tools.jackson.databind.ObjectMapper;
 import dev.langchain4j.data.message.AiMessage;
 import dev.langchain4j.guardrail.OutputGuardrail;
 import dev.langchain4j.guardrail.OutputGuardrailRequest;
@@ -15,6 +14,7 @@ import dev.langchain4j.guardrail.OutputGuardrailResult;
 import io.quarkus.logging.Log;
 import jakarta.inject.Inject;
 import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 
 import java.util.List;
 import java.util.Map;
@@ -78,7 +78,9 @@ public abstract class TransformerAnswerGuardrail implements OutputGuardrail {
                 .toList();
     }
 
-    /** The review agent judges why nothing was found; every kind of feedback is given once per schema node. */
+    /**
+     * The review agent judges why nothing was found; every kind of feedback is given once per schema node.
+     */
     protected OutputGuardrailResult checkNotFound(ConnectorSelectedTransformer answer, Map<String, Object> variables) {
         String reason = answer.getNeededTransformerFunction();
         if (answer.isFoundTransformer() || reason == null || reason.isBlank() || !agentConfig.reviewAgents()) {

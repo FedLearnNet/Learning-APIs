@@ -2,24 +2,17 @@ package eval.agent.etl.harmonization.pipeline;
 
 import bio.cosy.feddb.core.api.file.analytics.ColumnProfile;
 import bio.cosy.feddb.local.agent.etl.transform.assistant.TransformerAssistantMessageDTO;
-import bio.cosy.feddb.local.api.harmonization.HarmonizationAssistantBO;
-import bio.cosy.feddb.local.api.harmonization.HarmonizationBO;
-import bio.cosy.feddb.local.api.harmonization.HarmonizationDTO;
-import bio.cosy.feddb.local.api.harmonization.HarmonizationFileBO;
-import bio.cosy.feddb.local.api.harmonization.HarmonizationResultDTO;
-import bio.cosy.feddb.local.api.harmonization.HarmonizationRunBO;
-import bio.cosy.feddb.local.api.harmonization.HarmonizationTargetBO;
-import bio.cosy.feddb.local.api.harmonization.HarmonizationTargetDTO;
+import bio.cosy.feddb.local.api.harmonization.*;
 import bio.cosy.feddb.local.api.importer.connector.ConnectorDTO;
 import bio.cosy.feddb.local.config.FLNetClientConfig;
 import eval.agent.etl.pipeline.AcetlAssistant;
-import eval.agent.etl.pojo.AcetlDataset;
-import eval.agent.etl.setting.AcetlDatasets;
 import eval.agent.etl.pipeline.AcetlEffortTracker;
 import eval.agent.etl.pipeline.AcetlProgress;
-import eval.agent.etl.score.AcetlScoring;
-import eval.agent.etl.pojo.AcetlSuggestion;
 import eval.agent.etl.pipeline.ModelCallCounter;
+import eval.agent.etl.pojo.AcetlDataset;
+import eval.agent.etl.pojo.AcetlSuggestion;
+import eval.agent.etl.score.AcetlScoring;
+import eval.agent.etl.setting.AcetlDatasets;
 import io.quarkus.narayana.jta.runtime.TransactionConfiguration;
 import io.smallrye.mutiny.subscription.Cancellable;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -66,6 +59,12 @@ public class HarmonizationFileAssistant {
     @Inject
     ModelCallCounter calls;
 
+    private static TransformerAssistantMessageDTO apply(List<TransformerAssistantMessageDTO> nodes) {
+        TransformerAssistantMessageDTO apply = new TransformerAssistantMessageDTO(APPLY);
+        apply.setSchemaIds(nodes.stream().filter(AcetlAssistant::isFound).map(TransformerAssistantMessageDTO::getSchemaId).toList());
+        return apply;
+    }
+
     @Transactional
     public Long uploadTransactional(String path) {
         File file = AcetlScoring.resource(path);
@@ -96,7 +95,9 @@ public class HarmonizationFileAssistant {
         return fileBO.profilesByName(sourceId, keycloakId());
     }
 
-    /** Saves the connector of the agent into the harmonization. */
+    /**
+     * Saves the connector of the agent into the harmonization.
+     */
     @Transactional
     public HarmonizationDTO saveTransactional(HarmonizationDTO harmonization, ConnectorDTO connector) {
         harmonization.setTransformer(connector.getTransformer());
@@ -146,11 +147,5 @@ public class HarmonizationFileAssistant {
 
     private String keycloakId() {
         return config.user().systemUserName();
-    }
-
-    private static TransformerAssistantMessageDTO apply(List<TransformerAssistantMessageDTO> nodes) {
-        TransformerAssistantMessageDTO apply = new TransformerAssistantMessageDTO(APPLY);
-        apply.setSchemaIds(nodes.stream().filter(AcetlAssistant::isFound).map(TransformerAssistantMessageDTO::getSchemaId).toList());
-        return apply;
     }
 }

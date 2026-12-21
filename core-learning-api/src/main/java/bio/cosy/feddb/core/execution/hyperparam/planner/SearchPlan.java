@@ -9,7 +9,9 @@ import lombok.Data;
 
 import java.util.Objects;
 
-/** What a step does next with its search. */
+/**
+ * What a step does next with its search.
+ */
 @Data
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
 public class SearchPlan {
@@ -20,10 +22,14 @@ public class SearchPlan {
      */
     private RunStatusTypes status;
 
-    /** Trial to create an attempt for and start; null while one runs or once the search is done. */
+    /**
+     * Trial to create an attempt for and start; null while one runs or once the search is done.
+     */
     private Candidate next;
 
-    /** Attempt whose outputs the step hands on, only set once finished. */
+    /**
+     * Attempt whose outputs the step hands on, only set once finished.
+     */
     private BaseExecutionAttemptDTO selected;
 
     static SearchPlan waiting() {

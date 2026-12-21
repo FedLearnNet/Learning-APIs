@@ -3,7 +3,6 @@ package bio.cosy.feddb.local.api.importer.files.read;
 import bio.cosy.feddb.core.api.file.analytics.FileAnalytics;
 import bio.cosy.feddb.local.api.importer.files.table.TableDataPivotBO;
 import bio.cosy.feddb.local.api.importer.files.table.TableDataUploadInfoBO;
-import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
 
 /**

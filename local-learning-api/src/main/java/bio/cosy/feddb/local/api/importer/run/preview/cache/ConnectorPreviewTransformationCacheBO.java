@@ -3,19 +3,15 @@ package bio.cosy.feddb.local.api.importer.run.preview.cache;
 import bio.cosy.feddb.core.base.BaseBo;
 import bio.cosy.feddb.local.api.importer.connector.ConnectorConfigDTO;
 import bio.cosy.feddb.local.api.importer.transformer.ConnectorTransformerDTO;
-import tools.jackson.databind.ObjectMapper;
-import tools.jackson.databind.SerializationFeature;
-import tools.jackson.databind.json.JsonMapper;
 import io.quarkus.logging.Log;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.transaction.Transactional;
 import org.apache.commons.codec.digest.DigestUtils;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.SerializationFeature;
+import tools.jackson.databind.json.JsonMapper;
 
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import java.util.*;
 
 @ApplicationScoped
 public class ConnectorPreviewTransformationCacheBO extends BaseBo<
@@ -25,6 +21,28 @@ public class ConnectorPreviewTransformationCacheBO extends BaseBo<
         ConnectorPreviewTransformationCacheMapper> {
 
     public static final int SOURCE_STEP = 0;
+
+    private static List<Map<String, Object>> inColumnOrder(List<Map<String, Object>> rows, List<String> columns) {
+        if (rows == null || columns == null || columns.isEmpty()) {
+            return rows;
+        }
+        List<Map<String, Object>> ordered = new ArrayList<>(rows.size());
+        for (Map<String, Object> row : rows) {
+            Map<String, Object> orderedRow = new LinkedHashMap<>();
+            for (String column : columns) {
+                if (row.containsKey(column)) {
+                    orderedRow.put(column, row.get(column));
+                }
+            }
+            row.forEach((column, value) -> {
+                if (!orderedRow.containsKey(column)) {
+                    orderedRow.put(column, value);
+                }
+            });
+            ordered.add(orderedRow);
+        }
+        return ordered;
+    }
 
     public String sourceFingerprint(ConnectorConfigDTO config) {
         List<String> parts = new ArrayList<>(List.of(
@@ -37,11 +55,9 @@ public class ConnectorPreviewTransformationCacheBO extends BaseBo<
         return hash(parts);
     }
 
-
     public String sampleFingerprint(List<Map<String, Object>> rows, List<String> columns) {
         return hash(List.of(json(columns), json(rows)));
     }
-
 
     public String stageFingerprint(String previousFingerprint, ConnectorTransformerDTO transformer) {
         Map<String, Object> definition = new LinkedHashMap<>();
@@ -67,29 +83,6 @@ public class ConnectorPreviewTransformationCacheBO extends BaseBo<
                         entity.getColumns(),
                         entity.getUpdatedAt()));
     }
-
-    private static List<Map<String, Object>> inColumnOrder(List<Map<String, Object>> rows, List<String> columns) {
-        if (rows == null || columns == null || columns.isEmpty()) {
-            return rows;
-        }
-        List<Map<String, Object>> ordered = new ArrayList<>(rows.size());
-        for (Map<String, Object> row : rows) {
-            Map<String, Object> orderedRow = new LinkedHashMap<>();
-            for (String column : columns) {
-                if (row.containsKey(column)) {
-                    orderedRow.put(column, row.get(column));
-                }
-            }
-            row.forEach((column, value) -> {
-                if (!orderedRow.containsKey(column)) {
-                    orderedRow.put(column, value);
-                }
-            });
-            ordered.add(orderedRow);
-        }
-        return ordered;
-    }
-
 
     @Transactional(Transactional.TxType.REQUIRES_NEW)
     public void store(Long connectorId,

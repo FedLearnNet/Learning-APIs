@@ -4,18 +4,10 @@ import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
 
-import java.time.Instant;
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.OffsetDateTime;
-import java.time.ZoneId;
+import java.time.*;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
-import java.util.ArrayList;
-import java.util.Date;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
+import java.util.*;
 
 final class BuiltInFunctionSupport {
 
@@ -76,12 +68,16 @@ final class BuiltInFunctionSupport {
         return DateTimeFormatter.ofPattern(format);
     }
 
-    /** True for {@code null} and for values whose text representation is blank. */
+    /**
+     * True for {@code null} and for values whose text representation is blank.
+     */
     static boolean isBlank(Object value) {
         return value == null || String.valueOf(value).strip().isEmpty();
     }
 
-    /** Parses a cell into a double, returning {@code null} for blank or non-numeric input. */
+    /**
+     * Parses a cell into a double, returning {@code null} for blank or non-numeric input.
+     */
     static Double toDouble(Object value) {
         if (value == null) {
             return null;
@@ -173,7 +169,9 @@ final class BuiltInFunctionSupport {
         }
     }
 
-    /** Reads a JSON array hyperparameter as a list of strings (an empty list when unset). */
+    /**
+     * Reads a JSON array hyperparameter as a list of strings (an empty list when unset).
+     */
     static List<String> readStringList(Object raw, String parameterName) {
         if (raw instanceof Map<?, ?> || raw instanceof String text && text.strip().startsWith("{")) {
             throw new IllegalArgumentException("Invalid '" + parameterName + "': expected a JSON array of strings, e.g. "

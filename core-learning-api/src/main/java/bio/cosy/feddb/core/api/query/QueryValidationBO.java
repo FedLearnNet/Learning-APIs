@@ -1,19 +1,15 @@
 package bio.cosy.feddb.core.api.query;
 
-import bio.cosy.feddb.core.api.query.item.IntervalPartDTO;
-import bio.cosy.feddb.core.api.query.item.IntervalUnit;
-import bio.cosy.feddb.core.api.query.item.QueryItemDTO;
-import bio.cosy.feddb.core.api.query.item.TemporalRelationDTO;
-import bio.cosy.feddb.core.api.query.item.TimeAggregationMethod;
-import bio.cosy.feddb.core.api.query.item.ValueAggregationMethod;
-import bio.cosy.feddb.core.api.query.item.ValueMode;
+import bio.cosy.feddb.core.api.query.item.*;
 import jakarta.enterprise.context.ApplicationScoped;
 
 import java.util.List;
 import java.util.Objects;
 import java.util.stream.Stream;
 
-/** Rejects query trees that cannot be built into SQL; global checks on save, every local node before running. */
+/**
+ * Rejects query trees that cannot be built into SQL; global checks on save, every local node before running.
+ */
 @ApplicationScoped
 public class QueryValidationBO {
 
@@ -22,7 +18,9 @@ public class QueryValidationBO {
     private static final int MAX_INTERVAL_YEARS = 200;
     private static final long MAX_INTERVAL_MINUTES = MAX_INTERVAL_YEARS * IntervalUnit.YEARS.getMaxMinutes();
 
-    /** True for a missing root or a group without conditions, which matches no patient. */
+    /**
+     * True for a missing root or a group without conditions, which matches no patient.
+     */
     public boolean isEmptyQuery(QueryItemDTO root) {
         if (root == null) {
             return true;
@@ -33,7 +31,9 @@ public class QueryValidationBO {
         return root.getConditions() == null || root.getConditions().isEmpty();
     }
 
-    /** Throws QueryRejectedException for the first invalid group, leaf or relation. */
+    /**
+     * Throws QueryRejectedException for the first invalid group, leaf or relation.
+     */
     public void validateTree(QueryItemDTO node) {
         if (node == null) {
             throw new QueryRejectedException("Query node is missing");

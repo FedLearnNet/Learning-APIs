@@ -11,9 +11,7 @@ import java.util.Map;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Guards the memory bound on column profiling.
@@ -28,6 +26,12 @@ class FileAnalyticsBoundedMemoryTest {
     private static final int CAP = Integer.getInteger("feddb.analytics.max-exact-values", 50_000);
 
     private final FileAnalytics analytics = new FileAnalytics();
+
+    private static Map<String, Object> row(String column, Object value) {
+        Map<String, Object> row = new LinkedHashMap<>();
+        row.put(column, value);
+        return row;
+    }
 
     @Test
     void keepsExactFrequenciesForOrdinaryCategoricalColumns() {
@@ -78,11 +82,5 @@ class FileAnalyticsBoundedMemoryTest {
         assertNotNull(profile);
         assertEquals(1, profile.getColumns().size());
         return profile.getColumns().getFirst();
-    }
-
-    private static Map<String, Object> row(String column, Object value) {
-        Map<String, Object> row = new LinkedHashMap<>();
-        row.put(column, value);
-        return row;
     }
 }

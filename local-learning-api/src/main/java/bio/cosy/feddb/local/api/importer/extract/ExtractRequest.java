@@ -28,7 +28,9 @@ public class ExtractRequest {
      */
     private Long connectorRunId;
 
-    /** Connector to record the app's stored outputs on, when the extraction has one. */
+    /**
+     * Connector to record the app's stored outputs on, when the extraction has one.
+     */
     private Long connectorId;
 
     private String keycloakId;

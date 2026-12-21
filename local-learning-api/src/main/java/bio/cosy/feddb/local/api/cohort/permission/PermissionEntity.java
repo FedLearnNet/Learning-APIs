@@ -1,12 +1,11 @@
 package bio.cosy.feddb.local.api.cohort.permission;
 
-import org.hibernate.envers.Audited;
-
 import bio.cosy.feddb.core.base.BaseEntity;
 import bio.cosy.feddb.local.api.cohort.CohortEntity;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
+import org.hibernate.envers.Audited;
 
 import java.time.LocalDate;
 

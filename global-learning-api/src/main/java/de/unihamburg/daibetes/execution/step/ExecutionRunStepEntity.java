@@ -30,7 +30,9 @@ public class ExecutionRunStepEntity extends BaseExecutionRunStepEntity<Execution
     @OneToOne(mappedBy = "step", cascade = CascadeType.ALL, orphanRemoval = true)
     private ExecutionFederationEntity federation;
 
-    /** The federation of the step, created when it has none yet. */
+    /**
+     * The federation of the step, created when it has none yet.
+     */
     public ExecutionFederationEntity federationOrNew() {
         if (federation == null) {
             federation = new ExecutionFederationEntity();

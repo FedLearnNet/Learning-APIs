@@ -10,8 +10,20 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
-/** Texts like 'NULL' still count as missing, but the profile keeps them, so a mapping can see and replace them. */
+/**
+ * Texts like 'NULL' still count as missing, but the profile keeps them, so a mapping can see and replace them.
+ */
 class MissingValuesProfilingTest {
+
+    private static ColumnProfile profile(String... values) {
+        RowProfiler profiler = RowProfiler.of(List.of("column"));
+        for (String value : values) {
+            profiler.startRow();
+            profiler.accept(0, value);
+            profiler.endRow();
+        }
+        return profiler.finish().getColumns().getFirst();
+    }
 
     @Test
     void keepsTheTextsCountedAsMissing() {
@@ -25,15 +37,5 @@ class MissingValuesProfilingTest {
     @Test
     void hasNoMissingTextsForBlankCells() {
         assertNull(profile("Norm", "", null).missingValues());
-    }
-
-    private static ColumnProfile profile(String... values) {
-        RowProfiler profiler = RowProfiler.of(List.of("column"));
-        for (String value : values) {
-            profiler.startRow();
-            profiler.accept(0, value);
-            profiler.endRow();
-        }
-        return profiler.finish().getColumns().getFirst();
     }
 }

@@ -1,7 +1,7 @@
 package bio.cosy.feddb.local.api.importer.files;
 
-import bio.cosy.feddb.core.api.file.analytics.ColumnProfile;
 import bio.cosy.feddb.core.api.file.FileParsingSettingsDTO;
+import bio.cosy.feddb.core.api.file.analytics.ColumnProfile;
 import bio.cosy.feddb.core.base.BaseFileEntity;
 import bio.cosy.feddb.local.api.cohort.CohortEntity;
 import bio.cosy.feddb.local.api.importer.connector.ConnectorEntity;

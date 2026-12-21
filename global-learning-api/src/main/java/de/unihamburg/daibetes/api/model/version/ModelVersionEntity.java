@@ -1,10 +1,10 @@
 package de.unihamburg.daibetes.api.model.version;
 
-import de.unihamburg.daibetes.api.model.ModelEntity;
 import bio.cosy.feddb.core.api.model.ModelPublishStatus;
+import bio.cosy.feddb.core.base.BaseStoreVersionEntity;
+import de.unihamburg.daibetes.api.model.ModelEntity;
 import de.unihamburg.daibetes.api.model.sub.ModelSubEntity;
 import de.unihamburg.daibetes.execution.experiment.ExecutionExperimentEntity;
-import bio.cosy.feddb.core.base.BaseStoreVersionEntity;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;

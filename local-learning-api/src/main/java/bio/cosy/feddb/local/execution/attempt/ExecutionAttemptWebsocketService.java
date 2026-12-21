@@ -75,7 +75,8 @@ public class ExecutionAttemptWebsocketService extends BaseAttemptAppServer {
     @Override
     protected <T> void handleAppMessages(AppMessageWrapperDTO<T> m, Long attemptId, AppRunTypeEnum runType) {
         switch (m.getType()) {
-            case TRANSFORMATION_CHECK_RESULT, TRANSFORMATION_SAVE_RESULT -> codeTransformerRequestBO.complete(m.getMessage());
+            case TRANSFORMATION_CHECK_RESULT, TRANSFORMATION_SAVE_RESULT ->
+                    codeTransformerRequestBO.complete(m.getMessage());
             default -> super.handleAppMessages(m, attemptId, runType);
         }
     }

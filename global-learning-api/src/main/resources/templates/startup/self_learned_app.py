@@ -1,9 +1,8 @@
-from pathlib import Path
-
 import pandas as pd
-
-from config import MyAppConfig, MyAppInputConfig, MyAppOutputConfig
+from pathlib import Path
 from pyfedappwrap.learning.app_types import BaseSelfLearnedApp
+
+from config import MyAppInputConfig, MyAppOutputConfig
 
 
 class {name}(BaseSelfLearnedApp[MyAppConfig, MyAppInputConfig, MyAppOutputConfig]):
@@ -22,7 +21,7 @@ class {name}(BaseSelfLearnedApp[MyAppConfig, MyAppInputConfig, MyAppOutputConfig
 
         out = Path("evaluation.txt")
         out.write_text(
-           "result",
+            "result",
             encoding="utf-8",
         )
 

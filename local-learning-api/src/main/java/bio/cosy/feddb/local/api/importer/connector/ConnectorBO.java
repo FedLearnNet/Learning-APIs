@@ -13,8 +13,6 @@ import bio.cosy.feddb.local.api.notification.WebsocketClientNotificationBO;
 import bio.cosy.feddb.local.api.search.SearchResultDTO;
 import bio.cosy.feddb.local.api.search.SearchResultType;
 import bio.cosy.feddb.local.api.search.SearchScoreUtil;
-import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.ObjectMapper;
 import io.quarkus.logging.Log;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -25,6 +23,8 @@ import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.core.Response;
 import org.apache.commons.lang3.StringUtils;
 import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 import java.util.HexFormat;
 import java.util.List;
@@ -62,6 +62,24 @@ public class ConnectorBO extends BaseBo<ConnectorDTO, ConnectorEntity, Connector
 
     @Inject
     WebsocketClientNotificationBO websocketClientNotificationBO;
+
+    /**
+     * Drops the input file reference an imported configuration arrived with.
+     *
+     * <p>A file id means nothing outside the installation that issued it. Kept as it is, an imported
+     * connector points at whatever local file happens to carry that id - a file it was never
+     * uploaded for. The connector then looks like it already has its input, and the first file the
+     * user does upload is validated against that stranger's columns and refused for not matching a
+     * file the user never chose. An imported configuration describes how to process a file; which
+     * file that is, is decided here.</p>
+     */
+    static void detachImportedInputFile(ConnectorDTO data) {
+        if (data != null && data.getInputConfig() instanceof FileUploadSettingsDTO fileSettings) {
+            fileSettings.setFileId(null);
+            fileSettings.setFile(null);
+            fileSettings.setFileExists(false);
+        }
+    }
 
     public List<ConnectorDTO> getAllByCohortId(Long cohortId, String keycloakId) {
         cohortMemberAuthBO.checkForMember(cohortId, keycloakId);
@@ -149,24 +167,6 @@ public class ConnectorBO extends BaseBo<ConnectorDTO, ConnectorEntity, Connector
         }
 
         return create(data, true, true);
-    }
-
-    /**
-     * Drops the input file reference an imported configuration arrived with.
-     *
-     * <p>A file id means nothing outside the installation that issued it. Kept as it is, an imported
-     * connector points at whatever local file happens to carry that id - a file it was never
-     * uploaded for. The connector then looks like it already has its input, and the first file the
-     * user does upload is validated against that stranger's columns and refused for not matching a
-     * file the user never chose. An imported configuration describes how to process a file; which
-     * file that is, is decided here.</p>
-     */
-    static void detachImportedInputFile(ConnectorDTO data) {
-        if (data != null && data.getInputConfig() instanceof FileUploadSettingsDTO fileSettings) {
-            fileSettings.setFileId(null);
-            fileSettings.setFile(null);
-            fileSettings.setFileExists(false);
-        }
     }
 
     public void delete(Long id) {

@@ -396,18 +396,18 @@ public class PreviewValidationBO {
         return columns;
     }
 
+    private void countReference(Map<String, Integer> referenceCount, String column) {
+        if (column != null && !column.isBlank()) {
+            referenceCount.merge(column, 1, Integer::sum);
+        }
+    }
+
     private record TransformationImpact(
             boolean structuralChange,
             boolean allColumns,
             boolean hasTransformers,
             Set<String> columns
     ) {
-    }
-
-    private void countReference(Map<String, Integer> referenceCount, String column) {
-        if (column != null && !column.isBlank()) {
-            referenceCount.merge(column, 1, Integer::sum);
-        }
     }
 
     /**

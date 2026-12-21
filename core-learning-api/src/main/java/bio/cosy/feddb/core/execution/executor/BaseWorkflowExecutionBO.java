@@ -34,21 +34,17 @@ public abstract class BaseWorkflowExecutionBO<
         RunAO extends BaseExecutionRunAO<Run>
         > {
 
-    @Inject
-    ExecutionEventPublisher events;
-
-    @Inject
-    public RunAO runAO;
-
-    @Inject
-    ValidationHelper validation;
-
-    @Inject
-    ToolApiKeyService apiKeys;
-
     private final Supplier<Run> newRun;
     private final Supplier<Step> newStep;
     private final ExecutionLocation location;
+    @Inject
+    public RunAO runAO;
+    @Inject
+    ExecutionEventPublisher events;
+    @Inject
+    ValidationHelper validation;
+    @Inject
+    ToolApiKeyService apiKeys;
 
     protected BaseWorkflowExecutionBO(Supplier<Run> newRun, Supplier<Step> newStep, ExecutionLocation location) {
         this.newRun = newRun;
@@ -139,7 +135,9 @@ public abstract class BaseWorkflowExecutionBO<
         return run;
     }
 
-    /** Deletes a run with its steps and attempts, stopping it first if it still runs. */
+    /**
+     * Deletes a run with its steps and attempts, stopping it first if it still runs.
+     */
     @Transactional
     public void deleteTransactional(Long runId) {
         Run run = stopTransactional(runId);

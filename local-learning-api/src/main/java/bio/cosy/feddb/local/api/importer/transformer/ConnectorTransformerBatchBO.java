@@ -8,13 +8,11 @@ import bio.cosy.feddb.local.api.importer.run.ConnectorRunDTO;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
-import java.util.ArrayList;
-import java.util.Iterator;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
-/** Batches only remote stages. Built-ins, failures, mapping and loads retain patient boundaries. */
+/**
+ * Batches only remote stages. Built-ins, failures, mapping and loads retain patient boundaries.
+ */
 @ApplicationScoped
 public class ConnectorTransformerBatchBO {
     @Inject
@@ -26,12 +24,38 @@ public class ConnectorTransformerBatchBO {
     @Inject
     AppTransformerBatchBO batchBO;
 
-    public record PatientResult(TableDataGroup source, List<Map<String, Object>> rows,
-                                Long step, RuntimeException failure) {
+    static Map<String, List<Map<String, Object>>> splitOutput(List<TableDataGroup> patients,
+                                                              List<Map<String, Object>> output, String patientColumn, ConnectorTransformerDTO stage) {
+        Map<String, List<Map<String, Object>>> byPatient = new LinkedHashMap<>();
+        patients.forEach(patient -> byPatient.put(patient.key(), new ArrayList<>()));
+        // Preserve support for older tools returning only rewritten columns when explicitly run alone.
+        if (patients.size() == 1) {
+            byPatient.put(patients.getFirst().key(), ConnectorHelper.mergeRows(patients.getFirst().rows(), output, stage));
+            return byPatient;
+        }
+        for (Map<String, Object> row : output) {
+            String key = patientId(row, patientColumn);
+            if (key == null || !byPatient.containsKey(key)) {
+                throw new AppTransformerSessionFailure("App transformer '" + stage.getAppImage()
+                        + "' returned a missing or unexpected patient id in column '" + patientColumn
+                        + "'. Batched tools must preserve patient ids; use app-transform-batch-patients=1 for legacy tools.");
+            }
+            byPatient.get(key).add(row);
+        }
+        // Never merge different patients by position. Within a patient this retains the existing
+        // partial-column output contract; standard Tool API transformers return complete rows.
+        patients.forEach(patient -> byPatient.put(patient.key(),
+                ConnectorHelper.mergeRows(patient.rows(), byPatient.get(patient.key()), stage)));
+        return byPatient;
+    }
+
+    private static String patientId(Map<String, Object> row, String column) {
+        Object value = row == null ? null : row.get(column);
+        return value == null ? null : String.valueOf(value);
     }
 
     public List<PatientResult> transform(ConnectorDTO connector, ConnectorRunDTO run,
-                                          List<TableDataGroup> groups, String patientColumn) throws Exception {
+                                         List<TableDataGroup> groups, String patientColumn) throws Exception {
         List<PatientResult> patients = groups.stream()
                 .map(group -> new PatientResult(group, new ArrayList<>(group.rows()), null, null))
                 .toList();
@@ -108,33 +132,7 @@ public class ConnectorTransformerBatchBO {
                 : patient).toList();
     }
 
-    static Map<String, List<Map<String, Object>>> splitOutput(List<TableDataGroup> patients,
-            List<Map<String, Object>> output, String patientColumn, ConnectorTransformerDTO stage) {
-        Map<String, List<Map<String, Object>>> byPatient = new LinkedHashMap<>();
-        patients.forEach(patient -> byPatient.put(patient.key(), new ArrayList<>()));
-        // Preserve support for older tools returning only rewritten columns when explicitly run alone.
-        if (patients.size() == 1) {
-            byPatient.put(patients.getFirst().key(), ConnectorHelper.mergeRows(patients.getFirst().rows(), output, stage));
-            return byPatient;
-        }
-        for (Map<String, Object> row : output) {
-            String key = patientId(row, patientColumn);
-            if (key == null || !byPatient.containsKey(key)) {
-                throw new AppTransformerSessionFailure("App transformer '" + stage.getAppImage()
-                        + "' returned a missing or unexpected patient id in column '" + patientColumn
-                        + "'. Batched tools must preserve patient ids; use app-transform-batch-patients=1 for legacy tools.");
-            }
-            byPatient.get(key).add(row);
-        }
-        // Never merge different patients by position. Within a patient this retains the existing
-        // partial-column output contract; standard Tool API transformers return complete rows.
-        patients.forEach(patient -> byPatient.put(patient.key(),
-                ConnectorHelper.mergeRows(patient.rows(), byPatient.get(patient.key()), stage)));
-        return byPatient;
-    }
-
-    private static String patientId(Map<String, Object> row, String column) {
-        Object value = row == null ? null : row.get(column);
-        return value == null ? null : String.valueOf(value);
+    public record PatientResult(TableDataGroup source, List<Map<String, Object>> rows,
+                                Long step, RuntimeException failure) {
     }
 }

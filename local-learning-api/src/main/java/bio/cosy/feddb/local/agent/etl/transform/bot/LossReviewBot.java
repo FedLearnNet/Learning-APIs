@@ -20,7 +20,7 @@ public interface LossReviewBot {
               allowed values. When the data type accepts the finer values, e.g. its pattern allows them, they stay.
             Answer keep true when every loss follows the rules, else keep false and the reason: which values should
             become what instead.
-
+            
             Schema node: {schemaNode.name}
             {#if schemaNode.description}Description: {schemaNode.description}{/if}
             {#if schemaNode.dataType}

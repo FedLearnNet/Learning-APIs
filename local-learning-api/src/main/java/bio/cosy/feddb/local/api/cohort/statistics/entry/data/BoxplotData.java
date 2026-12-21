@@ -6,6 +6,11 @@ import java.util.List;
 
 public record BoxplotData(List<Group> groups) implements CustomStatisticData {
 
+    @Override
+    public CustomStatisticType type() {
+        return CustomStatisticType.BOXPLOT;
+    }
+
     public record Group(
             String label,
             double min,
@@ -14,10 +19,6 @@ public record BoxplotData(List<Group> groups) implements CustomStatisticData {
             double p75,
             double max,
             List<Double> outliers
-    ) {}
-
-    @Override
-    public CustomStatisticType type() {
-        return CustomStatisticType.BOXPLOT;
+    ) {
     }
 }

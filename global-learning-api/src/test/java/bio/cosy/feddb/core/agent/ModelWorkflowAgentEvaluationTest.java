@@ -8,7 +8,6 @@ import bio.cosy.feddb.core.agent.util.JsonFileCache;
 import bio.cosy.feddb.core.agent.util.JsonLoader;
 import bio.cosy.feddb.core.agent.util.LLMAgentEvalLogger;
 import bio.cosy.feddb.core.agent.util.LLMAgentQuestionResultUtils;
-import tools.jackson.core.type.TypeReference;
 import io.quarkus.logging.Log;
 import io.quarkus.test.junit.QuarkusTest;
 import jakarta.inject.Inject;
@@ -16,6 +15,7 @@ import org.eclipse.microprofile.config.ConfigProvider;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
+import tools.jackson.core.type.TypeReference;
 
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -63,6 +63,10 @@ public class ModelWorkflowAgentEvaluationTest {
         }
 
         Log.infof("Loaded %d cached eval results from %s", cachedResults.size(), getResultPath());
+    }
+
+    static Path getResultPath() {
+        return Paths.get("results", "eval", MODEL_NAME.replace(":latest", ""), "llm-agent.json");
     }
 
     @Test
@@ -181,7 +185,6 @@ public class ModelWorkflowAgentEvaluationTest {
         );
     }
 
-
     private int countAllQuestions(List<LLMAgentTopic> topics) {
         int count = 0;
         for (LLMAgentTopic topic : topics) {
@@ -265,10 +268,5 @@ public class ModelWorkflowAgentEvaluationTest {
             JsonFileCache.write(getResultPath(), cachedResults);
             Log.infof("Synchronized cached eval metadata with current testset for %s", getResultPath());
         }
-    }
-
-
-    static Path getResultPath() {
-        return Paths.get("results", "eval", MODEL_NAME.replace(":latest", ""), "llm-agent.json");
     }
 }

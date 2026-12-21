@@ -22,11 +22,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
-import java.util.ArrayList;
-import java.util.Base64;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
+import java.util.*;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 import java.util.zip.ZipOutputStream;
@@ -58,9 +54,6 @@ public class FileHelper {
         String base64WithMimeType = "data:" + mimeType + ";base64," + base64Encoded;
         return base64WithMimeType;
     }
-
-
-    
 
 
     public static String pathToBase64(String path, String mimeType) {
@@ -199,6 +192,7 @@ public class FileHelper {
             throw new UncheckedIOException("Failed to create file zip", e);
         }
     }
+
     private static boolean isValidBase64(String base64Content) {
         try {
             Base64.getDecoder().decode(base64Content);

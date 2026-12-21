@@ -4,7 +4,9 @@ import com.fasterxml.jackson.annotation.JsonFormat;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
-/** A message a participant sent or received in a round of a federated run. */
+/**
+ * A message a participant sent or received in a round of a federated run.
+ */
 @EqualsAndHashCode(callSuper = true)
 @Data
 public class ExecutionMessageRoundDTO extends ExecutionMessageDTO {

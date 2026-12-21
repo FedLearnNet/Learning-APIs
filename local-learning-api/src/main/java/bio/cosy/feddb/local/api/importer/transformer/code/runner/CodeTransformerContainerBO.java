@@ -1,8 +1,8 @@
 package bio.cosy.feddb.local.api.importer.transformer.code.runner;
 
+import bio.cosy.feddb.local.api.importer.transformer.AppTransformerSessionBO;
 import bio.cosy.feddb.local.api.importer.transformer.ConnectorTransformerDTO;
 import bio.cosy.feddb.local.api.importer.transformer.code.CodeTransformerLogDTO;
-import bio.cosy.feddb.local.api.importer.transformer.AppTransformerSessionBO;
 import bio.cosy.feddb.local.config.FLNetClientConfig;
 import io.quarkus.scheduler.Scheduled;
 import io.quarkus.websockets.next.WebSocketConnection;
@@ -24,17 +24,15 @@ public class CodeTransformerContainerBO {
     private static final int LOG_LINES = 500;
     private final Deque<CodeTransformerLogDTO> logs = new ConcurrentLinkedDeque<>();
     private final BroadcastProcessor<CodeTransformerLogDTO> logStream = BroadcastProcessor.create();
+    @Inject
+    FLNetClientConfig config;
+    @Inject
+    AppTransformerSessionBO sessionBO;
     private volatile CodeTransformerRunnerStatus status = CodeTransformerRunnerStatus.STOPPED;
     private volatile String error;
     private Long sessionId;
     private volatile Long attemptId;
     private Instant lastUsed;
-
-    @Inject
-    FLNetClientConfig config;
-
-    @Inject
-    AppTransformerSessionBO sessionBO;
 
     public CodeTransformerRunnerDTO status() {
         return new CodeTransformerRunnerDTO(status, image(), error);

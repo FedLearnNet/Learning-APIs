@@ -7,7 +7,9 @@ import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.Mappings;
 
-/** Widens the execution DTOs to the data analysis ones; steps and what the app produced are added by {@link DataAnalysisRunResultBO}. */
+/**
+ * Widens the execution DTOs to the data analysis ones; steps and what the app produced are added by {@link DataAnalysisRunResultBO}.
+ */
 @Mapper(config = QuarkusMappingConfig.class)
 public interface DataAnalysisRunMapper {
 

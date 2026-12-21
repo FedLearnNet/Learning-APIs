@@ -45,7 +45,7 @@ public class QueryAO implements PanacheRepository<QueryEntity> {
      * A null or empty cohort list runs no SQL and returns no rows.
      *
      * @param patientMatchSql patient-id subquery
-     * @param cohortIds cohorts the caller is allowed to count
+     * @param cohortIds       cohorts the caller is allowed to count
      * @return one row per cohort that has a match
      */
     public List<QueryResultDTO> findPatientCountsByCohort(
@@ -61,8 +61,8 @@ public class QueryAO implements PanacheRepository<QueryEntity> {
             final String patientMatchSql, final boolean restrictCohorts, final Collection<Long> cohortIds) {
         String sql = restrictCohorts
                 ? COHORT_PATIENT_COUNT_SQL.replace(
-                        "WHERE pm.cohort_id IS NOT NULL",
-                        "WHERE pm.cohort_id IS NOT NULL" + COHORT_FILTER)
+                "WHERE pm.cohort_id IS NOT NULL",
+                "WHERE pm.cohort_id IS NOT NULL" + COHORT_FILTER)
                 : COHORT_PATIENT_COUNT_SQL;
         var query = getEntityManager()
                 .createNativeQuery(sql.formatted(patientMatchSql))

@@ -13,7 +13,6 @@ import java.util.UUID;
 public class FederatedAppAO implements PanacheRepository<FederatedAppEntity> {
 
 
-
     //For distinct queries use normal JPQL
     public List<FederatedAppEntity> getAllPublished() {
         return find("select distinct f from FederatedAppEntity f " +

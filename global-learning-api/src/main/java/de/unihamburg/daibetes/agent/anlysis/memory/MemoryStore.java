@@ -1,9 +1,9 @@
 package de.unihamburg.daibetes.agent.anlysis.memory;
 
-import tools.jackson.core.type.TypeReference;
 import dev.langchain4j.data.message.ChatMessage;
 import dev.langchain4j.store.memory.chat.ChatMemoryStore;
 import jakarta.enterprise.context.ApplicationScoped;
+import tools.jackson.core.type.TypeReference;
 
 import java.util.Collections;
 import java.util.HashMap;

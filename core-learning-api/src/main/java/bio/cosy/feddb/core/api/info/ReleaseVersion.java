@@ -24,6 +24,7 @@ public class ReleaseVersion implements Comparable<ReleaseVersion> {
     private final int patch;
     private final Stage stage;
     private final int rc;
+
     private ReleaseVersion(int major, int minor, int patch, Stage stage, int rc) {
         this.major = major;
         this.minor = minor;

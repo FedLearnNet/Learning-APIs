@@ -40,7 +40,20 @@ public class ConnectorRunDTO extends BaseAuthDTO {
     private Long cohortId;
     private Long connectorId;
 
-    /** Resets all mutable execution state before this run enters the ETL pipeline. */
+    private static long addCounter(Long current, long delta, String name) {
+        if (delta < 0L) {
+            throw new IllegalArgumentException(name + " delta must not be negative: " + delta);
+        }
+        return Math.addExact(orZero(current), delta);
+    }
+
+    private static long orZero(Long value) {
+        return value == null ? 0L : value;
+    }
+
+    /**
+     * Resets all mutable execution state before this run enters the ETL pipeline.
+     */
     @JsonIgnore
     public void initializeForImport() {
         progress = 0L;
@@ -63,7 +76,9 @@ public class ConnectorRunDTO extends BaseAuthDTO {
         errorMessage = null;
     }
 
-    /** Creates isolated, zero-based statistics for one parallel patient worker. */
+    /**
+     * Creates isolated, zero-based statistics for one parallel patient worker.
+     */
     @JsonIgnore
     public ConnectorRunDTO createPatientWorker() {
         ConnectorRunDTO worker = new ConnectorRunDTO();
@@ -102,7 +117,9 @@ public class ConnectorRunDTO extends BaseAuthDTO {
         newDataEntries = 0L;
     }
 
-    /** Atomically adds the completed statistics of one patient group to this run. */
+    /**
+     * Atomically adds the completed statistics of one patient group to this run.
+     */
     @JsonIgnore
     public void addPatientGroupResult(PatientGroupResultDTO result) {
         long nextCurrentElementNr = addCounter(currentElementNr, 1L, "currentElementNr");
@@ -144,16 +161,5 @@ public class ConnectorRunDTO extends BaseAuthDTO {
         processedEntities = nextProcessedEntities;
         newDataEntries = nextNewDataEntries;
         failedDataEntries = nextFailedDataEntries;
-    }
-
-    private static long addCounter(Long current, long delta, String name) {
-        if (delta < 0L) {
-            throw new IllegalArgumentException(name + " delta must not be negative: " + delta);
-        }
-        return Math.addExact(orZero(current), delta);
-    }
-
-    private static long orZero(Long value) {
-        return value == null ? 0L : value;
     }
 }

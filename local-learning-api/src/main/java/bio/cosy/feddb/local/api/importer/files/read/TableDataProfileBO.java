@@ -1,10 +1,6 @@
 package bio.cosy.feddb.local.api.importer.files.read;
 
-import bio.cosy.feddb.core.api.file.analytics.ColumnProfile;
-import bio.cosy.feddb.core.api.file.analytics.FileAnalytics;
-import bio.cosy.feddb.core.api.file.analytics.FileProfile;
-import bio.cosy.feddb.core.api.file.analytics.RowScanListener;
-import bio.cosy.feddb.core.api.file.analytics.ShardedRowProfiler;
+import bio.cosy.feddb.core.api.file.analytics.*;
 import bio.cosy.feddb.local.api.importer.ImportPhaseTimer;
 import bio.cosy.feddb.local.api.importer.files.table.TableData;
 import io.quarkus.logging.Log;
@@ -16,7 +12,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
 
-/** Column statistics for a table, either gathered while it is read or taken afterwards. */
+/**
+ * Column statistics for a table, either gathered while it is read or taken afterwards.
+ */
 @ApplicationScoped
 public class TableDataProfileBO {
 
@@ -28,6 +26,25 @@ public class TableDataProfileBO {
 
     public TableDataProfileBO(FileAnalytics fileAnalytics) {
         this.fileAnalytics = fileAnalytics;
+    }
+
+    private static List<String> columnsOf(TableData tableData) {
+        return tableData.getColumns() == null ? List.of() : tableData.getColumns();
+    }
+
+    /**
+     * Re-labels the profiles with the table's own column names. The profiler is fed positionally, so
+     * its names come from whatever list it was created with; the table is the authority on naming.
+     */
+    private static List<ColumnProfile> alignedProfiles(FileProfile profile, List<String> columns) {
+        List<ColumnProfile> profiledColumns =
+                profile == null || profile.getColumns() == null ? List.of() : profile.getColumns();
+        List<ColumnProfile> aligned = new ArrayList<>(profiledColumns.size());
+        for (int index = 0; index < profiledColumns.size(); index++) {
+            ColumnProfile column = profiledColumns.get(index);
+            aligned.add(index < columns.size() ? column.withName(columns.get(index)) : column);
+        }
+        return aligned;
     }
 
     /**
@@ -53,7 +70,9 @@ public class TableDataProfileBO {
         return ShardedRowProfiler.of(columns, source, workers, listener);
     }
 
-    /** Attaches a profile gathered by {@link #rowProfiler} while the table was being read. */
+    /**
+     * Attaches a profile gathered by {@link #rowProfiler} while the table was being read.
+     */
     public TableData attach(TableData tableData, FileProfile profile, String source) {
         if (tableData == null) {
             return null;
@@ -100,7 +119,9 @@ public class TableDataProfileBO {
         return tableData;
     }
 
-    /** The profiles of a finished table, for callers that want them without keeping the table. */
+    /**
+     * The profiles of a finished table, for callers that want them without keeping the table.
+     */
     public List<ColumnProfile> profiles(TableData tableData) {
         if (tableData == null) {
             return List.of();
@@ -112,24 +133,5 @@ public class TableDataProfileBO {
             Log.debugf(e, "Could not build column profiles");
             return List.of();
         }
-    }
-
-    private static List<String> columnsOf(TableData tableData) {
-        return tableData.getColumns() == null ? List.of() : tableData.getColumns();
-    }
-
-    /**
-     * Re-labels the profiles with the table's own column names. The profiler is fed positionally, so
-     * its names come from whatever list it was created with; the table is the authority on naming.
-     */
-    private static List<ColumnProfile> alignedProfiles(FileProfile profile, List<String> columns) {
-        List<ColumnProfile> profiledColumns =
-                profile == null || profile.getColumns() == null ? List.of() : profile.getColumns();
-        List<ColumnProfile> aligned = new ArrayList<>(profiledColumns.size());
-        for (int index = 0; index < profiledColumns.size(); index++) {
-            ColumnProfile column = profiledColumns.get(index);
-            aligned.add(index < columns.size() ? column.withName(columns.get(index)) : column);
-        }
-        return aligned;
     }
 }

@@ -11,13 +11,7 @@ import bio.cosy.feddb.local.api.schema.datatype.DataTypeEntityMapper;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Collectors;
 
 
@@ -132,7 +126,8 @@ public class HarmonizationRunBO {
                                                 List<Map<String, Object>> rows, String keycloakId) {
         for (ConnectorTransformerDTO transformer : transformers) {
             rows = transformer.isAppBased()
-                    ? appPreviewBO.transformAppBased(transformer, new ArrayList<>(rows), keycloakId, step -> {})
+                    ? appPreviewBO.transformAppBased(transformer, new ArrayList<>(rows), keycloakId, step -> {
+            })
                     : transformationBO.applyBuiltInTransformation(transformer, new ArrayList<>(rows), harmonization.getSourceKey());
         }
         return rows;

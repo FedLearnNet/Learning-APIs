@@ -15,9 +15,13 @@ import java.util.LinkedHashMap;
 @NoArgsConstructor
 @AllArgsConstructor
 public class FederatedRunParticipantDTO {
-    /** Relay client id for this participant. */
+    /**
+     * Relay client id for this participant.
+     */
     private String participantId;
-    /** "CLIENT" or "AGGREGATOR". */
+    /**
+     * "CLIENT" or "AGGREGATOR".
+     */
     private String role;
     private LinkedHashMap<String, Object> hyperParams;
     private LinkedHashMap<String, String> inputFilePaths;

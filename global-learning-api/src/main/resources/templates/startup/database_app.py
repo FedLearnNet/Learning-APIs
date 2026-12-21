@@ -1,7 +1,5 @@
-from pathlib import Path
 import pandas as pd
-
-from config import MyAppConfig
+from pathlib import Path
 from pyfedappwrap.types.databaseadopter.base_importer import BaseDatabaseAdopterAPP
 
 

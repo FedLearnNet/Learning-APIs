@@ -31,6 +31,10 @@ public final class TableDataGroupCursor implements Closeable {
         this.rowLayout = rowLayout;
     }
 
+    static String groupKey(Map<String, Object> row, String column) {
+        return String.valueOf(row == null ? null : row.get(column));
+    }
+
     public TableDataGroup next() throws IOException {
         TableDataGroupIndexDTO index = TableDataCodec.readRecord(indexStream, TableDataGroupIndexDTO.class);
         if (index == null) {
@@ -48,10 +52,6 @@ public final class TableDataGroupCursor implements Closeable {
         }
 
         return new TableDataGroup(index.getPatientId(), rows);
-    }
-
-    static String groupKey(Map<String, Object> row, String column) {
-        return String.valueOf(row == null ? null : row.get(column));
     }
 
     @Override

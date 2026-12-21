@@ -17,11 +17,11 @@ import bio.cosy.feddb.core.execution.hyperparam.planner.SearchPlan;
 import bio.cosy.feddb.core.execution.run.types.RunStatusTypes;
 import bio.cosy.feddb.core.execution.step.BaseExecutionRunStepAO;
 import bio.cosy.feddb.core.execution.step.BaseExecutionRunStepEntity;
-import tools.jackson.databind.ObjectMapper;
 import io.quarkus.logging.Log;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 import jakarta.validation.ConstraintViolationException;
+import tools.jackson.databind.ObjectMapper;
 
 import java.util.*;
 import java.util.function.Supplier;
@@ -40,25 +40,19 @@ public abstract class BaseStepCoordinator<
         StepAO extends BaseExecutionRunStepAO<Step>
         > {
 
-    @Inject
-    HyperParamSearchPlanner planner;
-
-    @Inject
-    ExecutionEventPublisher events;
-
-    @Inject
-    ObjectMapper objectMapper;
-
+    private final Supplier<AttemptEntity> newAttempt;
     @Inject
     public StepAO stepAO;
-
     @Inject
     public AttemptAO attemptAO;
-
     @Inject
     public AttemptMapper attemptMapper;
-
-    private final Supplier<AttemptEntity> newAttempt;
+    @Inject
+    HyperParamSearchPlanner planner;
+    @Inject
+    ExecutionEventPublisher events;
+    @Inject
+    ObjectMapper objectMapper;
 
     protected BaseStepCoordinator(Supplier<AttemptEntity> newAttempt) {
         this.newAttempt = newAttempt;
@@ -117,7 +111,9 @@ public abstract class BaseStepCoordinator<
                 : HyperParamSearchDTO.fixed(NodeHyperParams.of(objectMapper, step.getWorkflowNode()));
     }
 
-    /** Launches a trial of the step with the parameters it runs with; its app starts once the launcher has it. */
+    /**
+     * Launches a trial of the step with the parameters it runs with; its app starts once the launcher has it.
+     */
     public AttemptEntity launchTrial(Step step, int trialIndex, Map<String, Object> params) {
         AttemptEntity attempt = newAttempt.get();
         attempt.setPublicId(UUID.randomUUID());

@@ -9,13 +9,13 @@ import lombok.NoArgsConstructor;
  * This class is utilized in communication between a client and a centralized system during learning processes.
  * It encapsulates information about the type of synchronization, the next step in the process,
  * whether learning should start running, and the identifier of the learning request.
- *
+ * <p>
  * The class provides static factory methods to streamline the creation of specific synchronization requests:
  * 1. {@code createNextRequest} - Used to create a request for the next step in a learning process.
  * 2. {@code createRunRequest} - Used to create a request that starts or resumes the learning process.
- *
+ * <p>
  * Both methods ensure that the type of the sync request is appropriately set to {@code LEARNING_SYNC}.
- *
+ * <p>
  * Fields:
  * - type: Indicates the type of client response, which is fixed to {@code LEARNING_SYNC}.
  * - nextStep: Represents the next step to be executed in the learning process.

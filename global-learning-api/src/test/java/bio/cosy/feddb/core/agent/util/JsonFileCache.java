@@ -1,10 +1,10 @@
 package bio.cosy.feddb.core.agent.util;
 
+import io.quarkus.logging.Log;
+import tools.jackson.core.JacksonException;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
-import io.quarkus.logging.Log;
-import tools.jackson.core.JacksonException;
 
 import java.io.IOException;
 import java.nio.file.Files;

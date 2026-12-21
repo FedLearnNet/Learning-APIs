@@ -5,8 +5,6 @@ import bio.cosy.feddb.core.api.datamodler.datatype.DataTypeNodeDTO;
 import bio.cosy.feddb.core.api.datamodler.datatype.DataTypeNodeDetailDTO;
 import bio.cosy.feddb.core.api.datamodler.ontology.OntologyNodeDTO;
 import bio.cosy.feddb.core.api.datamodler.validation.DataTypeValidationDTO;
-import tools.jackson.databind.ObjectMapper;
-import tools.jackson.databind.ObjectReader;
 import de.unihamburg.daibetes.api.ontology.OntologyMapper;
 import de.unihamburg.daibetes.base.BaseMapper;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -15,6 +13,8 @@ import org.neo4j.driver.Record;
 import org.neo4j.driver.Value;
 import org.neo4j.driver.types.Node;
 import org.neo4j.driver.types.Relationship;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectReader;
 import tools.jackson.databind.cfg.EnumFeature;
 
 import java.util.List;
@@ -109,8 +109,8 @@ public class DataTypeMapper extends BaseMapper<DataTypeNodeDTO, DataTypeEdgeDTO>
             List<DataTypeValidationDTO> filteredValidations = validations == null
                     ? List.of()
                     : validations.stream()
-                      .filter(validation -> validation.getName() != null)
-                      .toList();
+                    .filter(validation -> validation.getName() != null)
+                    .toList();
 
             return mapper.writeValueAsString(filteredValidations);
         } catch (Exception e) {

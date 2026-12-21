@@ -1,31 +1,30 @@
 package de.unihamburg.daibetes.execution.run;
 
-import bio.cosy.feddb.core.execution.run.dto.StartRunDTO;
-import de.unihamburg.daibetes.execution.attempt.ExecutionAttemptDetailDTO;
-
 import bio.cosy.feddb.core.execution.attempt.BaseExecutionAttemptDTO;
 import bio.cosy.feddb.core.execution.file.ExecutionFileDirection;
 import bio.cosy.feddb.core.execution.message.*;
 import bio.cosy.feddb.core.execution.run.dto.RunMetaDTO;
+import bio.cosy.feddb.core.execution.run.dto.StartRunDTO;
 import bio.cosy.feddb.core.execution.step.BaseExecutionRunStepDTO;
-import tools.jackson.databind.ObjectMapper;
 import de.unihamburg.daibetes.api.app.version.FederatedAppVersionEntity;
+import de.unihamburg.daibetes.config.FLNetConfig;
+import de.unihamburg.daibetes.execution.attempt.ExecutionAttemptDetailDTO;
 import de.unihamburg.daibetes.execution.attempt.ExecutionAttemptEntity;
 import de.unihamburg.daibetes.execution.attempt.ExecutionAttemptMapper;
 import de.unihamburg.daibetes.execution.experiment.ExecutionExperimentMapper;
+import de.unihamburg.daibetes.execution.federation.ExecutionFederationMapper;
 import de.unihamburg.daibetes.execution.file.ExecutionFileDTO;
 import de.unihamburg.daibetes.execution.file.ExecutionFileEntity;
 import de.unihamburg.daibetes.execution.file.ExecutionFileMapper;
-import de.unihamburg.daibetes.execution.federation.ExecutionFederationMapper;
 import de.unihamburg.daibetes.execution.message.ExecutionMessageEntity;
 import de.unihamburg.daibetes.execution.step.ExecutionRunStepDTO;
 import de.unihamburg.daibetes.execution.step.ExecutionRunStepEntity;
 import de.unihamburg.daibetes.execution.step.ExecutionRunStepMapper;
 import de.unihamburg.daibetes.helper.QuarkusMappingConfig;
-import de.unihamburg.daibetes.config.FLNetConfig;
 import jakarta.inject.Inject;
 import org.mapstruct.*;
 import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -111,7 +110,7 @@ public abstract class ExecutionRunDetailMapper {
     // Steps by id, the order they were created in; attempts come in trial order with their step.
     @Named("mapStepEntitiesToDetailDTOs")
     protected List<BaseExecutionRunStepDTO> mapStepEntitiesToDetailDTOs(List<ExecutionRunStepEntity> steps,
-                                                                          @Context boolean withMessages) {
+                                                                        @Context boolean withMessages) {
         return steps.stream().<BaseExecutionRunStepDTO>map(step -> mapStepEntityToDetailDTO(step, withMessages)).toList();
     }
 
@@ -131,7 +130,9 @@ public abstract class ExecutionRunDetailMapper {
         }
     }
 
-    /** The uploaded output, parsed; empty when there is none or it cannot be read. */
+    /**
+     * The uploaded output, parsed; empty when there is none or it cannot be read.
+     */
     @Named("mapJsonToFields")
     public LinkedHashMap<String, Object> mapJsonToFields(String json) {
         if (json == null || json.isBlank()) {

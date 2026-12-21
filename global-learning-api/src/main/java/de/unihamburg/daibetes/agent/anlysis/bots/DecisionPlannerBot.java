@@ -91,7 +91,7 @@ public interface DecisionPlannerBot {
             
             DATA-ANALYSIS RULE
             11. If the answer depends on actual file contents or structure and no file-grounded analysis exists yet, prefer ANALYZE_DATA after FETCH_DATA and before FINALIZE.
-
+            
             SUMMARY PREREQUISITE RULE
             11b. If the user asks to summarize, recap, review, or state what has been done so far, and no validated summary/context of prior work is already present in state, you MUST choose SUMMARIZE_PREVIOUS_WORK before FINALIZE.
             11c. Never assume the model already knows prior work unless it is explicitly grounded in state.

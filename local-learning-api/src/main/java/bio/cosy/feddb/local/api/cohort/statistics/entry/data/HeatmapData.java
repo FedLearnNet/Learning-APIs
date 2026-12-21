@@ -10,13 +10,14 @@ public record HeatmapData(
         List<Cell> cells
 ) implements CustomStatisticData {
 
-    /**
-     * x and y are zero-based label indices into {@link #xLabels()} / {@link #yLabels()}.
-     */
-    public record Cell(int x, int y, double value) {}
-
     @Override
     public CustomStatisticType type() {
         return CustomStatisticType.HEATMAP;
+    }
+
+    /**
+     * x and y are zero-based label indices into {@link #xLabels()} / {@link #yLabels()}.
+     */
+    public record Cell(int x, int y, double value) {
     }
 }

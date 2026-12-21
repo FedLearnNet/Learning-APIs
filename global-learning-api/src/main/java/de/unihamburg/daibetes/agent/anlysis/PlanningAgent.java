@@ -28,48 +28,33 @@ import java.util.Optional;
 @ApplicationScoped
 public class PlanningAgent {
     private static final int MAX_STEPS = 6;
-
+    private final ObjectMapper om = new JsonMapper();
     @Inject
     DecisionPlannerBot planner;
-
     @Inject
     ChatMemoryStore chatMemoryStore;
-
     @Inject
     ModelWorkflowFilesTools filesTools;
-
     @Inject
     FinalizeBot finalizeBot;
-
     @Inject
     DataAnalysisTools dataAnalysisTools;
-
     @Inject
     DataAnalysisBot dataAnalysisBot;
-
     @Inject
     ResearchBot researchBot;
-
-
     @Inject
     ResultAnalyzerTools resultAnalyzerTools;
-
     @Inject
     PlanNextStepBot planNextStepBot;
-
     @Inject
     PlanNextStepTools planNextStepTools;
-
     @Inject
     StoreBot storeBot;
-
     @Inject
     DataAnalysisBO dataAnalysisBO;
-
     @Inject
     HumanInTheLoopRequestBO humanInTheLoopRequestBO;
-
-    private final ObjectMapper om = new JsonMapper();
 
     public AgentResult planAnswer(Long workflowId,
                                   String keycloakId,

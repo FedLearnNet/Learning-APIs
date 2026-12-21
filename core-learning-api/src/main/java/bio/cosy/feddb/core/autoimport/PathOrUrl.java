@@ -1,12 +1,12 @@
 package bio.cosy.feddb.core.autoimport;
 
-import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.ObjectMapper;
 import io.quarkus.logging.Log;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import org.apache.commons.lang3.Strings;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -50,6 +50,14 @@ public class PathOrUrl {
         return new PathOrUrl(p);
     }
 
+    public static List<PathOrUrl> filterByWhitelist(List<PathOrUrl> sources, Optional<List<String>> whiteList) {
+        return whiteList.map(white -> sources.stream()
+                        .filter(src -> white.stream().anyMatch(w -> src.toString().equals(w)
+                                || src.toString().replace('\\', '/').endsWith("/" + w)))
+                        .toList())
+                .orElse(sources);
+    }
+
     public String sortKey() {
         if (path != null) return "path:" + path.toString();
         return "url:" + url.toString();
@@ -75,7 +83,6 @@ public class PathOrUrl {
         }
     }
 
-
     public JsonNode readTree(ObjectMapper mapper, String spec) throws IOException {
         Log.infof("Reading JSON from %s", spec);
         String cp = Strings.CS.removeStart(spec, "/");
@@ -100,14 +107,6 @@ public class PathOrUrl {
         try (InputStream in = Files.newInputStream(Path.of(spec))) {
             return mapper.readTree(in);
         }
-    }
-
-    public static List<PathOrUrl> filterByWhitelist(List<PathOrUrl> sources, Optional<List<String>> whiteList) {
-        return whiteList.map(white -> sources.stream()
-                        .filter(src -> white.stream().anyMatch(w -> src.toString().equals(w)
-                                || src.toString().replace('\\', '/').endsWith("/" + w)))
-                        .toList())
-                .orElse(sources);
     }
 
     @Override

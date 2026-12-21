@@ -33,6 +33,16 @@ public abstract class BaseMaintenanceBO {
     @RestClient
     MaintenanceServiceClient orch;
 
+    private static void checkIfRunning(MaintenanceStatusDTO status) {
+        if (status.getRunning() != null) {
+            throw conflict("A backup or upgrade is already running.");
+        }
+    }
+
+    private static ClientErrorException conflict(String message) {
+        return new ClientErrorException(message, Response.Status.CONFLICT);
+    }
+
     protected abstract String targetVersion(String requested);
 
     protected abstract long countOpenRunsTransactional();
@@ -60,12 +70,6 @@ public abstract class BaseMaintenanceBO {
             throw conflict(status.getLastError());
         }
         return status;
-    }
-
-    private static void checkIfRunning(MaintenanceStatusDTO status) {
-        if (status.getRunning() != null) {
-            throw conflict("A backup or upgrade is already running.");
-        }
     }
 
     private String findTargetVersion(MaintenanceMode mode, String requested, MaintenanceStatusDTO status) {
@@ -122,9 +126,5 @@ public abstract class BaseMaintenanceBO {
         MaintenanceStatusDTO status = new MaintenanceStatusDTO();
         status.setLastError(failure.getMessage());
         return new MaintenanceDTO(version, null, status);
-    }
-
-    private static ClientErrorException conflict(String message) {
-        return new ClientErrorException(message, Response.Status.CONFLICT);
     }
 }

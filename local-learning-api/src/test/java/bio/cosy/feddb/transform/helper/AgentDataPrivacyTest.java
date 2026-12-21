@@ -3,8 +3,8 @@ package bio.cosy.feddb.transform.helper;
 import bio.cosy.feddb.core.api.file.analytics.ColumnProfile;
 import bio.cosy.feddb.local.agent.etl.transform.config.TransformerAgentConfig;
 import bio.cosy.feddb.local.agent.etl.transform.helper.AgentDataPrivacy;
-import bio.cosy.feddb.local.api.privacy.PrivacyStatisticsBO;
 import bio.cosy.feddb.local.api.importer.files.table.TableSample;
+import bio.cosy.feddb.local.api.privacy.PrivacyStatisticsBO;
 import org.junit.jupiter.api.Test;
 import org.mockito.Answers;
 
@@ -13,11 +13,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -31,6 +27,44 @@ class AgentDataPrivacyTest {
             Map.entry("None", 38), Map.entry("Rare", 2));
     private static final Map<String, ColumnProfile> PROFILES = Map.of("gender", GENDER, "age", AGE, "patient", PATIENT,
             "admitted", ADMITTED);
+
+    private static TableSample sample() {
+        return new TableSample(List.of("gender", "age", "patient", "admitted"),
+                List.of(Map.of("gender", "Female", "age", "47", "patient", "AB-12", "admitted", "2021-03-04")), null);
+    }
+
+    private static AgentDataPrivacy synthetic(boolean enabled) {
+        return dataPrivacy(enabled, false);
+    }
+
+    private static AgentDataPrivacy dataPrivacy(boolean synthetic, boolean statisticPrivacy) {
+        TransformerAgentConfig config = mock(TransformerAgentConfig.class, Answers.RETURNS_DEEP_STUBS);
+        when(config.syntheticData().enabled()).thenReturn(synthetic);
+        when(config.syntheticData().categoryLimit()).thenReturn(20);
+        when(config.useStatisticPrivacy()).thenReturn(statisticPrivacy);
+        AgentDataPrivacy dataPrivacy = new AgentDataPrivacy();
+        set(dataPrivacy, "config", config);
+        // Without its config the privacy of the statistics uses its defaults
+        set(dataPrivacy, "privacyStatisticsBO", new PrivacyStatisticsBO());
+        return dataPrivacy;
+    }
+
+    private static void set(AgentDataPrivacy dataPrivacy, String name, Object value) {
+        try {
+            Field field = AgentDataPrivacy.class.getDeclaredField(name);
+            field.setAccessible(true);
+            field.set(dataPrivacy, value);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    @SafeVarargs
+    private static ColumnProfile profile(String name, String type, int unique, Double min, Double max,
+                                         Map.Entry<String, Integer>... counts) {
+        return new ColumnProfile(name, type, 100, 0, unique, null, null, min, null, null, null, max, List.of(counts),
+                List.of(counts));
+    }
 
     @Test
     void keepsTheRealDataWhenDisabled() {
@@ -89,43 +123,5 @@ class AgentDataPrivacyTest {
 
         assertEquals("Insulin", visible.get(0).get("drug"));
         assertNotEquals("Rare", visible.get(1).get("drug"));
-    }
-
-    private static TableSample sample() {
-        return new TableSample(List.of("gender", "age", "patient", "admitted"),
-                List.of(Map.of("gender", "Female", "age", "47", "patient", "AB-12", "admitted", "2021-03-04")), null);
-    }
-
-    private static AgentDataPrivacy synthetic(boolean enabled) {
-        return dataPrivacy(enabled, false);
-    }
-
-    private static AgentDataPrivacy dataPrivacy(boolean synthetic, boolean statisticPrivacy) {
-        TransformerAgentConfig config = mock(TransformerAgentConfig.class, Answers.RETURNS_DEEP_STUBS);
-        when(config.syntheticData().enabled()).thenReturn(synthetic);
-        when(config.syntheticData().categoryLimit()).thenReturn(20);
-        when(config.useStatisticPrivacy()).thenReturn(statisticPrivacy);
-        AgentDataPrivacy dataPrivacy = new AgentDataPrivacy();
-        set(dataPrivacy, "config", config);
-        // Without its config the privacy of the statistics uses its defaults
-        set(dataPrivacy, "privacyStatisticsBO", new PrivacyStatisticsBO());
-        return dataPrivacy;
-    }
-
-    private static void set(AgentDataPrivacy dataPrivacy, String name, Object value) {
-        try {
-            Field field = AgentDataPrivacy.class.getDeclaredField(name);
-            field.setAccessible(true);
-            field.set(dataPrivacy, value);
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException(e);
-        }
-    }
-
-    @SafeVarargs
-    private static ColumnProfile profile(String name, String type, int unique, Double min, Double max,
-                                         Map.Entry<String, Integer>... counts) {
-        return new ColumnProfile(name, type, 100, 0, unique, null, null, min, null, null, null, max, List.of(counts),
-                List.of(counts));
     }
 }

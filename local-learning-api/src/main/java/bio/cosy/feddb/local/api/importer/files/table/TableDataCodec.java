@@ -3,11 +3,7 @@ package bio.cosy.feddb.local.api.importer.files.table;
 import tools.jackson.core.JsonParser;
 import tools.jackson.core.JsonToken;
 import tools.jackson.databind.ObjectMapper;
-import tools.jackson.dataformat.smile.SmileConstants;
-import tools.jackson.dataformat.smile.SmileFactory;
-import tools.jackson.dataformat.smile.SmileMapper;
-import tools.jackson.dataformat.smile.SmileReadFeature;
-import tools.jackson.dataformat.smile.SmileWriteFeature;
+import tools.jackson.dataformat.smile.*;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -41,7 +37,9 @@ import java.util.Map;
  */
 public final class TableDataCodec {
 
-    /** Size of the length prefix in front of every record. */
+    /**
+     * Size of the length prefix in front of every record.
+     */
     public static final int FRAME_HEADER_BYTES = Integer.BYTES;
 
     /**
@@ -55,7 +53,9 @@ public final class TableDataCodec {
 
     private static final ObjectMapper MAPPER = new SmileMapper(FACTORY);
 
-    /** Marks a value the row did not contain at all, as opposed to one that was present and null. */
+    /**
+     * Marks a value the row did not contain at all, as opposed to one that was present and null.
+     */
     private static final Object ABSENT = new Object();
 
     private TableDataCodec() {
@@ -88,7 +88,9 @@ public final class TableDataCodec {
         return new RowWriter(layout);
     }
 
-    /** Reads the next payload, or {@code null} at end of stream. */
+    /**
+     * Reads the next payload, or {@code null} at end of stream.
+     */
     public static byte[] readPayload(InputStream in) throws IOException {
         int length = readFrameHeader(in);
         if (length < 0) {
@@ -101,7 +103,9 @@ public final class TableDataCodec {
         return payload;
     }
 
-    /** Reads and decodes the next record, or {@code null} at end of stream. */
+    /**
+     * Reads and decodes the next record, or {@code null} at end of stream.
+     */
     public static <T> T readRecord(InputStream in, Class<T> type) throws IOException {
         byte[] payload = readPayload(in);
         return payload == null ? null : MAPPER.readValue(payload, type);
@@ -111,7 +115,9 @@ public final class TableDataCodec {
         return MAPPER.readValue(payload, TableData.ROW_TYPE);
     }
 
-    /** Decodes a row written either positionally against {@code layout} or as a plain object. */
+    /**
+     * Decodes a row written either positionally against {@code layout} or as a plain object.
+     */
     public static Map<String, Object> decodeRow(byte[] payload, List<String> layout) throws IOException {
         if (!isPositional(payload)) {
             return decodeRow(payload);
@@ -132,7 +138,9 @@ public final class TableDataCodec {
         return row;
     }
 
-    /** Reads a single row payload from an absolute offset, decoding it against {@code layout}. */
+    /**
+     * Reads a single row payload from an absolute offset, decoding it against {@code layout}.
+     */
     public static Map<String, Object> readRowAt(
             FileChannel channel,
             long offset,
@@ -210,7 +218,9 @@ public final class TableDataCodec {
         return payload.length > 0 && payload[0] == SmileConstants.TOKEN_LITERAL_START_ARRAY;
     }
 
-    /** Mirrors {@code String.valueOf(Object)} over the value Jackson would have boxed into the row map. */
+    /**
+     * Mirrors {@code String.valueOf(Object)} over the value Jackson would have boxed into the row map.
+     */
     private static String currentValueAsString(JsonParser parser) throws IOException {
         JsonToken token = parser.currentToken();
         if (token == null) {
@@ -235,7 +245,9 @@ public final class TableDataCodec {
         ByteBuffer.wrap(target).putInt(length);
     }
 
-    /** @return the payload length, or {@code -1} at a clean end of stream */
+    /**
+     * @return the payload length, or {@code -1} at a clean end of stream
+     */
     private static int readFrameHeader(InputStream in) throws IOException {
         byte[] header = in.readNBytes(FRAME_HEADER_BYTES);
         if (header.length == 0) {
@@ -247,7 +259,9 @@ public final class TableDataCodec {
         return ByteBuffer.wrap(header).getInt();
     }
 
-    /** Encodes rows for one spill file, reusing its scratch buffer across records. */
+    /**
+     * Encodes rows for one spill file, reusing its scratch buffer across records.
+     */
     public static final class RowWriter {
 
         private final List<String> layout;
@@ -261,7 +275,9 @@ public final class TableDataCodec {
             this.values = this.layout == null ? null : new Object[this.layout.size()];
         }
 
-        /** The column order rows are written in, or {@code null} when rows are written as objects. */
+        /**
+         * The column order rows are written in, or {@code null} when rows are written as objects.
+         */
         public List<String> layout() {
             return layout;
         }

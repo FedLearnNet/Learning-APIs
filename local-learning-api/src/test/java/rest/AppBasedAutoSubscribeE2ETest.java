@@ -1,18 +1,12 @@
 package rest;
 
-import bio.cosy.feddb.core.api.datamodler.schema.SchemaStructureDTO;
 import bio.cosy.feddb.core.api.app.FederatedAppDetailDTO;
+import bio.cosy.feddb.core.api.datamodler.schema.SchemaStructureDTO;
 import bio.cosy.feddb.core.execution.run.types.RunStatusTypes;
 import bio.cosy.feddb.core.security.ToolApiKeyService;
 import bio.cosy.feddb.core.services.orch.clients.ContainerServiceClient;
 import bio.cosy.feddb.core.services.orch.clients.WorkflowServiceClient;
-import bio.cosy.feddb.core.services.orch.dto.StartWorkflowNodeDTO;
-import bio.cosy.feddb.core.services.orch.dto.ContainerDTO;
-import bio.cosy.feddb.core.services.orch.dto.ContainerLogDTO;
-import bio.cosy.feddb.core.services.orch.dto.ContainerRunDTO;
-import bio.cosy.feddb.core.services.orch.dto.CreateContainerResponseDTO;
-import bio.cosy.feddb.core.services.orch.dto.StartAppDTO;
-import bio.cosy.feddb.core.services.orch.dto.StartPipelineDTO;
+import bio.cosy.feddb.core.services.orch.dto.*;
 import bio.cosy.feddb.local.api.cohort.AutoSubscriberBO;
 import bio.cosy.feddb.local.api.cohort.CohortAO;
 import bio.cosy.feddb.local.api.cohort.CohortEntity;
@@ -26,17 +20,16 @@ import bio.cosy.feddb.local.api.importer.files.ConnectorFilesDTO;
 import bio.cosy.feddb.local.api.importer.run.ConnectorRunBO;
 import bio.cosy.feddb.local.api.importer.run.ConnectorRunDTO;
 import bio.cosy.feddb.local.api.importer.run.ImportStatusEnum;
+import bio.cosy.feddb.local.config.FLNetClientConfig;
 import bio.cosy.feddb.local.execution.run.ExecutionRunAO;
 import bio.cosy.feddb.local.execution.run.ExecutionRunEntity;
-import bio.cosy.feddb.local.config.FLNetClientConfig;
-import bio.cosy.feddb.local.services.datamodler.GlobalSchemaSubscriptionService;
 import bio.cosy.feddb.local.services.GlobalAPIStoreService;
-import tools.jackson.databind.ObjectMapper;
+import bio.cosy.feddb.local.services.datamodler.GlobalSchemaSubscriptionService;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.junit.QuarkusMock;
 import io.quarkus.test.junit.QuarkusTest;
-import io.quarkus.test.junit.TestProfile;
 import io.quarkus.test.junit.QuarkusTestProfile;
+import io.quarkus.test.junit.TestProfile;
 import io.restassured.RestAssured;
 import io.restassured.builder.MultiPartSpecBuilder;
 import io.smallrye.mutiny.Multi;
@@ -46,27 +39,19 @@ import jakarta.ws.rs.core.Response;
 import org.eclipse.microprofile.rest.client.inject.RestClient;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.ObjectMapper;
 
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.AdditionalAnswers.delegatesTo;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -105,51 +90,24 @@ public class AppBasedAutoSubscribeE2ETest {
      * test only records which tag was current the day the test was written.
      */
     private static AppBasedUploadSettingsDTO configuredApp;
-
-    /**
-     * Registers the app-based group, which ships as {@code %dev}-only because it starts a real
-     * container in dev mode.
-     */
-    public static class AppExtractorProfile implements QuarkusTestProfile {
-        @Override
-        public Map<String, String> getConfigOverrides() {
-            return Map.of(
-                    "flnet.auto-subscribe." + GROUP_KEY + ".global-schema-id", GLOBAL_SCHEMA_ID,
-                    "flnet.auto-subscribe." + GROUP_KEY + ".cohort-name", COHORT_NAME,
-                    "flnet.auto-subscribe." + GROUP_KEY + ".connector-path", CONNECTOR_PATH,
-                    "flnet.auto-subscribe." + GROUP_KEY + ".add-for-user", "test",
-                    "flnet.auto-subscribe." + GROUP_KEY + ".enabled-file-watching", "false"
-            );
-        }
-    }
-
     @Inject
     AutoSubscriberBO autoSubscriberBO;
-
     @Inject
     CohortAO cohortAO;
-
     @Inject
     ConnectorBO connectorBO;
-
     @Inject
     ConnectorRunBO connectorRunBO;
-
     @Inject
     ExecutionRunAO runAO;
-
     @Inject
     ConnectorFilesBO filesBO;
-
     @Inject
     PatientBO patientBO;
-
     @Inject
     FLNetClientConfig config;
-
     @Inject
     ObjectMapper objectMapper;
-
     private ExtractorAppStub extractorApp;
 
     @BeforeEach
@@ -271,7 +229,9 @@ public class AppBasedAutoSubscribeE2ETest {
                 "The extractor run should be finished once its output was imported");
     }
 
-    /** Reads the app input out of the connector configuration this group imports. */
+    /**
+     * Reads the app input out of the connector configuration this group imports.
+     */
     private AppBasedUploadSettingsDTO readConfiguredApp() throws Exception {
         try (InputStream in = Thread.currentThread().getContextClassLoader()
                 .getResourceAsStream(CONNECTOR_PATH.substring(1))) {
@@ -329,6 +289,23 @@ public class AppBasedAutoSubscribeE2ETest {
     }
 
     /**
+     * Registers the app-based group, which ships as {@code %dev}-only because it starts a real
+     * container in dev mode.
+     */
+    public static class AppExtractorProfile implements QuarkusTestProfile {
+        @Override
+        public Map<String, String> getConfigOverrides() {
+            return Map.of(
+                    "flnet.auto-subscribe." + GROUP_KEY + ".global-schema-id", GLOBAL_SCHEMA_ID,
+                    "flnet.auto-subscribe." + GROUP_KEY + ".cohort-name", COHORT_NAME,
+                    "flnet.auto-subscribe." + GROUP_KEY + ".connector-path", CONNECTOR_PATH,
+                    "flnet.auto-subscribe." + GROUP_KEY + ".add-for-user", "test",
+                    "flnet.auto-subscribe." + GROUP_KEY + ".enabled-file-watching", "false"
+            );
+        }
+    }
+
+    /**
      * Stands in for orch-api plus docker: instead of running the extractor image it does what that
      * image would do — read its API key and attempt id from the container environment, then post its
      * declared outputs back to the run's upload endpoint.
@@ -345,6 +322,33 @@ public class AppBasedAutoSubscribeE2ETest {
 
         final CountDownLatch started = new CountDownLatch(1);
         final List<String> startedImages = new CopyOnWriteArrayList<>();
+
+        private static byte[] classpathBytes(String resource) throws Exception {
+            try (InputStream in = Thread.currentThread().getContextClassLoader()
+                    .getResourceAsStream(resource.substring(1))) {
+                if (in == null) {
+                    throw new IllegalStateException("Missing classpath resource " + resource);
+                }
+                return in.readAllBytes();
+            }
+        }
+
+        private static Path writeTempCopy(String name, byte[] content) throws Exception {
+            Path file = Files.createTempFile("extractor-app-stub-" + name + "-", ".csv");
+            Files.write(file, content);
+            file.toFile().deleteOnExit();
+            return file;
+        }
+
+        private static Optional<String> environmentValue(List<String> environments, String key) {
+            if (environments == null) {
+                return Optional.empty();
+            }
+            return environments.stream()
+                    .filter(entry -> entry != null && entry.startsWith(key + "="))
+                    .map(entry -> entry.substring(key.length() + 1))
+                    .findFirst();
+        }
 
         public CreateContainerResponseDTO startContainer(StartAppDTO createDTO,
                                                          boolean changeUrl,
@@ -407,33 +411,6 @@ public class AppBasedAutoSubscribeE2ETest {
             } catch (Exception e) {
                 throw new IllegalStateException("Extractor app stub failed to upload its output", e);
             }
-        }
-
-        private static byte[] classpathBytes(String resource) throws Exception {
-            try (InputStream in = Thread.currentThread().getContextClassLoader()
-                    .getResourceAsStream(resource.substring(1))) {
-                if (in == null) {
-                    throw new IllegalStateException("Missing classpath resource " + resource);
-                }
-                return in.readAllBytes();
-            }
-        }
-
-        private static Path writeTempCopy(String name, byte[] content) throws Exception {
-            Path file = Files.createTempFile("extractor-app-stub-" + name + "-", ".csv");
-            Files.write(file, content);
-            file.toFile().deleteOnExit();
-            return file;
-        }
-
-        private static Optional<String> environmentValue(List<String> environments, String key) {
-            if (environments == null) {
-                return Optional.empty();
-            }
-            return environments.stream()
-                    .filter(entry -> entry != null && entry.startsWith(key + "="))
-                    .map(entry -> entry.substring(key.length() + 1))
-                    .findFirst();
         }
 
         public Response cleanupWorkflow(String containerId, boolean cleanup) {

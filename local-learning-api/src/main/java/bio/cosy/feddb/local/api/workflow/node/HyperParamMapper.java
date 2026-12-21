@@ -1,10 +1,10 @@
 package bio.cosy.feddb.local.api.workflow.node;
 
 import bio.cosy.feddb.local.helper.QuarkusMappingConfig;
-import tools.jackson.databind.ObjectMapper;
-import tools.jackson.databind.json.JsonMapper;
 import org.mapstruct.Mapper;
 import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.util.LinkedHashMap;
 

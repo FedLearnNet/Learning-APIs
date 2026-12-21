@@ -50,7 +50,7 @@ public interface TransformerWriterAgent {
             - Never answer with a transformer you did not get from getAllDetail, getAllCodeDetailed or saveCode.
             - If no code can compute the schema node from the columns, set foundTransformer to false and explain why.
             {#if instructions}Instructions of the user: {instructions}{/if}
-
+            
             Schema node: {schemaNode.name}
             {#if schemaNode.description}Description: {schemaNode.description}{/if}
             {#if schemaNode.dataType}
@@ -58,17 +58,17 @@ public interface TransformerWriterAgent {
             {#if schemaNode.dataType.allowedValues}Allowed values: {schemaNode.dataType.allowedValues}{/if}
             {#if schemaNode.dataType.validations}Validations: {#for v in schemaNode.dataType.validations}{v.name} {v.validator}; {/for}{/if}
             {/if}
-
+            
             Selected columns: {selectedColumns}
             Rows:
             {#for row in selectedData.rows}
             {#if row_index < 15}{row}{/if}
             {/for}
-
+            
             {#if fileValues}Values of the selected columns in the whole file, the rows above are only the first ones:
             {fileValues}
             {/if}
-
+            
             {#if selectedTransformer}{#if selectedTransformer.neededTransformerFunction}Needed function: {selectedTransformer.neededTransformerFunction}{/if}{/if}
             Result of the last attempt: {validation.message}
             """)

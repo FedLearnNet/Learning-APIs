@@ -1,9 +1,9 @@
 package bio.cosy.feddb.local.api.importer.files.table;
 
+import org.junit.jupiter.api.Test;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
-import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.Map;

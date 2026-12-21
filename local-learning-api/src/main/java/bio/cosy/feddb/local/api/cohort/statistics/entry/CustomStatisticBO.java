@@ -3,16 +3,9 @@ package bio.cosy.feddb.local.api.cohort.statistics.entry;
 import bio.cosy.feddb.core.base.BaseBo;
 import bio.cosy.feddb.local.api.cohort.statistics.dashboard.CustomStatisticsDashboardBO;
 import bio.cosy.feddb.local.api.cohort.statistics.dashboard.CustomStatisticsDashboardEntity;
-import bio.cosy.feddb.local.api.cohort.statistics.entry.config.CustomStatisticConfig;
-import bio.cosy.feddb.local.api.cohort.statistics.entry.data.CustomStatisticData;
-import bio.cosy.feddb.local.api.statistics.DataStatisticsBO;
-import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.ObjectMapper;
-import io.quarkus.logging.Log;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
-import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.NotFoundException;
 
 import java.util.List;

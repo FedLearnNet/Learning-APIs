@@ -2,9 +2,9 @@ package eval;
 
 import bio.cosy.feddb.core.api.datamodler.schema.SchemaStructureDTO;
 import bio.cosy.feddb.core.api.query.QueryDTO;
+import bio.cosy.feddb.core.api.query.QueryOperatorTypes;
 import bio.cosy.feddb.core.api.query.item.QueryItemDTO;
 import bio.cosy.feddb.core.api.query.item.QueryItemHelper;
-import bio.cosy.feddb.core.api.query.QueryOperatorTypes;
 import bio.cosy.feddb.local.api.cohort.AutoSubscriberBO;
 import bio.cosy.feddb.local.api.cohort.CohortAO;
 import bio.cosy.feddb.local.api.cohort.CohortEntity;
@@ -17,7 +17,6 @@ import bio.cosy.feddb.local.api.schema.schemanode.SchemaNodeAO;
 import bio.cosy.feddb.local.api.schema.schemanode.SchemaNodeEntity;
 import bio.cosy.feddb.local.config.FLNetClientConfig;
 import bio.cosy.feddb.local.services.datamodler.GlobalSchemaSubscriptionService;
-import tools.jackson.databind.ObjectMapper;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.junit.QuarkusMock;
 import io.quarkus.test.junit.QuarkusTest;
@@ -29,18 +28,14 @@ import jakarta.ws.rs.core.Response;
 import org.eclipse.microprofile.rest.client.inject.RestClient;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.ObjectMapper;
 
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.UUID;
+import java.util.*;
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -50,28 +45,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @TestProfile(MimicQueryEvalTest.MimicQueryProfile.class)
 public class MimicQueryEvalTest {
 
-    /** Supplies the dev-only {@code mimic} group and the eval disclosure floor. */
-    public static class MimicQueryProfile implements QuarkusTestProfile {
-        @Override
-        public Map<String, String> getConfigOverrides() {
-            return Map.ofEntries(
-                    // Importing the full MIMIC connector keeps a single test method busy for the
-                    // better part of an hour, which the 10 minute default reports as a hang. The
-                    // override lives in the profile so only this test relaxes the detector.
-                    Map.entry("quarkus.test.hang-detection-timeout", "6h"),
-                    Map.entry("quarkus.oidc.enabled", "false"),
-                    Map.entry("flnet.global.socket.enabled", "false"),
-                    Map.entry("flnet.auto-subscribe.mimic.global-schema-id",
-                            "bef52fc9-faed-44b4-b3ac-e786b4731bcf"),
-                    Map.entry("flnet.auto-subscribe.mimic.cohort-name", COHORT_NAME),
-                    Map.entry("flnet.auto-subscribe.mimic.etl-data-path",
-                            "/connectors/mimic-iv-full-2.2-slim.zip"),
-                    Map.entry("flnet.auto-subscribe.mimic.connector-path",
-                            "/connectors/mimic-iv-demo-2.2.json"),
-                    Map.entry("flnet.auto-subscribe.mimic.add-for-user", "test"));
-        }
-    }
-
+    static final String COHORT_NAME = "MIMIC IV Demo Schema";
     /**
      * Covers uploading the multi-gigabyte archive into the large object store, parsing every ZIP
      * entry to a disk-backed table and profiling all of their rows - roughly 15 million for the
@@ -82,9 +56,7 @@ public class MimicQueryEvalTest {
     private static final Duration SUBSCRIBE_TIMEOUT = Duration.ofHours(4);
 
     private static final String GROUP_KEY = "mimic";
-    static final String COHORT_NAME = "MIMIC IV Demo Schema";
     private static final String SCHEMA_DUMMY_PATH = "/connectors/global_schema_dummy.json";
-
     // Harmonised schema-node names — identical to QueryEvalTest.
     private static final String RACE = "Race";
     private static final String GENDER = "Gender";
@@ -94,35 +66,22 @@ public class MimicQueryEvalTest {
     private static final String INSULIN = "Insulin";
     private static final String TIME_IN_HOSPITAL = "Time in Hospital";
     private static final String READMITTED = "Readmitted";
-
     @Inject
     AutoSubscriberBO autoSubscriberBO;
-
     @Inject
     CohortAO cohortAO;
-
     @Inject
     PatientAO patientAO;
-
     @Inject
     SchemaNodeAO schemaNodeAO;
-
     @Inject
     QueryBO queryBO;
-
     @Inject
     PrivacyBO privacyBO;
-
     @Inject
     FLNetClientConfig config;
-
     @Inject
     ObjectMapper objectMapper;
-
-    /** Resolved local identifiers for a single schema node. */
-    private record SchemaRef(String ontologyGlobalId, String dataTypeGlobalId) {
-    }
-
     private Long cohortId;
     private Map<String, SchemaRef> schemaByName;
 
@@ -217,10 +176,6 @@ public class MimicQueryEvalTest {
         System.out.println("[MIMIC-QUERY-EVAL] Saved: " + rawFile.toAbsolutePath());
     }
 
-    // ------------------------------------------------------------------
-    // Setup helpers
-    // ------------------------------------------------------------------
-
     /**
      * Runs the mimic auto-subscribe flow (cohort + connector, ZIP upload, run)
      * unless the cohort already exists with imported patients. Only the mimic
@@ -291,6 +246,10 @@ public class MimicQueryEvalTest {
         return current;
     }
 
+    // ------------------------------------------------------------------
+    // Setup helpers
+    // ------------------------------------------------------------------
+
     /**
      * Reads the persisted schema nodes for the cohort and maps each node name to
      * the local ontology/datatype global ids that {@link QueryBO} resolves on.
@@ -310,10 +269,6 @@ public class MimicQueryEvalTest {
         });
     }
 
-    // ------------------------------------------------------------------
-    // Query helpers
-    // ------------------------------------------------------------------
-
     private QueryItemDTO item(String schemaName, QueryOperatorTypes operator, String value) {
         SchemaRef ref = schemaByName.get(schemaName);
         assertNotNull(ref, "No resolved schema reference for '" + schemaName + "'");
@@ -332,7 +287,13 @@ public class MimicQueryEvalTest {
         return dto;
     }
 
-    /** Runs the query against the MIMIC-IV cohort and returns the raw distinct-patient count. */
+    // ------------------------------------------------------------------
+    // Query helpers
+    // ------------------------------------------------------------------
+
+    /**
+     * Runs the query against the MIMIC-IV cohort and returns the raw distinct-patient count.
+     */
     private long rawCount(QueryDTO query) {
         QueryResultWrapperDTO result = queryBO.runQuery(query, List.of(cohortId));
         if (result == null || result.getResult() == null) {
@@ -345,5 +306,35 @@ public class MimicQueryEvalTest {
 
     private void printCsv(String title, String csv) {
         System.out.println("\n[MIMIC-QUERY-EVAL] " + title + "\n" + csv);
+    }
+
+    /**
+     * Supplies the dev-only {@code mimic} group and the eval disclosure floor.
+     */
+    public static class MimicQueryProfile implements QuarkusTestProfile {
+        @Override
+        public Map<String, String> getConfigOverrides() {
+            return Map.ofEntries(
+                    // Importing the full MIMIC connector keeps a single test method busy for the
+                    // better part of an hour, which the 10 minute default reports as a hang. The
+                    // override lives in the profile so only this test relaxes the detector.
+                    Map.entry("quarkus.test.hang-detection-timeout", "6h"),
+                    Map.entry("quarkus.oidc.enabled", "false"),
+                    Map.entry("flnet.global.socket.enabled", "false"),
+                    Map.entry("flnet.auto-subscribe.mimic.global-schema-id",
+                            "bef52fc9-faed-44b4-b3ac-e786b4731bcf"),
+                    Map.entry("flnet.auto-subscribe.mimic.cohort-name", COHORT_NAME),
+                    Map.entry("flnet.auto-subscribe.mimic.etl-data-path",
+                            "/connectors/mimic-iv-full-2.2-slim.zip"),
+                    Map.entry("flnet.auto-subscribe.mimic.connector-path",
+                            "/connectors/mimic-iv-demo-2.2.json"),
+                    Map.entry("flnet.auto-subscribe.mimic.add-for-user", "test"));
+        }
+    }
+
+    /**
+     * Resolved local identifiers for a single schema node.
+     */
+    private record SchemaRef(String ontologyGlobalId, String dataTypeGlobalId) {
     }
 }

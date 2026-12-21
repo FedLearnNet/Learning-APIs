@@ -38,21 +38,16 @@ public class AutoSubscribeSchemaRetryTest {
 
     private static final String RETRY_JOB = "auto-subscribe-schema-retry";
     private static final String SCHEMA_DUMMY_PATH = "/connectors/global_schema_dummy.json";
-
-    @Inject
-    AutoSubscriberBO autoSubscriberBO;
-
-    @Inject
-    CohortAO cohortAO;
-
-    @Inject
-    Scheduler scheduler;
-
-    @Inject
-    ObjectMapper objectMapper;
-
     private final AtomicBoolean schemaAvailable = new AtomicBoolean(false);
     private final AtomicInteger subscribeCalls = new AtomicInteger();
+    @Inject
+    AutoSubscriberBO autoSubscriberBO;
+    @Inject
+    CohortAO cohortAO;
+    @Inject
+    Scheduler scheduler;
+    @Inject
+    ObjectMapper objectMapper;
 
     @BeforeEach
     void installGlobalSchemaMock() throws Exception {

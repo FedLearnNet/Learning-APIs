@@ -6,13 +6,7 @@ import bio.cosy.feddb.core.execution.failure.ExecutionFailure;
 import bio.cosy.feddb.core.execution.failure.FailureCategory;
 import bio.cosy.feddb.core.execution.helper.NodeHyperParams;
 import bio.cosy.feddb.core.execution.hyperparam.config.HyperParamSearchDTO;
-import bio.cosy.feddb.core.execution.message.BaseExecutionMessageAO;
-import bio.cosy.feddb.core.execution.message.BaseExecutionMessageEntity;
-import bio.cosy.feddb.core.execution.message.ExecutionMessageDTO;
-import bio.cosy.feddb.core.execution.message.ExecutionMessageLogDTO;
-import bio.cosy.feddb.core.execution.message.ExecutionMessageMetricDTO;
-import bio.cosy.feddb.core.execution.message.ExecutionMessageRoundDTO;
-import bio.cosy.feddb.core.execution.message.RunMessageTypes;
+import bio.cosy.feddb.core.execution.message.*;
 import bio.cosy.feddb.core.execution.run.dto.FinishRunDTO;
 import bio.cosy.feddb.core.execution.run.dto.StartRunDTO;
 import bio.cosy.feddb.core.execution.run.dto.UpdateRunDTO;
@@ -20,14 +14,14 @@ import bio.cosy.feddb.core.execution.run.types.RunStatusTypes;
 import bio.cosy.feddb.core.security.Scope;
 import bio.cosy.feddb.core.security.ToolApiKeyAuthenticationMechanism;
 import bio.cosy.feddb.core.security.ToolApiKeyService;
+import io.quarkus.logging.Log;
 import io.quarkus.security.identity.SecurityIdentity;
+import jakarta.inject.Inject;
+import jakarta.transaction.Transactional;
 import jakarta.ws.rs.ForbiddenException;
 import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.WebApplicationException;
 import tools.jackson.databind.ObjectMapper;
-import io.quarkus.logging.Log;
-import jakarta.inject.Inject;
-import jakarta.transaction.Transactional;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -49,33 +43,26 @@ public abstract class BaseAttemptLifecycle<
     // Order an open attempt moves through; a final status ends it.
     private static final List<RunStatusTypes> OPEN = List.of(RunStatusTypes.PENDING, RunStatusTypes.INITIALIZED,
             RunStatusTypes.STARTED, RunStatusTypes.RUNNING);
-
-    @Inject
-    ExecutionEventPublisher events;
-
-    @Inject
-    ObjectMapper objectMapper;
-
-    @Inject
-    public AttemptAO attemptAO;
-
-    @Inject
-    public MessageAO messageAO;
-
-    @Inject
-    ToolApiKeyService apiKeys;
-
-    @Inject
-    SecurityIdentity identity;
-
-    protected abstract String ownerOf(Attempt attempt);
-
     // Creates a message already linked to its attempt.
     private final Function<Attempt, Message> newMessage;
+    @Inject
+    public AttemptAO attemptAO;
+    @Inject
+    public MessageAO messageAO;
+    @Inject
+    ExecutionEventPublisher events;
+    @Inject
+    ObjectMapper objectMapper;
+    @Inject
+    ToolApiKeyService apiKeys;
+    @Inject
+    SecurityIdentity identity;
 
     protected BaseAttemptLifecycle(Function<Attempt, Message> newMessage) {
         this.newMessage = newMessage;
     }
+
+    protected abstract String ownerOf(Attempt attempt);
 
     @Transactional
     public String bootstrapCredentialTransactional(Long attemptId) {
@@ -100,7 +87,9 @@ public abstract class BaseAttemptLifecycle<
                 .orElse(true);
     }
 
-    /** What the app runs: its node's hyper parameters with the trial's on top. */
+    /**
+     * What the app runs: its node's hyper parameters with the trial's on top.
+     */
     @Transactional
     public StartRunDTO startupOfTransactional(Long attemptId) {
         Attempt attempt = attemptAO.findByIdOptional(attemptId)
@@ -155,13 +144,17 @@ public abstract class BaseAttemptLifecycle<
         });
     }
 
-    /** Ends the attempt as its app reported; what a purpose keeps of it comes first, outside a transaction. */
+    /**
+     * Ends the attempt as its app reported; what a purpose keeps of it comes first, outside a transaction.
+     */
     public void finish(Long attemptId, FinishRunDTO finish) {
         beforeFinish(attemptId, finish);
         finishTransactional(attemptId, finish);
     }
 
-    /** Keeps what the app left before its attempt counts as finished, e.g. outputs in its volume; nothing by default. */
+    /**
+     * Keeps what the app left before its attempt counts as finished, e.g. outputs in its volume; nothing by default.
+     */
     protected void beforeFinish(Long attemptId, FinishRunDTO finish) {
     }
 

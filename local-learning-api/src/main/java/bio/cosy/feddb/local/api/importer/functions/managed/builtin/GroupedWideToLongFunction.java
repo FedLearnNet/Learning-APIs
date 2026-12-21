@@ -5,15 +5,10 @@ import bio.cosy.feddb.local.api.importer.functions.FunctionParameterDTO;
 import bio.cosy.feddb.local.api.importer.functions.FunctionParameterType;
 import bio.cosy.feddb.local.api.importer.functions.FunctionParameterUsage;
 import bio.cosy.feddb.local.api.importer.functions.managed.AbstractManagedFunction;
-import tools.jackson.core.type.TypeReference;
 import jakarta.enterprise.context.ApplicationScoped;
+import tools.jackson.core.type.TypeReference;
 
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 
 /**
  * Turns a wide table in which each item has a block of columns (e.g. one block per drug class
@@ -45,6 +40,93 @@ public class GroupedWideToLongFunction extends AbstractManagedFunction {
     private static final String EXAMPLE = "{\"Metformin\": {\"drug\": \"RxNorm Metformin\", \"start\": "
             + "\"Startdatum Metformin\", \"morning\": \"Metformin morgens\"}, \"DPP4\": {\"drug\": \"RxNorm DPP4\", "
             + "\"start\": \"Startdatum DPP4\", \"morning\": \"DPP4 morgens\"}}";
+
+    private static boolean isFilled(Map<String, Object> row, Map<String, String> groupFields, List<String> keyFields) {
+        for (Map.Entry<String, String> field : groupFields.entrySet()) {
+            if (!keyFields.isEmpty() && !keyFields.contains(field.getKey())) {
+                continue;
+            }
+            if (!BuiltInFunctionSupport.isBlank(row.get(field.getValue()))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static FunctionParameterDTO input(String name, boolean required, String description) {
+        return new FunctionParameterDTO(name, FunctionParameterType.STRING, required, null, description, null,
+                FunctionParameterUsage.INPUT);
+    }
+
+    /**
+     * Reads the group name → (field → column) object, keeping the order the user wrote it in.
+     */
+    static Map<String, Map<String, String>> readGroups(Object raw) {
+        if (raw instanceof List<?> || raw instanceof String text && text.strip().startsWith("[")) {
+            throw invalidGroups("it is a list, but it needs an object per group");
+        }
+        Map<String, Object> parsed;
+        try {
+            parsed = BuiltInFunctionSupport.readJson(raw, new TypeReference<LinkedHashMap<String, Object>>() {
+            }, GROUPS);
+        } catch (IllegalArgumentException e) {
+            throw invalidGroups("it could not be read");
+        }
+        if (parsed == null || parsed.isEmpty()) {
+            throw invalidGroups("no groups are given");
+        }
+        Map<String, Map<String, String>> groups = new LinkedHashMap<>();
+        for (Map.Entry<String, Object> group : parsed.entrySet()) {
+            String name = group.getKey().strip();
+            if (name.isEmpty()) {
+                throw invalidGroups("one group has no name");
+            }
+            if (!(group.getValue() instanceof Map<?, ?> rawFields) || rawFields.isEmpty()) {
+                throw invalidGroups("group '" + name + "' needs an object from field name to column");
+            }
+            Map<String, String> fields = new LinkedHashMap<>();
+            for (Map.Entry<?, ?> field : rawFields.entrySet()) {
+                String fieldName = String.valueOf(field.getKey()).strip();
+                String columnName = field.getValue() == null ? "" : String.valueOf(field.getValue()).strip();
+                if (fieldName.isEmpty() || columnName.isEmpty() || "null".equals(columnName)) {
+                    continue;
+                }
+                fields.put(fieldName, columnName);
+            }
+            if (fields.isEmpty()) {
+                throw invalidGroups("group '" + name + "' has no field with a column");
+            }
+            groups.put(name, fields);
+        }
+        return groups;
+    }
+
+    private static IllegalArgumentException invalidGroups(String reason) {
+        return new IllegalArgumentException("Grouped Wide To Long: '" + GROUPS + "' is not valid, " + reason
+                + ". Write each group name, a colon, then an object from field name to column, e.g. " + EXAMPLE);
+    }
+
+    /**
+     * The column an input is mapped to, or {@code null} when it is not mapped to a column.
+     */
+    private static String columnOf(Map<String, String> inputMapping, String input) {
+        String spec = inputMapping == null ? null : inputMapping.get(input);
+        if (spec == null || spec.isBlank()) {
+            return null;
+        }
+        if (spec.startsWith(VALUE_PREFIX)) {
+            throw new IllegalArgumentException("Grouped Wide To Long: '" + input + "' needs a column, not a fixed value.");
+        }
+        return spec;
+    }
+
+    /**
+     * The column an output is written to: its return mapping, else the output's own name.
+     */
+    private static String outputColumn(String key, Map<String, String> returnMapping) {
+        String target = returnMapping == null ? null : returnMapping.get(key);
+        return target == null || target.isBlank() ? key : target;
+    }
 
     @Override
     public String methodName() {
@@ -169,87 +251,6 @@ public class GroupedWideToLongFunction extends AbstractManagedFunction {
         logInfo(String.format("Grouped Wide To Long: added %d item rows to %d rows", added, rows.size()),
                 transformerId, runId);
         return result;
-    }
-
-    private static boolean isFilled(Map<String, Object> row, Map<String, String> groupFields, List<String> keyFields) {
-        for (Map.Entry<String, String> field : groupFields.entrySet()) {
-            if (!keyFields.isEmpty() && !keyFields.contains(field.getKey())) {
-                continue;
-            }
-            if (!BuiltInFunctionSupport.isBlank(row.get(field.getValue()))) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private static FunctionParameterDTO input(String name, boolean required, String description) {
-        return new FunctionParameterDTO(name, FunctionParameterType.STRING, required, null, description, null,
-                FunctionParameterUsage.INPUT);
-    }
-
-    /** Reads the group name → (field → column) object, keeping the order the user wrote it in. */
-    static Map<String, Map<String, String>> readGroups(Object raw) {
-        if (raw instanceof List<?> || raw instanceof String text && text.strip().startsWith("[")) {
-            throw invalidGroups("it is a list, but it needs an object per group");
-        }
-        Map<String, Object> parsed;
-        try {
-            parsed = BuiltInFunctionSupport.readJson(raw, new TypeReference<LinkedHashMap<String, Object>>() {
-            }, GROUPS);
-        } catch (IllegalArgumentException e) {
-            throw invalidGroups("it could not be read");
-        }
-        if (parsed == null || parsed.isEmpty()) {
-            throw invalidGroups("no groups are given");
-        }
-        Map<String, Map<String, String>> groups = new LinkedHashMap<>();
-        for (Map.Entry<String, Object> group : parsed.entrySet()) {
-            String name = group.getKey().strip();
-            if (name.isEmpty()) {
-                throw invalidGroups("one group has no name");
-            }
-            if (!(group.getValue() instanceof Map<?, ?> rawFields) || rawFields.isEmpty()) {
-                throw invalidGroups("group '" + name + "' needs an object from field name to column");
-            }
-            Map<String, String> fields = new LinkedHashMap<>();
-            for (Map.Entry<?, ?> field : rawFields.entrySet()) {
-                String fieldName = String.valueOf(field.getKey()).strip();
-                String columnName = field.getValue() == null ? "" : String.valueOf(field.getValue()).strip();
-                if (fieldName.isEmpty() || columnName.isEmpty() || "null".equals(columnName)) {
-                    continue;
-                }
-                fields.put(fieldName, columnName);
-            }
-            if (fields.isEmpty()) {
-                throw invalidGroups("group '" + name + "' has no field with a column");
-            }
-            groups.put(name, fields);
-        }
-        return groups;
-    }
-
-    private static IllegalArgumentException invalidGroups(String reason) {
-        return new IllegalArgumentException("Grouped Wide To Long: '" + GROUPS + "' is not valid, " + reason
-                + ". Write each group name, a colon, then an object from field name to column, e.g. " + EXAMPLE);
-    }
-
-    /** The column an input is mapped to, or {@code null} when it is not mapped to a column. */
-    private static String columnOf(Map<String, String> inputMapping, String input) {
-        String spec = inputMapping == null ? null : inputMapping.get(input);
-        if (spec == null || spec.isBlank()) {
-            return null;
-        }
-        if (spec.startsWith(VALUE_PREFIX)) {
-            throw new IllegalArgumentException("Grouped Wide To Long: '" + input + "' needs a column, not a fixed value.");
-        }
-        return spec;
-    }
-
-    /** The column an output is written to: its return mapping, else the output's own name. */
-    private static String outputColumn(String key, Map<String, String> returnMapping) {
-        String target = returnMapping == null ? null : returnMapping.get(key);
-        return target == null || target.isBlank() ? key : target;
     }
 
     private void logMissingColumns(List<Map<String, Object>> rows, Set<String> groupColumns,

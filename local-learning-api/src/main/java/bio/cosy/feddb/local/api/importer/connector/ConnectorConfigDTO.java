@@ -24,7 +24,9 @@ public class ConnectorConfigDTO {
     private SheetMergeResultDTO mergeConfig;
     private PivotConfigDTO pivotConfig;
 
-    /** Rows the wizard preview shows (display only, never stored); {@code null} means 10. */
+    /**
+     * Rows the wizard preview shows (display only, never stored); {@code null} means 10.
+     */
     private Integer previewRows;
 
     public ConnectorConfigDTO(Long connectorId,

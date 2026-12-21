@@ -2,31 +2,21 @@ package unit;
 
 import bio.cosy.feddb.core.api.query.QueryDTO;
 import bio.cosy.feddb.core.api.query.QueryOperatorTypes;
-import bio.cosy.feddb.core.api.query.item.ConnectingOperator;
-import bio.cosy.feddb.core.api.query.item.IntervalPartDTO;
-import bio.cosy.feddb.core.api.query.item.IntervalUnit;
-import bio.cosy.feddb.core.api.query.item.QueryItemDTO;
-import bio.cosy.feddb.core.api.query.item.QueryItemHelper;
-import bio.cosy.feddb.core.api.query.item.TemporalRelationDTO;
-import bio.cosy.feddb.core.api.query.item.TemporalRelationship;
-import bio.cosy.feddb.core.api.query.item.TimeAggregationMethod;
-import bio.cosy.feddb.core.api.query.item.TimeFilterDTO;
-import bio.cosy.feddb.core.api.query.item.ValueAggregationMethod;
-import bio.cosy.feddb.core.api.query.item.ValueMode;
+import bio.cosy.feddb.core.api.query.QueryRejectedException;
+import bio.cosy.feddb.core.api.query.item.*;
 import bio.cosy.feddb.local.api.query.LocalQueryDTO;
 import bio.cosy.feddb.local.api.query.QueryAO;
 import bio.cosy.feddb.local.api.query.QueryBO;
-import bio.cosy.feddb.core.api.query.QueryRejectedException;
 import bio.cosy.feddb.local.api.query.QueryResultWrapperDTO;
 import bio.cosy.feddb.local.api.query.builder.QueryBuilderBO;
-import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.TestTransaction;
+import io.quarkus.test.junit.QuarkusTest;
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.*;
 
-import java.util.ArrayList;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.regex.Matcher;
@@ -86,8 +76,8 @@ public class QueryBuilderTest {
         Assertions.assertEquals(1L, response.getResult().size());
         Assertions.assertEquals(5L, response.getResult().getFirst().getCohortId());
         Assertions.assertTrue(
-            matchedPatientIds(response).contains(10L),
-            "Patient 10 should be included in the result for diabetes query"
+                matchedPatientIds(response).contains(10L),
+                "Patient 10 should be included in the result for diabetes query"
         );
     }
 

@@ -1,11 +1,10 @@
 package rest.helper;
 
+import io.restassured.RestAssured;
+import io.restassured.mapper.ObjectMapperType;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.util.StdDateFormat;
-
-import io.restassured.RestAssured;
-import io.restassured.mapper.ObjectMapperType;
 
 public class RestAssuredConfigUtil {
 

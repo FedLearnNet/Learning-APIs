@@ -38,6 +38,24 @@ public class AppTransformerBatchBO {
     @ConfigProperty(name = "quarkus.websockets-next.server.max-frame-size", defaultValue = "2147483647")
     long websocketFrameBytes = Integer.MAX_VALUE;
 
+    // The wrapper reads input_mapping, return_mapping and column off the hyperparameters; explicit ones win
+    public static LinkedHashMap<String, Object> appHyperParams(ConnectorTransformerDTO transformer) {
+        LinkedHashMap<String, Object> params = new LinkedHashMap<>();
+        if (transformer.getInputMapping() != null && !transformer.getInputMapping().isEmpty()) {
+            params.put("input_mapping", transformer.getInputMapping());
+        }
+        if (transformer.getReturnMapping() != null && !transformer.getReturnMapping().isEmpty()) {
+            params.put("return_mapping", transformer.getReturnMapping());
+        }
+        if (transformer.getColumn() != null && !transformer.getColumn().isBlank()) {
+            params.put("column", transformer.getColumn());
+        }
+        if (transformer.getHyperparams() != null) {
+            params.putAll(transformer.getHyperparams());
+        }
+        return params;
+    }
+
     public int maxPatients() {
         int limit = config.connector().appTransformBatchPatients();
         if (limit < 1) {
@@ -108,24 +126,6 @@ public class AppTransformerBatchBO {
         start.setInputData(inputData);
         start.setInputFilePaths(new LinkedHashMap<>());
         return new AppMessageWrapperDTO<>(AppMessageTypeEnum.START_PREDICTION, start, AppRunTypeEnum.MODEL_RUN);
-    }
-
-    // The wrapper reads input_mapping, return_mapping and column off the hyperparameters; explicit ones win
-    public static LinkedHashMap<String, Object> appHyperParams(ConnectorTransformerDTO transformer) {
-        LinkedHashMap<String, Object> params = new LinkedHashMap<>();
-        if (transformer.getInputMapping() != null && !transformer.getInputMapping().isEmpty()) {
-            params.put("input_mapping", transformer.getInputMapping());
-        }
-        if (transformer.getReturnMapping() != null && !transformer.getReturnMapping().isEmpty()) {
-            params.put("return_mapping", transformer.getReturnMapping());
-        }
-        if (transformer.getColumn() != null && !transformer.getColumn().isBlank()) {
-            params.put("column", transformer.getColumn());
-        }
-        if (transformer.getHyperparams() != null) {
-            params.putAll(transformer.getHyperparams());
-        }
-        return params;
     }
 
     private byte[] jsonBytes(Object value) {

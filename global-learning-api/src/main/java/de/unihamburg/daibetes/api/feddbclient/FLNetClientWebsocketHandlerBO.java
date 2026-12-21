@@ -2,13 +2,8 @@ package de.unihamburg.daibetes.api.feddbclient;
 
 import bio.cosy.feddb.core.api.query.QueryClientResponseDTO;
 import bio.cosy.feddb.core.api.socket.*;
-import tools.jackson.databind.ObjectMapper;
-import tools.jackson.databind.json.JsonMapper;
-import bio.cosy.feddb.core.services.orch.dto.SystemComputingInfoDTO;
 import bio.cosy.feddb.core.api.tre.TreSourceDTO;
-import java.util.List;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
+import bio.cosy.feddb.core.services.orch.dto.SystemComputingInfoDTO;
 import de.unihamburg.daibetes.api.project.training.federated.FederatedTrainingBO;
 import de.unihamburg.daibetes.api.project.training.result.RunResultRequestBO;
 import de.unihamburg.daibetes.api.query.response.QueryResponseBO;
@@ -19,10 +14,32 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 import org.jboss.logging.Logger;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
+
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 @ApplicationScoped
 public class FLNetClientWebsocketHandlerBO {
     private final Map<String, SystemComputingInfoDTO> systems = new ConcurrentHashMap<>();
+    // external databases of the connected clients
+    private final Map<String, List<TreSourceDTO>> treSources = new ConcurrentHashMap<>();
+    @Inject
+    QueryResponseBO queryResponseBO;
+    @Inject
+    DataStatisticsResponseBO dataStatisticsResponseBO;
+    @Inject
+    RunResultRequestBO runMetricsRequestBO;
+    @Inject
+    FederatedTrainingBO federatedTrainingBO;
+    @Inject
+    FLNetClientBroadcastBO broadcastBO;
+    @Inject
+    RelayCertSignBO relayCertSignBO;
+    @LoggerName("FLNetClientWebsocketHandler")
+    Logger logger;
 
     public Map<String, SystemComputingInfoDTO> getSystems() {
         return Map.copyOf(systems);
@@ -33,33 +50,9 @@ public class FLNetClientWebsocketHandlerBO {
         treSources.remove(connectionId);
     }
 
-    // external databases of the connected clients
-    private final Map<String, List<TreSourceDTO>> treSources = new ConcurrentHashMap<>();
-
     public List<TreSourceDTO> listTreSources() {
         return treSources.values().stream().flatMap(List::stream).toList();
     }
-
-    @Inject
-    QueryResponseBO queryResponseBO;
-
-    @Inject
-    DataStatisticsResponseBO dataStatisticsResponseBO;
-
-    @Inject
-    RunResultRequestBO runMetricsRequestBO;
-
-    @Inject
-    FederatedTrainingBO federatedTrainingBO;
-
-    @Inject
-    FLNetClientBroadcastBO broadcastBO;
-
-    @Inject
-    RelayCertSignBO relayCertSignBO;
-
-    @LoggerName("FLNetClientWebsocketHandler")
-    Logger logger;
 
     /**
      * Handles a request to sign the relay certificate of a client and answers on the same connection.

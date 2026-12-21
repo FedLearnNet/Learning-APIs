@@ -3,11 +3,7 @@ package de.unihamburg.daibetes.api.schema;
 
 import bio.cosy.feddb.core.api.datamodler.datatype.DataTypeNodeDTO;
 import bio.cosy.feddb.core.api.datamodler.ontology.OntologyNodeDTO;
-import bio.cosy.feddb.core.api.datamodler.schema.SchemaEdgeDTO;
-import bio.cosy.feddb.core.api.datamodler.schema.SchemaNodeDTO;
-import bio.cosy.feddb.core.api.datamodler.schema.SchemaNodeDetailDTO;
-import bio.cosy.feddb.core.api.datamodler.schema.SchemaNodeType;
-import bio.cosy.feddb.core.api.datamodler.schema.SchemaStructureDTO;
+import bio.cosy.feddb.core.api.datamodler.schema.*;
 import de.unihamburg.daibetes.api.datatype.DataTypeMapper;
 import de.unihamburg.daibetes.api.ontology.OntologyMapper;
 import de.unihamburg.daibetes.base.BaseMapper;

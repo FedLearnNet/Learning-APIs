@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+<project xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="http://maven.apache.org/POM/4.0.0"
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
     <artifactId>global-learning-api</artifactId>
@@ -20,7 +20,8 @@
         <quarkus-mcp-server.version>1.10.1</quarkus-mcp-server.version>
         <eval.excludes>**/*EvaluationTest.java</eval.excludes><!-- Skip eval tests by default -->
         <research.bot.test.exclude>**/ResearchBotTest.java</research.bot.test.exclude><!-- Run manually only -->
-        <research.service.test.exclude>**/ResearchServiceTest.java</research.service.test.exclude><!-- Run manually only -->
+        <research.service.test.exclude>**/ResearchServiceTest.java
+        </research.service.test.exclude><!-- Run manually only -->
         <e2e.excludes>**/*E2ETest.java</e2e.excludes><!-- Skip E2E tests by default -->
     </properties>
 

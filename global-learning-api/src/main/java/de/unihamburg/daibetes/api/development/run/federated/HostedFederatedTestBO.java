@@ -89,6 +89,19 @@ public class HostedFederatedTestBO {
         return run.getPurpose() == ExecutionPurpose.TEST && run.getEngineMode() == TestEngineMode.FEDERATED_RUN;
     }
 
+    private static boolean isStoppedOrGone(Response response) {
+        return response.getStatus() == Response.Status.OK.getStatusCode()
+                || response.getStatus() == Response.Status.NOT_FOUND.getStatusCode();
+    }
+
+    private static ExecutionParticipantEntity participantOf(ExecutionAttemptEntity attempt) {
+        return attempt.getFederation().getParticipant();
+    }
+
+    private static FederatedParticipantType roleOf(ExecutionAttemptEntity attempt) {
+        return participantOf(attempt).getRole();
+    }
+
     public ExecutionRunEntity start(FederatedAppVersionEntity version, FederatedTestRunCreateDTO create, String author) {
         if (create == null || !version.getFederatedApp().isSupportsFederatedLearning()) {
             throw new BadRequestException("A federated test needs a federated tool and participant configuration");
@@ -271,11 +284,6 @@ public class HostedFederatedTestBO {
         }
     }
 
-    private static boolean isStoppedOrGone(Response response) {
-        return response.getStatus() == Response.Status.OK.getStatusCode()
-                || response.getStatus() == Response.Status.NOT_FOUND.getStatusCode();
-    }
-
     private ExecutionAttemptEntity hostedAttemptOf(Long attemptId) {
         ExecutionAttemptEntity attempt = attemptAO.findByIdWrite(attemptId).orElseThrow(NotFoundException::new);
         if (!isHosted(attempt)) {
@@ -287,13 +295,5 @@ public class HostedFederatedTestBO {
     private void send(ExecutionAttemptEntity attempt, AppMessageTypeEnum type, Object payload, AppRunTypeEnum runType) {
         Long appId = attempt.getStep().getFederatedAppVersion().getFederatedApp().getId();
         connections.send(appId, AppConnectionTypesEnum.CLIENT, new AppMessageWrapperDTO<>(type, payload, runType));
-    }
-
-    private static ExecutionParticipantEntity participantOf(ExecutionAttemptEntity attempt) {
-        return attempt.getFederation().getParticipant();
-    }
-
-    private static FederatedParticipantType roleOf(ExecutionAttemptEntity attempt) {
-        return participantOf(attempt).getRole();
     }
 }

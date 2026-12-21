@@ -20,6 +20,39 @@ import java.util.Set;
 
 public class DataStatisticsBOTest {
 
+    private static SchemaNodeEntity createSchemaNode(Long id, String name, DataTypes type) {
+        DataTypeEntity dataType = new DataTypeEntity();
+        dataType.setType(type);
+
+        SchemaNodeEntity node = new SchemaNodeEntity();
+        node.setId(id);
+        node.setName(name);
+        node.setDataType(dataType);
+        return node;
+    }
+
+    private static PatientDataEntryEntity createIntEntry(PatientEntity patient, SchemaNodeEntity node, Long value) {
+        PatientDataEntryEntity entry = new PatientDataEntryEntity();
+        entry.setPatient(patient);
+        entry.setSchemaNode(node);
+        entry.setValueInt(value);
+        return entry;
+    }
+
+    private static PatientDataEntryEntity createStringEntry(PatientEntity patient, SchemaNodeEntity node, String value) {
+        PatientDataEntryEntity entry = new PatientDataEntryEntity();
+        entry.setPatient(patient);
+        entry.setSchemaNode(node);
+        entry.setValueString(value);
+        return entry;
+    }
+
+    private static void injectField(Object target, String fieldName, Object value) throws Exception {
+        Field field = target.getClass().getDeclaredField(fieldName);
+        field.setAccessible(true);
+        field.set(target, value);
+    }
+
     @Test
     void getDataStatisticsForPatientAggregatesProfilesAndIds() {
         CohortEntity cohortOne = new CohortEntity();
@@ -119,38 +152,5 @@ public class DataStatisticsBOTest {
         Assertions.assertEquals(1, result.getProperties().size());
         Assertions.assertEquals("INTEGER", result.getProperties().getFirst().type());
         Assertions.assertEquals(2L, result.getProperties().getFirst().count());
-    }
-
-    private static SchemaNodeEntity createSchemaNode(Long id, String name, DataTypes type) {
-        DataTypeEntity dataType = new DataTypeEntity();
-        dataType.setType(type);
-
-        SchemaNodeEntity node = new SchemaNodeEntity();
-        node.setId(id);
-        node.setName(name);
-        node.setDataType(dataType);
-        return node;
-    }
-
-    private static PatientDataEntryEntity createIntEntry(PatientEntity patient, SchemaNodeEntity node, Long value) {
-        PatientDataEntryEntity entry = new PatientDataEntryEntity();
-        entry.setPatient(patient);
-        entry.setSchemaNode(node);
-        entry.setValueInt(value);
-        return entry;
-    }
-
-    private static PatientDataEntryEntity createStringEntry(PatientEntity patient, SchemaNodeEntity node, String value) {
-        PatientDataEntryEntity entry = new PatientDataEntryEntity();
-        entry.setPatient(patient);
-        entry.setSchemaNode(node);
-        entry.setValueString(value);
-        return entry;
-    }
-
-    private static void injectField(Object target, String fieldName, Object value) throws Exception {
-        Field field = target.getClass().getDeclaredField(fieldName);
-        field.setAccessible(true);
-        field.set(target, value);
     }
 }

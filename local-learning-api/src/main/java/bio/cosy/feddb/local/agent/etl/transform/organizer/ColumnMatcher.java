@@ -35,6 +35,11 @@ public class ColumnMatcher {
     @Inject
     DataTypeEntityMapper dataTypeMapper;
 
+    private static List<Object> valuesOf(String column, Map<String, List<Object>> values, Map<String, ColumnProfile> profiles) {
+        List<String> fileValues = TransformerHelper.fileValues(profiles.get(column));
+        return fileValues.isEmpty() ? values.get(column) : new ArrayList<>(fileValues);
+    }
+
     public Map<Long, List<ColumnCandidate>> match(TableSample sample,
                                                   List<LocalSchemaNodeWithPathDTO> schemaNodes,
                                                   Map<String, ColumnProfile> fileProfiles) {
@@ -116,11 +121,6 @@ public class ColumnMatcher {
         assignments.sort(Comparator.comparingDouble(
                 (CandidateAssignment assignment) -> assignment.getCandidate().getScore()).reversed());
         return assignments;
-    }
-
-    private static List<Object> valuesOf(String column, Map<String, List<Object>> values, Map<String, ColumnProfile> profiles) {
-        List<String> fileValues = TransformerHelper.fileValues(profiles.get(column));
-        return fileValues.isEmpty() ? values.get(column) : new ArrayList<>(fileValues);
     }
 
     private double validRatio(List<Object> values, Long schemaId, DataTypeDTO dataType) {

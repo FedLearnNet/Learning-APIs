@@ -6,11 +6,7 @@ import it.unimi.dsi.fastutil.longs.LongArrayList;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
-import java.io.BufferedInputStream;
-import java.io.BufferedOutputStream;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
+import java.io.*;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -27,7 +23,9 @@ public class TableDataGroupingBO {
 
     private static final int MAX_BUCKETS = 128;
 
-    /** Row-store buffer size; the default 8 KB turns a multi-GB pass into a syscall storm. */
+    /**
+     * Row-store buffer size; the default 8 KB turns a multi-GB pass into a syscall storm.
+     */
     private static final int ROW_BUFFER_BYTES = 512 * 1024;
 
     @Inject
@@ -89,7 +87,9 @@ public class TableDataGroupingBO {
         return bucketFiles;
     }
 
-    /** @return the column order the rows were written in */
+    /**
+     * @return the column order the rows were written in
+     */
     private List<String> writeRowsAndReferences(
             TableData data,
             String column,
