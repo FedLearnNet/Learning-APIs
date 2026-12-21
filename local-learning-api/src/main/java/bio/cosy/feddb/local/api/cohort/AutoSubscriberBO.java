@@ -1,5 +1,6 @@
 package bio.cosy.feddb.local.api.cohort;
 
+import bio.cosy.feddb.core.helper.FileHelper;
 import bio.cosy.feddb.core.helper.ResourceLoader;
 import bio.cosy.feddb.local.api.cohort.permission.PermissionBO;
 import bio.cosy.feddb.local.api.cohort.permission.PermissionDTO;
@@ -356,7 +357,7 @@ public class AutoSubscriberBO {
             ConnectorFilesDTO uploaded = uploadBO.uploadFileForCohort(
                     cohortId,
                     etlFile,
-                    Path.of(etlDataPath).getFileName().toString(),
+                    FileHelper.fileName(Path.of(etlDataPath)),
                     config.user().systemUserName(),
                     fileSettings.toFileParsingSettings()
             );

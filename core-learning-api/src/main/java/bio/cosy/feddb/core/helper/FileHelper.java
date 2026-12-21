@@ -234,6 +234,17 @@ public class FileHelper {
         return new DecodedFile(completeFileName, decodedFile);
     }
 
+    public static String fileName(Path path) {
+        if (path == null) {
+            return "";
+        }
+        Path name = path.getFileName();
+        if (name == null) {
+            return "";
+        }
+        return name.toString();
+    }
+
     public static String getLocalFileContent(String filePath) {
         try {
             return Files.readString(Paths.get(filePath));

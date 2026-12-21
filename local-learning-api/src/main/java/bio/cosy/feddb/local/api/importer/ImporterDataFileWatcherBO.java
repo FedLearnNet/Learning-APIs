@@ -14,6 +14,7 @@ import jakarta.inject.Inject;
 import java.io.File;
 import java.nio.file.*;
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -74,7 +75,7 @@ public class ImporterDataFileWatcherBO {
                         continue;
                     }
                     Object ctx = event.context();
-                    if (ctx instanceof Path changed && changed.getFileName().equals(file.getFileName())) {
+                    if (ctx instanceof Path changed && Objects.equals(changed.getFileName(), file.getFileName())) {
                         relevant = true;
                     }
                 }

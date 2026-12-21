@@ -198,8 +198,9 @@ public class TableData implements AutoCloseable {
             rowsWriter.close();
             rowsWriter = null;
         }
-        if (targetFile.getParent() != null) {
-            Files.createDirectories(targetFile.getParent());
+        Path targetDir = targetFile.getParent();
+        if (targetDir != null) {
+            Files.createDirectories(targetDir);
         }
         Files.move(rowsFile, targetFile, StandardCopyOption.REPLACE_EXISTING);
         rowsFile = null;
