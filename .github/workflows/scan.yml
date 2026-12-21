@@ -1,21 +1,14 @@
 name: Container scan
 
+# Runs after every image build of main and develop, see docker.yml and rebuild.yml.
+# A manual run scans the images of the branch it runs on: main -> latest, develop -> staging.
 on:
   workflow_dispatch:
-    inputs:
-      tag:
-        description: Image tag to scan
-        type: choice
-        options: [ latest, staging ]
-        default: latest
   workflow_call:
     inputs:
       tag:
         type: string
         required: true
-  # Weekly scan of the published images
-  schedule:
-    - cron: "0 6 * * 1" # Mondays 06:00 UTC
 
 permissions:
   contents: read
@@ -36,9 +29,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        image: [ global-learning-api, local-learning-api, datamodeler-api ]
-        # Scheduled runs have no inputs and scan both published tags
-        tag: ${{ fromJSON(inputs.tag && format('["{0}"]', inputs.tag) || '["latest", "staging"]') }}
+        image: [global-learning-api, local-learning-api, datamodeler-api]
+        # Results land on the branch the run belongs to, so each branch only scans its own images
+        tag: ["${{ inputs.tag || (github.ref_name == 'main' && 'latest' || 'staging') }}"]
     steps:
       - uses: docker/login-action@v4
         with:
