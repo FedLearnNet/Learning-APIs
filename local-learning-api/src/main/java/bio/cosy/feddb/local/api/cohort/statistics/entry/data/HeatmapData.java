@@ -1,23 +1,27 @@
 package bio.cosy.feddb.local.api.cohort.statistics.entry.data;
 
 import bio.cosy.feddb.local.api.cohort.statistics.entry.CustomStatisticType;
+import com.fasterxml.jackson.annotation.JsonAutoDetect;
+import com.fasterxml.jackson.annotation.JsonAutoDetect.Visibility;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 
 import java.util.List;
 
-public record HeatmapData(
-        List<String> xLabels,
-        List<String> yLabels,
-        List<Cell> cells
-) implements CustomStatisticData {
+// fields, not getters: getXLabels() would map to "xlabels"
+@JsonAutoDetect(fieldVisibility = Visibility.ANY, getterVisibility = Visibility.NONE,
+        isGetterVisibility = Visibility.NONE, setterVisibility = Visibility.NONE)
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public final class HeatmapData implements CustomStatisticData {
+    private List<String> xLabels;
+    private List<String> yLabels;
+    private List<HeatmapCell> cells;
 
     @Override
     public CustomStatisticType type() {
         return CustomStatisticType.HEATMAP;
-    }
-
-    /**
-     * x and y are zero-based label indices into {@link #xLabels()} / {@link #yLabels()}.
-     */
-    public record Cell(int x, int y, double value) {
     }
 }

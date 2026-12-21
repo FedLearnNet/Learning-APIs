@@ -201,7 +201,7 @@ public class CustomStatisticCalculator {
         }
 
         List<String> categories = totals.stream().map(Map.Entry::getKey).toList();
-        List<BarChartData.Series> series = new ArrayList<>();
+        List<ChartSeries> series = new ArrayList<>();
         for (String group : groupNames) {
             List<Double> values = new ArrayList<>(categories.size());
             for (String category : categories) {
@@ -209,7 +209,7 @@ public class CustomStatisticCalculator {
                         .getOrDefault(group, List.of());
                 values.add(aggregate(raw, agg));
             }
-            series.add(new BarChartData.Series(group, values));
+            series.add(new ChartSeries(group, values));
         }
         return new BarChartData(categories, series);
     }
@@ -238,16 +238,16 @@ public class CustomStatisticCalculator {
             buckets.computeIfAbsent(slice, k -> new ArrayList<>()).add(value);
         }
 
-        List<PieChartData.Slice> slices = buckets.entrySet().stream()
-                .map(e -> new PieChartData.Slice(e.getKey(), nullSafe(aggregate(e.getValue(), agg))))
-                .sorted((a, b) -> Double.compare(b.value(), a.value()))
+        List<PieChartSlice> slices = buckets.entrySet().stream()
+                .map(e -> new PieChartSlice(e.getKey(), nullSafe(aggregate(e.getValue(), agg))))
+                .sorted((a, b) -> Double.compare(b.getValue(), a.getValue()))
                 .toList();
 
         if (config.topN() != null && config.topN() > 0 && slices.size() > config.topN()) {
-            List<PieChartData.Slice> kept = new ArrayList<>(slices.subList(0, config.topN()));
+            List<PieChartSlice> kept = new ArrayList<>(slices.subList(0, config.topN()));
             double other = slices.subList(config.topN(), slices.size()).stream()
-                    .mapToDouble(PieChartData.Slice::value).sum();
-            if (other > 0) kept.add(new PieChartData.Slice("Other", other));
+                    .mapToDouble(PieChartSlice::getValue).sum();
+            if (other > 0) kept.add(new PieChartSlice("Other", other));
             slices = kept;
         }
         return new PieChartData(slices);
@@ -279,13 +279,13 @@ public class CustomStatisticCalculator {
         LinkedHashSet<String> seriesNames = new LinkedHashSet<>();
         buckets.values().forEach(m -> seriesNames.addAll(m.keySet()));
 
-        List<LineChartData.Series> seriesList = new ArrayList<>();
+        List<ChartSeries> seriesList = new ArrayList<>();
         for (String name : seriesNames) {
             List<Double> values = new ArrayList<>();
             for (String x : xValues) {
                 values.add(aggregate(buckets.get(x).getOrDefault(name, List.of()), agg));
             }
-            seriesList.add(new LineChartData.Series(name, values));
+            seriesList.add(new ChartSeries(name, values));
         }
         return new LineChartData(xValues, seriesList);
     }
@@ -312,7 +312,7 @@ public class CustomStatisticCalculator {
             groups.computeIfAbsent(group, k -> new ArrayList<>()).add(point);
         }
         return new ScatterChartData(groups.entrySet().stream()
-                .map(e -> new ScatterChartData.Group(e.getKey(), e.getValue()))
+                .map(e -> new ScatterChartGroup(e.getKey(), e.getValue()))
                 .toList());
     }
 
@@ -336,9 +336,9 @@ public class CustomStatisticCalculator {
             int idx = Math.min(binCount - 1, (int) Math.floor((v - min) / step));
             counts[idx]++;
         }
-        List<HistogramData.Bin> bins = new ArrayList<>(binCount);
+        List<HistogramBin> bins = new ArrayList<>(binCount);
         for (int i = 0; i < binCount; i++) {
-            bins.add(new HistogramData.Bin(min + i * step, min + (i + 1) * step, counts[i]));
+            bins.add(new HistogramBin(min + i * step, min + (i + 1) * step, counts[i]));
         }
         return new HistogramData(bins);
     }
@@ -355,7 +355,7 @@ public class CustomStatisticCalculator {
             groups.computeIfAbsent(group, k -> new ArrayList<>()).add(v);
         }
         boolean showOutliers = Boolean.TRUE.equals(config.showOutliers());
-        List<BoxplotData.Group> result = new ArrayList<>();
+        List<BoxplotGroup> result = new ArrayList<>();
         for (Map.Entry<String, List<Double>> entry : groups.entrySet()) {
             List<Double> sorted = new ArrayList<>(entry.getValue());
             Collections.sort(sorted);
@@ -370,7 +370,7 @@ public class CustomStatisticCalculator {
             List<Double> outliers = showOutliers
                     ? sorted.stream().filter(v -> v < whiskerLow || v > whiskerHigh).toList()
                     : List.of();
-            result.add(new BoxplotData.Group(entry.getKey(), minIn, p25, p50, p75, maxIn, outliers));
+            result.add(new BoxplotGroup(entry.getKey(), minIn, p25, p50, p75, maxIn, outliers));
         }
         return new BoxplotData(result);
     }
@@ -402,11 +402,11 @@ public class CustomStatisticCalculator {
             buckets.computeIfAbsent(key, k -> new ArrayList<>()).add(v);
         }
 
-        List<HeatmapData.Cell> cells = new ArrayList<>(buckets.size());
+        List<HeatmapCell> cells = new ArrayList<>(buckets.size());
         for (Map.Entry<Long, List<Double>> entry : buckets.entrySet()) {
             int xi = (int) (entry.getKey() >> 32);
             int yi = (int) (long) entry.getKey();
-            cells.add(new HeatmapData.Cell(xi, yi, nullSafe(aggregate(entry.getValue(), agg))));
+            cells.add(new HeatmapCell(xi, yi, nullSafe(aggregate(entry.getValue(), agg))));
         }
         return new HeatmapData(xLabels, yLabels, cells);
     }

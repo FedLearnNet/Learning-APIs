@@ -1,16 +1,20 @@
 package bio.cosy.feddb.local.api.cohort.statistics.entry.data;
 
 import bio.cosy.feddb.local.api.cohort.statistics.entry.CustomStatisticType;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 
 import java.util.List;
 
-public record HistogramData(List<Bin> bins) implements CustomStatisticData {
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public final class HistogramData implements CustomStatisticData {
+    private List<HistogramBin> bins;
 
     @Override
     public CustomStatisticType type() {
         return CustomStatisticType.HISTOGRAM;
-    }
-
-    public record Bin(double start, double end, long count) {
     }
 }

@@ -1,19 +1,21 @@
 package bio.cosy.feddb.local.api.cohort.statistics.entry.data;
 
 import bio.cosy.feddb.local.api.cohort.statistics.entry.CustomStatisticType;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 
 import java.util.List;
 
-public record BarChartData(
-        List<String> categories,
-        List<Series> series
-) implements CustomStatisticData {
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public final class BarChartData implements CustomStatisticData {
+    private List<String> categories;
+    private List<ChartSeries> series;
 
     @Override
     public CustomStatisticType type() {
         return CustomStatisticType.BAR;
-    }
-
-    public record Series(String name, List<Double> values) {
     }
 }
