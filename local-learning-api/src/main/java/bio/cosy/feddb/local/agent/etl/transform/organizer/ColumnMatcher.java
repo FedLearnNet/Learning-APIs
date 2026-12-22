@@ -35,6 +35,11 @@ public class ColumnMatcher {
     @Inject
     DataTypeEntityMapper dataTypeMapper;
 
+    private static List<Object> valuesOf(String column, Map<String, List<Object>> values, Map<String, ColumnProfile> profiles) {
+        List<String> fileValues = TransformerHelper.fileValues(profiles.get(column));
+        return fileValues.isEmpty() ? values.get(column) : new ArrayList<>(fileValues);
+    }
+
     public Map<Long, List<ColumnCandidate>> match(TableSample sample,
                                                   List<LocalSchemaNodeWithPathDTO> schemaNodes,
                                                   Map<String, ColumnProfile> fileProfiles) {
@@ -118,11 +123,6 @@ public class ColumnMatcher {
         return assignments;
     }
 
-    private static List<Object> valuesOf(String column, Map<String, List<Object>> values, Map<String, ColumnProfile> profiles) {
-        List<String> fileValues = TransformerHelper.fileValues(profiles.get(column));
-        return fileValues.isEmpty() ? values.get(column) : new ArrayList<>(fileValues);
-    }
-
     private double validRatio(List<Object> values, Long schemaId, DataTypeDTO dataType) {
         if (dataType == null || values == null || values.isEmpty()) {
             return 0;
@@ -141,7 +141,7 @@ public class ColumnMatcher {
         List<Object> values = valueMap.get(candidate.getColumn());
         StringBuilder summary = new StringBuilder();
         if (profile != null) {
-            summary.append(profile.type()).append(", ").append(profile.uniqueValues()).append(" distinct ")
+            summary.append(profile.getType()).append(", ").append(profile.getUniqueValues()).append(" distinct ")
                     .append(TransformerHelper.describeFileValues(profile, config.columnMatcher().summaryValues()));
         } else {
             summary.append("values: ").append(values == null ? "" : values.stream()

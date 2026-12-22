@@ -28,6 +28,17 @@ public class FLNetClientWebsocket {
     @LoggerName("FLNetClientWebsocket")
     Logger logger;
 
+    // full name of the platform account the client logs in with, else its user name; never taken from the message
+    private static String nameOf(SecurityIdentity identity) {
+        if (identity == null || identity.isAnonymous()) {
+            return null;
+        }
+        if (identity.getPrincipal() instanceof JsonWebToken token && token.getClaim("name") != null) {
+            return token.getClaim("name").toString();
+        }
+        return identity.getPrincipal().getName();
+    }
+
     @OnOpen
     public void onOpen(WebSocketConnection connection) {
         logger.info("Connection opened: " + connection.id());
@@ -64,17 +75,5 @@ public class FLNetClientWebsocket {
             logger.error("Error handling message from " + connection.id() + ": " + e.getMessage());
             e.printStackTrace();
         }
-    }
-
-
-    // full name of the platform account the client logs in with, else its user name; never taken from the message
-    private static String nameOf(SecurityIdentity identity) {
-        if (identity == null || identity.isAnonymous()) {
-            return null;
-        }
-        if (identity.getPrincipal() instanceof JsonWebToken token && token.getClaim("name") != null) {
-            return token.getClaim("name").toString();
-        }
-        return identity.getPrincipal().getName();
     }
 }

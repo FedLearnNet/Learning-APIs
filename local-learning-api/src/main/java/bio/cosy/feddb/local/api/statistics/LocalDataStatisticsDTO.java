@@ -8,7 +8,7 @@ import java.util.List;
 
 @EqualsAndHashCode(callSuper = true)
 @Data
-public class LocalDataStatisticsDTO  extends DataStatisticsDTO {
+public class LocalDataStatisticsDTO extends DataStatisticsDTO {
 
     private List<Long> cohortIds;
     private List<Long> patientIds;

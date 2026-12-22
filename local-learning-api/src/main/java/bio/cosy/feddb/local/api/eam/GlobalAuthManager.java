@@ -34,6 +34,10 @@ public class GlobalAuthManager {
     private Tokens currentTokens;
     private boolean shuttingDown;
 
+    private static boolean hasText(String value) {
+        return value != null && !value.isBlank();
+    }
+
     public synchronized boolean isConfigured() {
         return resolveAuthRequest().isPresent();
     }
@@ -161,10 +165,6 @@ public class GlobalAuthManager {
             Log.warnf("Global OIDC session cleanup failed: reason=%s; %s; session may remain until provider expiry",
                     reason, EamLogDetails.failure(failure));
         }
-    }
-
-    private static boolean hasText(String value) {
-        return value != null && !value.isBlank();
     }
 
     record Authorization(String header, Tokens tokens) {

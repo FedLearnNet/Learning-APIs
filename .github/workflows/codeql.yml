@@ -2,7 +2,7 @@ name: CodeQL
 
 on:
   push:
-    branches: [main, develop]
+    branches: [ main, develop ]
     paths:
       - "**/*.java"
       - "**/pom.xml"
@@ -35,7 +35,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        language: [java-kotlin, actions]
+        language: [ java-kotlin, actions ]
     steps:
       - uses: actions/checkout@v7
         with:

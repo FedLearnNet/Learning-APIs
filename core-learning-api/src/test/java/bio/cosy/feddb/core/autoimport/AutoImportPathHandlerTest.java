@@ -1,9 +1,9 @@
 package bio.cosy.feddb.core.autoimport;
 
 import bio.cosy.feddb.core.helper.ResourceScanner;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.net.URLClassLoader;
 import java.nio.file.Files;
@@ -21,7 +21,7 @@ class AutoImportPathHandlerTest {
 
     private AutoImportPathHandler handler() {
         AutoImportPathHandler handler = new AutoImportPathHandler();
-        handler.objectMapper = new ObjectMapper();
+        handler.objectMapper = new JsonMapper();
         handler.resourceScanner = new ResourceScanner();
         handler.init();
         return handler;
@@ -85,5 +85,6 @@ class AutoImportPathHandlerTest {
                 () -> handler().readAll("test", List.of(PathOrUrl.ofPath(file)), Entry.class, OnParseError.FAIL));
     }
 
-    record Entry(String name) { }
+    record Entry(String name) {
+    }
 }

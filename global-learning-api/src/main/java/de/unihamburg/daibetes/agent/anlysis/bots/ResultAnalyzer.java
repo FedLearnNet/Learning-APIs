@@ -136,7 +136,7 @@ public interface ResultAnalyzer {
             """)
     @UserMessage("""
             You are given an file that is the output of a computational tool.
-           
+            
             Here is the file profile
             {{profile}}
             

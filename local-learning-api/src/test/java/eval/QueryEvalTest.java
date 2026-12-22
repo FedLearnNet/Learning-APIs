@@ -2,9 +2,9 @@ package eval;
 
 import bio.cosy.feddb.core.api.datamodler.schema.SchemaStructureDTO;
 import bio.cosy.feddb.core.api.query.QueryDTO;
+import bio.cosy.feddb.core.api.query.QueryOperatorTypes;
 import bio.cosy.feddb.core.api.query.item.QueryItemDTO;
 import bio.cosy.feddb.core.api.query.item.QueryItemHelper;
-import bio.cosy.feddb.core.api.query.QueryOperatorTypes;
 import bio.cosy.feddb.local.api.cohort.AutoSubscriberBO;
 import bio.cosy.feddb.local.api.cohort.CohortAO;
 import bio.cosy.feddb.local.api.cohort.CohortEntity;
@@ -16,7 +16,6 @@ import bio.cosy.feddb.local.api.schema.schemanode.SchemaNodeAO;
 import bio.cosy.feddb.local.api.schema.schemanode.SchemaNodeEntity;
 import bio.cosy.feddb.local.config.FLNetClientConfig;
 import bio.cosy.feddb.local.services.datamodler.GlobalSchemaSubscriptionService;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.junit.QuarkusMock;
 import io.quarkus.test.junit.QuarkusTest;
@@ -28,20 +27,17 @@ import jakarta.ws.rs.core.Response;
 import org.eclipse.microprofile.rest.client.inject.RestClient;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.ObjectMapper;
 
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.UUID;
+import java.util.*;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Evaluation test for the cohort-discovery / disclosure-control query suite
@@ -81,18 +77,9 @@ import static org.junit.jupiter.api.Assertions.*;
 @TestProfile(QueryEvalTest.FullDatasetProfile.class)
 public class QueryEvalTest {
 
-    /** Imports the full multi-clinic dataset instead of the single-clinic fixture. */
-    public static class FullDatasetProfile implements QuarkusTestProfile {
-        @Override
-        public Map<String, String> getConfigOverrides() {
-            return Map.of("flnet.auto-subscribe.us-130.etl-data-path", "/connectors/clinic_003.csv");
-        }
-    }
-
     private static final String GROUP_KEY = "us-130";
     private static final String COHORT_NAME = "US 130 Schema";
     private static final String SCHEMA_DUMMY_PATH = "/connectors/global_schema_dummy.json";
-
     // Harmonised schema-node names (see 2026-04us130_diabetes_schema.csv).
     private static final String RACE = "Race";
     private static final String GENDER = "Gender";
@@ -102,35 +89,22 @@ public class QueryEvalTest {
     private static final String INSULIN = "Insulin";
     private static final String TIME_IN_HOSPITAL = "Time in Hospital";
     private static final String READMITTED = "Readmitted";
-
     @Inject
     AutoSubscriberBO autoSubscriberBO;
-
     @Inject
     CohortAO cohortAO;
-
     @Inject
     PatientAO patientAO;
-
     @Inject
     SchemaNodeAO schemaNodeAO;
-
     @Inject
     QueryBO queryBO;
-
     @Inject
     PrivacyBO privacyBO;
-
     @Inject
     FLNetClientConfig config;
-
     @Inject
     ObjectMapper objectMapper;
-
-    /** Resolved local identifiers for a single schema node. */
-    private record SchemaRef(String ontologyGlobalId, String dataTypeGlobalId) {
-    }
-
     private Long cohortId;
     private Map<String, SchemaRef> schemaByName;
 
@@ -233,10 +207,6 @@ public class QueryEvalTest {
         System.out.println("[QUERY-EVAL] Saved: " + rawFile.toAbsolutePath());
     }
 
-    // ------------------------------------------------------------------
-    // Setup helpers
-    // ------------------------------------------------------------------
-
     /**
      * Runs the us-130 auto-subscribe flow (creates cohort + connector, uploads the
      * configured ETL file, runs the connector) unless the cohort already exists
@@ -303,6 +273,10 @@ public class QueryEvalTest {
         return previous;
     }
 
+    // ------------------------------------------------------------------
+    // Setup helpers
+    // ------------------------------------------------------------------
+
     /**
      * Reads the persisted schema nodes for the cohort and maps each node name to
      * the local ontology/datatype global ids that {@link QueryBO} resolves on.
@@ -323,10 +297,6 @@ public class QueryEvalTest {
         });
     }
 
-    // ------------------------------------------------------------------
-    // Query helpers
-    // ------------------------------------------------------------------
-
     private QueryItemDTO item(String schemaName, QueryOperatorTypes operator, String value) {
         SchemaRef ref = schemaByName.get(schemaName);
         assertNotNull(ref, "No resolved schema reference for '" + schemaName + "'");
@@ -345,7 +315,13 @@ public class QueryEvalTest {
         return dto;
     }
 
-    /** Runs the query against the us-130 cohort and returns the raw distinct-patient count. */
+    // ------------------------------------------------------------------
+    // Query helpers
+    // ------------------------------------------------------------------
+
+    /**
+     * Runs the query against the us-130 cohort and returns the raw distinct-patient count.
+     */
     private long rawCount(QueryDTO query) {
         QueryResultWrapperDTO result = queryBO.runQuery(query, List.of(cohortId));
         if (result == null || result.getResult() == null) {
@@ -358,5 +334,21 @@ public class QueryEvalTest {
 
     private void printCsv(String title, String csv) {
         System.out.println("\n[QUERY-EVAL] " + title + "\n" + csv);
+    }
+
+    /**
+     * Imports the full multi-clinic dataset instead of the single-clinic fixture.
+     */
+    public static class FullDatasetProfile implements QuarkusTestProfile {
+        @Override
+        public Map<String, String> getConfigOverrides() {
+            return Map.of("flnet.auto-subscribe.us-130.etl-data-path", "/connectors/clinic_003.csv");
+        }
+    }
+
+    /**
+     * Resolved local identifiers for a single schema node.
+     */
+    private record SchemaRef(String ontologyGlobalId, String dataTypeGlobalId) {
     }
 }

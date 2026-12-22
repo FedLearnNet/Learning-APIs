@@ -6,6 +6,7 @@ import bio.cosy.feddb.core.services.orch.clients.DockerServiceClient;
 import bio.cosy.feddb.core.services.orch.clients.VolumeServiceClient;
 import bio.cosy.feddb.core.services.orch.clients.WorkflowServiceClient;
 import bio.cosy.feddb.core.services.orch.dto.CreateContainerResponseDTO;
+import bio.cosy.feddb.core.services.orch.dto.OpenRunsDTO;
 import bio.cosy.feddb.core.services.orch.dto.StartWorkflowNodeDTO;
 import bio.cosy.feddb.core.services.orch.dto.VolumeUploadForm;
 import io.quarkus.logging.Log;
@@ -147,6 +148,17 @@ public class OrchestratorGateway {
         }
     }
 
+    public void cleanupClosedRuns(OpenRunsDTO openRuns) {
+        try (Response response = containers.cleanupClosedRuns(openRuns)) {
+            requireSuccess(response, "Clean up closed runs");
+        } catch (ClientWebApplicationException e) {
+            if (e.getResponse() == null || e.getResponse().getStatus() != Response.Status.CONFLICT.getStatusCode()) {
+                throw e;
+            }
+            Log.debug("orch-api run cleanup still runs, this call is skipped");
+        }
+    }
+
     public void cleanupStep(Long stepId) {
         if (stepId == null) {
             Log.error("Step ID is null, cannot perform cleanup");
@@ -186,7 +198,7 @@ public class OrchestratorGateway {
         }
     }
 
-    public VolumeServiceClient getVolumeClient(){
+    public VolumeServiceClient getVolumeClient() {
         return this.volumes;
     }
 }

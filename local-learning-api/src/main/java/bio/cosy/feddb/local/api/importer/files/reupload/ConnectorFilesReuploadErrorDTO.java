@@ -1,5 +1,6 @@
 package bio.cosy.feddb.local.api.importer.files.reupload;
 
+import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
@@ -8,6 +9,7 @@ import java.util.List;
 
 @Data
 @NoArgsConstructor
+@AllArgsConstructor
 public class ConnectorFilesReuploadErrorDTO {
 
     private String message;
@@ -22,19 +24,6 @@ public class ConnectorFilesReuploadErrorDTO {
     private List<ReuploadTableDiffDTO> tables = List.of();
 
     public ConnectorFilesReuploadErrorDTO(String message) {
-        this.message = message;
-        this.tables = List.of();
-    }
-
-    public ConnectorFilesReuploadErrorDTO(
-            String message,
-            List<String> missingColumns,
-            List<String> notFoundColumns,
-            List<ReuploadTableDiffDTO> tables
-    ) {
-        this.message = message;
-        this.missingColumns = missingColumns;
-        this.notFoundColumns = notFoundColumns;
-        this.tables = tables;
+        this(message, List.of(), List.of(), List.of());
     }
 }

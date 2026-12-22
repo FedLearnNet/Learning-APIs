@@ -30,6 +30,76 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
  */
 class InlineProfilingEquivalenceTest {
 
+    /**
+     * Profiles the finished table the way the old second pass did, for comparison.
+     */
+    private static List<ColumnProfile> secondPassProfiles(TableData table) {
+        try (Stream<Map<String, Object>> rows = table.streamRows()) {
+            return new FileAnalytics().profileRows(table.getColumns(), rows).getColumns();
+        }
+    }
+
+    /**
+     * Renders the fields a profile is consumed by, so a mismatch names what actually differs.
+     */
+    private static List<String> describe(List<ColumnProfile> profiles) {
+        List<String> described = new ArrayList<>();
+        for (ColumnProfile profile : profiles) {
+            described.add(String.join("|",
+                    profile.getName(),
+                    profile.getType(),
+                    String.valueOf(profile.getCount()),
+                    String.valueOf(profile.getMissing()),
+                    String.valueOf(profile.getUniqueValues()),
+                    String.valueOf(profile.getMean()),
+                    String.valueOf(profile.getStd()),
+                    String.valueOf(profile.getMin()),
+                    String.valueOf(profile.getP25()),
+                    String.valueOf(profile.getMedian()),
+                    String.valueOf(profile.getP75()),
+                    String.valueOf(profile.getMax()),
+                    String.valueOf(profile.getTopCategories()),
+                    String.valueOf(profile.getValueCounts())));
+        }
+        return described;
+    }
+
+    private static FileParsingSettingsDTO csvSettings(boolean firstSheetOnly) {
+        FileParsingSettingsDTO settings = new FileParsingSettingsDTO();
+        settings.setFileType(FileParsingType.CSV);
+        settings.setHasHeader(true);
+        settings.setFirstSheetOnly(firstSheetOnly);
+        settings.setDelimiter(",");
+        return settings;
+    }
+
+    private static FileParsingSettingsDTO csvZipSettings() {
+        FileParsingSettingsDTO settings = csvSettings(false);
+        settings.setFileType(FileParsingType.MULTIPLE_CSV_ZIP);
+        return settings;
+    }
+
+    private static Path writeCsv(String name, String content) throws IOException {
+        Path path = Files.createTempFile(name, ".csv");
+        Files.writeString(path, content, StandardCharsets.UTF_8);
+        path.toFile().deleteOnExit();
+        return path;
+    }
+
+    private static Path writeZip(String name, Map<String, String> entries) throws IOException {
+        Path path = Files.createTempFile(name, ".zip");
+        try (OutputStream out = Files.newOutputStream(path);
+             ZipOutputStream zip = new ZipOutputStream(out, StandardCharsets.UTF_8)) {
+            for (Map.Entry<String, String> entry : entries.entrySet()) {
+                zip.putNextEntry(new ZipEntry(entry.getKey()));
+                zip.write(entry.getValue().getBytes(StandardCharsets.UTF_8));
+                zip.closeEntry();
+            }
+        }
+        path.toFile().deleteOnExit();
+        return path;
+    }
+
     @Test
     void inlineCsvProfilesMatchASecondPassOverTheSameRows() throws Exception {
         Path csv = writeCsv("inline-csv", """
@@ -90,71 +160,5 @@ class InlineProfilingEquivalenceTest {
                         "profiles for " + entry.getKey());
             }
         }
-    }
-
-    /** Profiles the finished table the way the old second pass did, for comparison. */
-    private static List<ColumnProfile> secondPassProfiles(TableData table) {
-        try (Stream<Map<String, Object>> rows = table.streamRows()) {
-            return new FileAnalytics().profileRows(table.getColumns(), rows).getColumns();
-        }
-    }
-
-    /** Renders the fields a profile is consumed by, so a mismatch names what actually differs. */
-    private static List<String> describe(List<ColumnProfile> profiles) {
-        List<String> described = new ArrayList<>();
-        for (ColumnProfile profile : profiles) {
-            described.add(String.join("|",
-                    profile.name(),
-                    profile.type(),
-                    String.valueOf(profile.count()),
-                    String.valueOf(profile.missing()),
-                    String.valueOf(profile.uniqueValues()),
-                    String.valueOf(profile.mean()),
-                    String.valueOf(profile.std()),
-                    String.valueOf(profile.min()),
-                    String.valueOf(profile.p25()),
-                    String.valueOf(profile.median()),
-                    String.valueOf(profile.p75()),
-                    String.valueOf(profile.max()),
-                    String.valueOf(profile.topCategories()),
-                    String.valueOf(profile.valueCounts())));
-        }
-        return described;
-    }
-
-    private static FileParsingSettingsDTO csvSettings(boolean firstSheetOnly) {
-        FileParsingSettingsDTO settings = new FileParsingSettingsDTO();
-        settings.setFileType(FileParsingType.CSV);
-        settings.setHasHeader(true);
-        settings.setFirstSheetOnly(firstSheetOnly);
-        settings.setDelimiter(",");
-        return settings;
-    }
-
-    private static FileParsingSettingsDTO csvZipSettings() {
-        FileParsingSettingsDTO settings = csvSettings(false);
-        settings.setFileType(FileParsingType.MULTIPLE_CSV_ZIP);
-        return settings;
-    }
-
-    private static Path writeCsv(String name, String content) throws IOException {
-        Path path = Files.createTempFile(name, ".csv");
-        Files.writeString(path, content, StandardCharsets.UTF_8);
-        path.toFile().deleteOnExit();
-        return path;
-    }
-
-    private static Path writeZip(String name, Map<String, String> entries) throws IOException {
-        Path path = Files.createTempFile(name, ".zip");
-        try (OutputStream out = Files.newOutputStream(path);
-             ZipOutputStream zip = new ZipOutputStream(out, StandardCharsets.UTF_8)) {
-            for (Map.Entry<String, String> entry : entries.entrySet()) {
-                zip.putNextEntry(new ZipEntry(entry.getKey()));
-                zip.write(entry.getValue().getBytes(StandardCharsets.UTF_8));
-                zip.closeEntry();
-            }
-        }
-        path.toFile().deleteOnExit();
-        return path;
     }
 }

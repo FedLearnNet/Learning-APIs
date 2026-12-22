@@ -27,34 +27,6 @@ class ShardedProfilingTest {
 
     private static final int ROWS = 40_000;
 
-    @ParameterizedTest
-    @ValueSource(ints = {2, 3, 4, 8, 16})
-    void producesTheSameProfileWhateverTheThreadCount(int workers) {
-        assertEquals(describe(profile(1)), describe(profile(workers)),
-                "profile with " + workers + " threads");
-    }
-
-    /** More threads than columns must not lose a column or silently drop its values. */
-    @Test
-    void keepsEveryColumnWhenThreadsOutnumberThem() {
-        FileProfile profile = profile(16);
-
-        assertEquals(COLUMNS.size(), profile.getColumns().size());
-        assertEquals(COLUMNS, profile.getColumns().stream().map(ColumnProfile::name).toList());
-        assertEquals(ROWS, profile.getRowsScanned());
-    }
-
-    /** Rows shorter than the column list count as missing, the same as on the sequential path. */
-    @Test
-    void treatsShortRowsAsMissingOnEveryThread() {
-        FileProfile sequential = profileRagged(1);
-        FileProfile sharded = profileRagged(4);
-
-        assertEquals(describe(sequential), describe(sharded));
-        assertEquals(ROWS, sharded.getColumns().getLast().missing(),
-                "a column no row reaches is missing everywhere");
-    }
-
     private static FileProfile profile(int workers) {
         try (ShardedRowProfiler profiler = ShardedRowProfiler.of(COLUMNS, null, workers)) {
             for (int i = 0; i < ROWS; i++) {
@@ -74,7 +46,9 @@ class ShardedProfilingTest {
         }
     }
 
-    /** Mixed types and cardinalities, so both the exact and the sketch-backed paths are exercised. */
+    /**
+     * Mixed types and cardinalities, so both the exact and the sketch-backed paths are exercised.
+     */
     private static String[] row(int i) {
         return new String[]{
                 "P" + (i % 900),                                   // text, low cardinality
@@ -91,21 +65,53 @@ class ShardedProfilingTest {
         List<String> described = new ArrayList<>();
         for (ColumnProfile column : profile.getColumns()) {
             described.add(String.join("|",
-                    column.name(),
-                    column.type(),
-                    String.valueOf(column.count()),
-                    String.valueOf(column.missing()),
-                    String.valueOf(column.uniqueValues()),
-                    String.valueOf(column.mean()),
-                    String.valueOf(column.std()),
-                    String.valueOf(column.min()),
-                    String.valueOf(column.p25()),
-                    String.valueOf(column.median()),
-                    String.valueOf(column.p75()),
-                    String.valueOf(column.max()),
-                    String.valueOf(column.topCategories()),
-                    String.valueOf(column.valueCounts())));
+                    column.getName(),
+                    column.getType(),
+                    String.valueOf(column.getCount()),
+                    String.valueOf(column.getMissing()),
+                    String.valueOf(column.getUniqueValues()),
+                    String.valueOf(column.getMean()),
+                    String.valueOf(column.getStd()),
+                    String.valueOf(column.getMin()),
+                    String.valueOf(column.getP25()),
+                    String.valueOf(column.getMedian()),
+                    String.valueOf(column.getP75()),
+                    String.valueOf(column.getMax()),
+                    String.valueOf(column.getTopCategories()),
+                    String.valueOf(column.getValueCounts())));
         }
         return described;
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {2, 3, 4, 8, 16})
+    void producesTheSameProfileWhateverTheThreadCount(int workers) {
+        assertEquals(describe(profile(1)), describe(profile(workers)),
+                "profile with " + workers + " threads");
+    }
+
+    /**
+     * More threads than columns must not lose a column or silently drop its values.
+     */
+    @Test
+    void keepsEveryColumnWhenThreadsOutnumberThem() {
+        FileProfile profile = profile(16);
+
+        assertEquals(COLUMNS.size(), profile.getColumns().size());
+        assertEquals(COLUMNS, profile.getColumns().stream().map(ColumnProfile::getName).toList());
+        assertEquals(ROWS, profile.getRowsScanned());
+    }
+
+    /**
+     * Rows shorter than the column list count as missing, the same as on the sequential path.
+     */
+    @Test
+    void treatsShortRowsAsMissingOnEveryThread() {
+        FileProfile sequential = profileRagged(1);
+        FileProfile sharded = profileRagged(4);
+
+        assertEquals(describe(sequential), describe(sharded));
+        assertEquals(ROWS, sharded.getColumns().getLast().getMissing(),
+                "a column no row reaches is missing everywhere");
     }
 }

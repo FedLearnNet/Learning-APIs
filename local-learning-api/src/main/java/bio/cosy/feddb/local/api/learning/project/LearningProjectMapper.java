@@ -30,7 +30,9 @@ public interface LearningProjectMapper extends BaseMapper<ProjectDetailDTO, Lear
             @Mapping(target = "run", ignore = true),
             @Mapping(target = "workflow.id", source = "workflowId"),
             // Set from the learning request, it belongs to the experiment, not the project.
-            @Mapping(target = "platformIsCoordinator", ignore = true)
+            @Mapping(target = "platformIsCoordinator", ignore = true),
+            // Set from the learning request mode in LearningRequestBO.
+            @Mapping(target = "executionMode", ignore = true)
     })
     LearningProjectEntity dtoToEntity(ProjectDetailDTO sourceCode);
 

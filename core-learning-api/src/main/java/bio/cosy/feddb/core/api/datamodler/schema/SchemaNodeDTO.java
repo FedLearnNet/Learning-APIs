@@ -1,8 +1,8 @@
 package bio.cosy.feddb.core.api.datamodler.schema;
 
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import bio.cosy.feddb.core.api.datamodler.BaseNodeDTO;
 import bio.cosy.feddb.core.api.datamodler.Neo4jNode;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;

@@ -1,21 +1,11 @@
 package bio.cosy.feddb.core.api.query;
 
-import bio.cosy.feddb.core.api.query.item.IntervalPartDTO;
-import bio.cosy.feddb.core.api.query.item.IntervalUnit;
-import bio.cosy.feddb.core.api.query.item.QueryItemDTO;
-import bio.cosy.feddb.core.api.query.item.QueryItemHelper;
-import bio.cosy.feddb.core.api.query.item.TemporalRelationDTO;
-import bio.cosy.feddb.core.api.query.item.TemporalRelationship;
-import bio.cosy.feddb.core.api.query.item.TimeAggregationMethod;
-import bio.cosy.feddb.core.api.query.item.ValueMode;
+import bio.cosy.feddb.core.api.query.item.*;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 class QueryValidationBOTest {
 

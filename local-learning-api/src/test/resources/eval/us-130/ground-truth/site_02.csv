@@ -1,0 +1,50 @@
+original_name,target_name
+acarbose_rx,Medication.Acarbose
+acetohexamide_rx,Medication.Acetohexamide
+admission_source_id,Encounter.Admission Source
+admission_type_id,Encounter.Admission Type
+age,Demographics.Age
+chlorpropamide_rx,Medication.Chlorpropamide
+citoglipton_rx,Medication.Citoglipton
+discharge_disposition_id,Encounter.Discharge Disposition
+dx_bundle,Diagnoses.Diag 1
+dx_bundle,Diagnoses.Diag 2
+dx_bundle,Diagnoses.Diag 3
+encounter_id,Encounter.Encounter ID
+ethnicity_code,Demographics.Race
+examide_rx,Medication.Examide
+glimepiride-pioglitazone_rx,Medication.Glimepiride-Pioglitazone
+glimepiride_rx,Medication.Glimepiride
+glipizide-metformin_rx,Medication.Glipizide-Metformin
+glipizide_rx,Medication.Glipizide
+glu_serum_class,Lab Results.Max Glu Serum
+glyburide-metformin_rx,Medication.Glyburide-Metformin
+glyburide_rx,Medication.Glyburide
+hba1c_class,Lab Results.A1C Result
+insulin_rx,Medication.Insulin
+med_change_code,Outcome.Change
+metformin-pioglitazone_rx,Medication.Metformin-Pioglitazone
+metformin-rosiglitazone_rx,Medication.Metformin-Rosiglitazone
+metformin_rx,Medication.Metformin
+miglitol_rx,Medication.Miglitol
+nateglinide_rx,Medication.Nateglinide
+num_lab_procedures,Clinical Counts.Num Lab Procedures
+num_medications,Clinical Counts.Num Medications
+num_procedures,Clinical Counts.Num Procedures
+number_diagnoses,Clinical Counts.Number Diagnoses
+number_emergency,Clinical Counts.Number Emergency
+number_inpatient,Clinical Counts.Number Inpatient
+number_outpatient,Clinical Counts.Number Outpatient
+on_dm_meds,Outcome.Diabetes Med
+payer,Encounter.Payer Code
+pioglitazone_rx,Medication.Pioglitazone
+readmission_code,Outcome.Readmitted
+repaglinide_rx,Medication.Repaglinide
+rosiglitazone_rx,Medication.Rosiglitazone
+sex,Demographics.Gender
+specialty,Encounter.Medical Specialty
+time_in_hospital,Encounter.Time in Hospital
+tolazamide_rx,Medication.Tolazamide
+tolbutamide_rx,Medication.Tolbutamide
+troglitazone_rx,Medication.Troglitazone
+weight_band,Demographics.Weight

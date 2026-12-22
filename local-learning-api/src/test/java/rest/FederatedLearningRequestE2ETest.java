@@ -110,6 +110,10 @@ class FederatedLearningRequestE2ETest {
     @InjectMock
     QueryBO queryBO;
 
+    private static <T> T inTransaction(java.util.function.Supplier<T> work) {
+        return QuarkusTransaction.requiringNew().call(work::get);
+    }
+
     @BeforeEach
     void setup() {
         reset(websocketSender, workflowOrchestrator, gateway, exportBO, keycloakService, queryBO);
@@ -259,10 +263,6 @@ class FederatedLearningRequestE2ETest {
                 .map(PatientLearningEntity::getId)
                 .sorted()
                 .toList());
-    }
-
-    private static <T> T inTransaction(java.util.function.Supplier<T> work) {
-        return QuarkusTransaction.requiringNew().call(work::get);
     }
 
     @Test

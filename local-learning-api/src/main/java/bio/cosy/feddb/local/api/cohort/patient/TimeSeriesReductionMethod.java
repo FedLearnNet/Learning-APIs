@@ -45,12 +45,9 @@ public enum TimeSeriesReductionMethod {
         this.value = value;
     }
 
-    public String getValue() {
-        return value;
-    }
-
     /**
      * Parse reduction method from string value for numeric data
+     *
      * @param value the string value
      * @return the corresponding enum value
      * @throws IllegalArgumentException if the value is not recognized or not applicable to numeric data
@@ -63,6 +60,7 @@ public enum TimeSeriesReductionMethod {
 
     /**
      * Parse reduction method from string value for non-numeric data
+     *
      * @param value the string value
      * @return the corresponding enum value
      * @throws IllegalArgumentException if the value is not recognized or not applicable to non-numeric data
@@ -71,13 +69,14 @@ public enum TimeSeriesReductionMethod {
         TimeSeriesReductionMethod method = fromValue(value);
         if (method.isNumericOnly()) {
             throw new IllegalArgumentException("Reduction method '" + value +
-                "' is not applicable to non-numeric data. Valid values for non-numeric data are: latest, earliest, count");
+                    "' is not applicable to non-numeric data. Valid values for non-numeric data are: latest, earliest, count");
         }
         return method;
     }
 
     /**
      * Parse reduction method from string value
+     *
      * @param value the string value
      * @return the corresponding enum value
      * @throws IllegalArgumentException if the value is not recognized
@@ -89,7 +88,11 @@ public enum TimeSeriesReductionMethod {
             }
         }
         throw new IllegalArgumentException("Unknown reduction method: " + value +
-            ". Valid values are: latest, earliest, average, median, max, min, count");
+                ". Valid values are: latest, earliest, average, median, max, min, count");
+    }
+
+    public String getValue() {
+        return value;
     }
 
     /**

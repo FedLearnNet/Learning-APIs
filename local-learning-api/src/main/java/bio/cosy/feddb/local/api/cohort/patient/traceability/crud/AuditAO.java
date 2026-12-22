@@ -4,7 +4,7 @@ import bio.cosy.feddb.core.base.BaseEntity;
 import bio.cosy.feddb.core.base.sort.SortDirectionEnum;
 import bio.cosy.feddb.local.api.cohort.patient.PatientEntity;
 import bio.cosy.feddb.local.api.cohort.patient.dataentry.PatientDataEntryEntity;
-import com.github.dockerjava.api.exception.NotFoundException;
+import jakarta.ws.rs.NotFoundException;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;

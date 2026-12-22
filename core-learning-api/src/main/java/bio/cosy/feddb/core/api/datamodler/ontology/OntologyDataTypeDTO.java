@@ -14,6 +14,8 @@ import lombok.NoArgsConstructor;
 public class OntologyDataTypeDTO {
     private OntologyNodeDTO ontology;
     private DataTypeNodeDTO dataType;
-    /** Number of distinct subscriptions of the root schema(s) containing this pair. */
+    /**
+     * Number of distinct subscriptions of the root schema(s) containing this pair.
+     */
     private Integer subscriptionsCount;
 }

@@ -17,7 +17,9 @@ public class FederatedRunLifecycleDTO {
     private String error;
     private Integer currentRound;
 
-    /** App statuses are upper-case strings (STARTED/RUNNING/FINISHED/ERROR); null when unknown. */
+    /**
+     * App statuses are upper-case strings (STARTED/RUNNING/FINISHED/ERROR); null when unknown.
+     */
     public RunStatusTypes toRunStatus() {
         if (status == null) {
             return null;

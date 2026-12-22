@@ -94,6 +94,7 @@ public final class AutoSubscribeTestHelper {
                     public Integer querySampleThreshold() {
                         return 100;
                     }
+
                     @Override
                     public Optional<String> globalUserId() {
                         return Optional.empty();
@@ -130,7 +131,6 @@ public final class AutoSubscribeTestHelper {
                     }
                 };
             }
-
 
 
             @Override

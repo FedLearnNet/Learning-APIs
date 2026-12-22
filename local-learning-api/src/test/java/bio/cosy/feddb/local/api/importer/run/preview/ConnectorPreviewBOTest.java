@@ -14,22 +14,20 @@ import bio.cosy.feddb.local.api.importer.transformer.ConnectorTransformerDTO;
 import jakarta.ws.rs.BadRequestException;
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import java.util.*;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
-import static org.mockito.Mockito.CALLS_REAL_METHODS;
-import static org.mockito.Mockito.doNothing;
-import static org.mockito.Mockito.doReturn;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 class ConnectorPreviewBOTest {
+
+    private static Map<String, Object> row(String patientId, String race) {
+        Map<String, Object> row = new LinkedHashMap<>();
+        row.put("patient_nbr", patientId);
+        row.put("race", race);
+        return row;
+    }
 
     @Test
     void previewFiltersCompletePatientGroupsUsingTheMappedPatientIdColumn() {
@@ -357,12 +355,5 @@ class ConnectorPreviewBOTest {
         verify(cacheBO).store(eq(3L), eq(1), any(), any(), anyList(),
                 eq(List.of("patient_nbr", "race", "race_main", "race_detail")));
         assertEquals(List.of(List.of("patient_nbr", "race", "race_main", "race_detail")), response.getColumns());
-    }
-
-    private static Map<String, Object> row(String patientId, String race) {
-        Map<String, Object> row = new LinkedHashMap<>();
-        row.put("patient_nbr", patientId);
-        row.put("race", race);
-        return row;
     }
 }

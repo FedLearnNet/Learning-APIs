@@ -9,6 +9,12 @@ public record TransformedPreviewSample(List<Map<String, Object>> rows,
                                        List<String> columns,
                                        Map<Integer, String> failures) {
 
+    public TransformedPreviewSample {
+        rows = List.copyOf(rows);
+        columns = List.copyOf(columns);
+        failures = Map.copyOf(failures);
+    }
+
     public boolean applied(int stepIndex) {
         return !failures.containsKey(stepIndex);
     }

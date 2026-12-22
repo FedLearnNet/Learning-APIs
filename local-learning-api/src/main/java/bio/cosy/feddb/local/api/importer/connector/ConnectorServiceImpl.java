@@ -2,14 +2,14 @@ package bio.cosy.feddb.local.api.importer.connector;
 
 import bio.cosy.feddb.local.api.auth.UserIdentity;
 import bio.cosy.feddb.local.api.cohort.CohortBO;
-import bio.cosy.feddb.local.api.cohort.patient.dataentry.PatientDataEntryRollbackBO;
 import bio.cosy.feddb.local.api.cohort.member.CohortMemberAuthBO;
+import bio.cosy.feddb.local.api.cohort.patient.dataentry.PatientDataEntryRollbackBO;
 import bio.cosy.feddb.local.api.importer.connector.input.FileUploadSettingsDTO;
 import bio.cosy.feddb.local.api.importer.files.ConnectorFilesBO;
 import bio.cosy.feddb.local.api.importer.files.ConnectorFilesDTO;
-import bio.cosy.feddb.local.api.importer.run.*;
+import bio.cosy.feddb.local.api.importer.run.ConnectorRunBO;
+import bio.cosy.feddb.local.api.importer.run.ConnectorRunDTO;
 import bio.cosy.feddb.local.api.importer.run.preview.ConnectorPreviewBO;
-import bio.cosy.feddb.local.api.importer.run.preview.cache.ConnectorPreviewTransformationCacheBO;
 import bio.cosy.feddb.local.api.importer.run.preview.PreviewResponseDTO;
 import bio.cosy.feddb.local.api.importer.run.preview.TransformedPreviewSampleBO;
 import bio.cosy.feddb.local.api.importer.validation.ConnectorValidationBO;
@@ -18,6 +18,7 @@ import bio.cosy.feddb.local.api.importer.validation.ConnectorValidationResultDTO
 import bio.cosy.feddb.local.api.importer.validation.PreviewValidationBO;
 import bio.cosy.feddb.local.api.importer.validation.PreviewValidationRequestDTO;
 import bio.cosy.feddb.local.api.importer.validation.PreviewValidationResponseDTO;
+import bio.cosy.feddb.local.api.importer.run.preview.cache.ConnectorPreviewTransformationCacheBO;
 import io.smallrye.common.annotation.Blocking;
 import io.smallrye.mutiny.Multi;
 import io.smallrye.mutiny.Uni;
@@ -154,15 +155,15 @@ public class ConnectorServiceImpl implements ConnectorService {
         return runProcessInfo.filter(p -> p.getConnectorId() != null && p.getConnectorId().equals(id));
          */
         return Uni.createFrom().item(() -> {
-                ConnectorDTO connector = connectorBO.getById(id);
-                cohortMemberAuthBO.checkForEditPatients(connector.getCohortId(), keycloakId);
-                if (cohortBO.isDeletionInProgress(connector.getCohortId())) {
-                    throw new WebApplicationException(
-                            "Cohort deletion is in progress.",
-                            Response.Status.CONFLICT);
-                }
-                return runBO.startRun(id, deleteExistingPatients, dry, keycloakId);
-            })
+                    ConnectorDTO connector = connectorBO.getById(id);
+                    cohortMemberAuthBO.checkForEditPatients(connector.getCohortId(), keycloakId);
+                    if (cohortBO.isDeletionInProgress(connector.getCohortId())) {
+                        throw new WebApplicationException(
+                                "Cohort deletion is in progress.",
+                                Response.Status.CONFLICT);
+                    }
+                    return runBO.startRun(id, deleteExistingPatients, dry, keycloakId);
+                })
                 .runSubscriptionOn(Infrastructure.getDefaultExecutor())
                 .toMulti();
     }

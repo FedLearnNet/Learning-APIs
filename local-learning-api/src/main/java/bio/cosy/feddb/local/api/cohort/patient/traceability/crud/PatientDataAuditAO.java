@@ -2,10 +2,10 @@ package bio.cosy.feddb.local.api.cohort.patient.traceability.crud;
 
 import bio.cosy.feddb.local.api.cohort.patient.PatientEntity;
 import bio.cosy.feddb.local.api.cohort.patient.dataentry.PatientDataEntryEntity;
+import io.quarkus.logging.Log;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
-import io.quarkus.logging.Log;
 import org.hibernate.envers.AuditReaderFactory;
 import org.hibernate.envers.query.AuditEntity;
 
@@ -45,48 +45,48 @@ public class PatientDataAuditAO {
     }
 
     public void deleteAuditEntriesFrom(Long patientId, Integer fromRevisionNumber) {
-        int metaDataDeleted = em.createNativeQuery(
+        int metaDataDeleted = em.createNativeStatement(
                         "DELETE FROM meta_patient_data_entry_audit WHERE patient_data_entry_id IN " +
                                 "(SELECT id FROM patient_data_audit WHERE patient_id = :pid AND rev >= :rev) AND rev >= :rev")
                 .setParameter("pid", patientId)
                 .setParameter("rev", fromRevisionNumber)
-                .executeUpdate();
+                .execute();
 
-        int dataDeleted = em.createNativeQuery(
+        int dataDeleted = em.createNativeStatement(
                         "DELETE FROM patient_data_audit WHERE patient_id = :pid AND rev >= :rev")
                 .setParameter("pid", patientId)
                 .setParameter("rev", fromRevisionNumber)
-                .executeUpdate();
+                .execute();
 
-        int patientDeleted = em.createNativeQuery(
+        int patientDeleted = em.createNativeStatement(
                         "DELETE FROM patient_meta_audit WHERE id = :pid AND rev >= :rev")
                 .setParameter("pid", patientId)
                 .setParameter("rev", fromRevisionNumber)
-                .executeUpdate();
+                .execute();
 
         Log.infof("Deleted audit entries for patient %d from revision %d: %d patient_meta, %d patient_data, %d meta_data_entry",
                 patientId, fromRevisionNumber, patientDeleted, dataDeleted, metaDataDeleted);
     }
 
     public int deleteAllAuditEntriesForCohort(Long cohortId) {
-        int metaDataDeleted = em.createNativeQuery(
+        int metaDataDeleted = em.createNativeStatement(
                         "DELETE FROM meta_patient_data_entry_audit WHERE patient_data_entry_id IN " +
                                 "(SELECT pda.id FROM patient_data_audit pda " +
                                 "INNER JOIN patient_meta pm ON pm.id = pda.patient_id " +
                                 "WHERE pm.cohort_id = :cohortId)")
                 .setParameter("cohortId", cohortId)
-                .executeUpdate();
+                .execute();
 
-        int dataDeleted = em.createNativeQuery(
+        int dataDeleted = em.createNativeStatement(
                         "DELETE FROM patient_data_audit WHERE patient_id IN " +
                                 "(SELECT id FROM patient_meta WHERE cohort_id = :cohortId)")
                 .setParameter("cohortId", cohortId)
-                .executeUpdate();
+                .execute();
 
-        int patientDeleted = em.createNativeQuery(
+        int patientDeleted = em.createNativeStatement(
                         "DELETE FROM patient_meta_audit WHERE cohort_id = :cohortId")
                 .setParameter("cohortId", cohortId)
-                .executeUpdate();
+                .execute();
 
         Log.infof("Deleted all audit entries for cohort %d: %d patient_meta, %d patient_data, %d meta_data_entry",
                 cohortId, patientDeleted, dataDeleted, metaDataDeleted);
@@ -98,21 +98,21 @@ public class PatientDataAuditAO {
             return 0;
         }
 
-        int metaDataDeleted = em.createNativeQuery(
+        int metaDataDeleted = em.createNativeStatement(
                         "DELETE FROM meta_patient_data_entry_audit WHERE patient_data_entry_id IN " +
                                 "(SELECT id FROM patient_data_audit WHERE patient_id IN (:patientIds))")
                 .setParameter("patientIds", patientIds)
-                .executeUpdate();
+                .execute();
 
-        int dataDeleted = em.createNativeQuery(
+        int dataDeleted = em.createNativeStatement(
                         "DELETE FROM patient_data_audit WHERE patient_id IN (:patientIds)")
                 .setParameter("patientIds", patientIds)
-                .executeUpdate();
+                .execute();
 
-        int patientDeleted = em.createNativeQuery(
+        int patientDeleted = em.createNativeStatement(
                         "DELETE FROM patient_meta_audit WHERE id IN (:patientIds)")
                 .setParameter("patientIds", patientIds)
-                .executeUpdate();
+                .execute();
 
         Log.infof("Deleted audit entries for %d patients: %d patient_meta, %d patient_data, %d meta_data_entry",
                 patientIds.size(), patientDeleted, dataDeleted, metaDataDeleted);
@@ -120,57 +120,56 @@ public class PatientDataAuditAO {
     }
 
     public void deleteAllAuditEntries(Long patientId) {
-        int metaDataDeleted = em.createNativeQuery(
+        int metaDataDeleted = em.createNativeStatement(
                         "DELETE FROM meta_patient_data_entry_audit WHERE patient_data_entry_id IN " +
                                 "(SELECT id FROM patient_data_audit WHERE patient_id = :pid)")
                 .setParameter("pid", patientId)
-                .executeUpdate();
+                .execute();
 
-        int dataDeleted = em.createNativeQuery(
+        int dataDeleted = em.createNativeStatement(
                         "DELETE FROM patient_data_audit WHERE patient_id = :pid")
                 .setParameter("pid", patientId)
-                .executeUpdate();
+                .execute();
 
-        int patientDeleted = em.createNativeQuery(
+        int patientDeleted = em.createNativeStatement(
                         "DELETE FROM patient_meta_audit WHERE id = :pid")
                 .setParameter("pid", patientId)
-                .executeUpdate();
+                .execute();
 
         Log.infof("Deleted all audit entries for patient %d: %d patient_meta, %d patient_data, %d meta_data_entry",
                 patientId, patientDeleted, dataDeleted, metaDataDeleted);
     }
 
     public void deleteAuditEntriesForRun(Long patientId, Long runId) {
-        int metaDataDeleted = em.createNativeQuery(
+        int metaDataDeleted = em.createNativeStatement(
                         "DELETE FROM meta_patient_data_entry_audit WHERE patient_data_entry_id IN " +
                                 "(SELECT id FROM patient_data_audit WHERE patient_id = :pid " +
                                 "AND rev IN (SELECT id FROM revinfo WHERE run_id = :runId)) " +
                                 "AND rev IN (SELECT id FROM revinfo WHERE run_id = :runId)")
                 .setParameter("pid", patientId)
                 .setParameter("runId", runId)
-                .executeUpdate();
+                .execute();
 
-        int dataDeleted = em.createNativeQuery(
+        int dataDeleted = em.createNativeStatement(
                         "DELETE FROM patient_data_audit WHERE patient_id = :pid " +
                                 "AND rev IN (SELECT id FROM revinfo WHERE run_id = :runId)")
                 .setParameter("pid", patientId)
                 .setParameter("runId", runId)
-                .executeUpdate();
+                .execute();
 
-        int patientDeleted = em.createNativeQuery(
+        int patientDeleted = em.createNativeStatement(
                         "DELETE FROM patient_meta_audit WHERE id = :pid " +
                                 "AND rev IN (SELECT id FROM revinfo WHERE run_id = :runId)")
                 .setParameter("pid", patientId)
                 .setParameter("runId", runId)
-                .executeUpdate();
+                .execute();
 
         Log.infof("Deleted audit entries for patient %d, run %d: %d patient_meta, %d patient_data, %d meta_data_entry",
                 patientId, runId, patientDeleted, dataDeleted, metaDataDeleted);
     }
 
     public int getMaxRevisionNumber() {
-        Object result = em.createNativeQuery("SELECT COALESCE(MAX(id), 0) FROM revinfo")
+        return em.createNativeQuery("SELECT COALESCE(MAX(id), 0) FROM revinfo", Integer.class)
                 .getSingleResult();
-        return ((Number) result).intValue();
     }
 }

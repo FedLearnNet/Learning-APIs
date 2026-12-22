@@ -48,7 +48,9 @@ public final class PackedValues {
         return "";
     }
 
-    /** Ids such as '999-76-6866' or 'C3L-00006-01' keep the length of every part; packed codes do not. */
+    /**
+     * Ids such as '999-76-6866' or 'C3L-00006-01' keep the length of every part; packed codes do not.
+     */
     private static boolean fixedWidth(List<String> values, String separator) {
         return values.stream()
                 .map(value -> parts(value, separator).stream().map(String::length).toList())

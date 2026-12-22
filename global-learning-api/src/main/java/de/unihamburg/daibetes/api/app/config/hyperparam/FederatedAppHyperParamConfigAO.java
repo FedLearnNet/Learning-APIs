@@ -1,6 +1,5 @@
 package de.unihamburg.daibetes.api.app.config.hyperparam;
 
-import de.unihamburg.daibetes.api.app.config.input.FederatedAppInputConfigEntity;
 import io.quarkus.hibernate.orm.panache.PanacheRepository;
 import jakarta.enterprise.context.ApplicationScoped;
 

@@ -1,11 +1,11 @@
 package rest;
 
-import bio.cosy.feddb.local.api.importer.ImporterDataFileWatcherBO;
+import bio.cosy.feddb.core.api.file.FileParsingType;
 import bio.cosy.feddb.local.api.file.FileBO;
 import bio.cosy.feddb.local.api.file.FileEntity;
+import bio.cosy.feddb.local.api.importer.ImporterDataFileWatcherBO;
 import bio.cosy.feddb.local.api.importer.connector.ConnectorBO;
 import bio.cosy.feddb.local.api.importer.connector.ConnectorDTO;
-import bio.cosy.feddb.core.api.file.FileParsingType;
 import bio.cosy.feddb.local.api.importer.connector.input.FileUploadSettingsDTO;
 import bio.cosy.feddb.local.api.importer.mapping.ConnectorMappingDTO;
 import bio.cosy.feddb.local.api.importer.run.ConnectorRunBO;
@@ -25,7 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * End-to-end test for {@link ImporterDataFileWatcherBO}.
- *
+ * <p>
  * Creates a real connector backed by an uploaded CSV, registers a watcher on that
  * file, then mutates the file to assert the watcher re-uploads it and triggers a
  * comprehensive run. Nothing is mocked.

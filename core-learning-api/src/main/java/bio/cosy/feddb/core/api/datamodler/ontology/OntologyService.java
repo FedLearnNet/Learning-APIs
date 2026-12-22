@@ -1,9 +1,9 @@
 package bio.cosy.feddb.core.api.datamodler.ontology;
 
-import bio.cosy.feddb.core.security.Roles;
-import jakarta.annotation.security.RolesAllowed;
 import bio.cosy.feddb.core.base.PagedResponse;
+import bio.cosy.feddb.core.security.Roles;
 import io.smallrye.mutiny.Uni;
+import jakarta.annotation.security.RolesAllowed;
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;

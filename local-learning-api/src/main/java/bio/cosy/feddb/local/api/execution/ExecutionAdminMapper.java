@@ -1,8 +1,8 @@
 package bio.cosy.feddb.local.api.execution;
 
 import bio.cosy.feddb.core.api.execution.ExecutionRunSummaryDTO;
-import bio.cosy.feddb.local.helper.QuarkusMappingConfig;
 import bio.cosy.feddb.local.execution.run.ExecutionRunEntity;
+import bio.cosy.feddb.local.helper.QuarkusMappingConfig;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.Mappings;

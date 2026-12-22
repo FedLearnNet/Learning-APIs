@@ -74,7 +74,8 @@ public abstract class BaseAttemptAppServer extends BaseAppServer {
     @Override
     protected <T> void handleAppMessages(AppMessageWrapperDTO<T> m, Long attemptId, AppRunTypeEnum runType) {
         switch (m.getType()) {
-            case LOG_METRIC -> lifecycle().storeMetricTransactional(attemptId, decode(m.getMessage(), ExecutionMessageMetricDTO.class));
+            case LOG_METRIC ->
+                    lifecycle().storeMetricTransactional(attemptId, decode(m.getMessage(), ExecutionMessageMetricDTO.class));
             case UPDATE_FEDERATED_RUN -> {
                 FederatedRunLifecycleDTO federated = decode(m.getMessage(), FederatedRunLifecycleDTO.class);
                 if (federated.toRunStatus() != null) {

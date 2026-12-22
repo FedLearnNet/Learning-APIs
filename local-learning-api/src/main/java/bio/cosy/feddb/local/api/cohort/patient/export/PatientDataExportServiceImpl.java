@@ -1,13 +1,13 @@
 package bio.cosy.feddb.local.api.cohort.patient.export;
 
 import bio.cosy.feddb.core.api.project.PatientDataExportConfigDTO;
+import bio.cosy.feddb.core.execution.failure.ExecutionFailure;
+import bio.cosy.feddb.core.execution.failure.FailureCategory;
 import bio.cosy.feddb.core.execution.run.types.RunStatusTypes;
 import bio.cosy.feddb.core.helper.FileHelper;
 import bio.cosy.feddb.local.api.cohort.member.CohortPermissionChecker;
 import bio.cosy.feddb.local.api.cohort.patient.tools.PatientToolBO;
 import bio.cosy.feddb.local.api.cohort.patient.tools.PatientToolRunType;
-import bio.cosy.feddb.core.execution.failure.ExecutionFailure;
-import bio.cosy.feddb.core.execution.failure.FailureCategory;
 import bio.cosy.feddb.local.execution.run.ExecutionRunBO;
 import bio.cosy.feddb.local.execution.run.ExecutionRunDTO;
 import io.quarkus.security.PermissionsAllowed;
@@ -63,10 +63,10 @@ public class PatientDataExportServiceImpl implements PatientDataExportService {
     private Response appExportResponse(Long cohortId, boolean downloadFiles, List<Path> exported) {
         if (downloadFiles) {
             Map<String, File> files = new LinkedHashMap<>();
-            exported.forEach(path -> files.putIfAbsent(path.getFileName().toString(), path.toFile()));
+            exported.forEach(path -> files.putIfAbsent(FileHelper.fileName(path), path.toFile()));
             return zipResponse(FileHelper.filesToZipByPath(files), "cohort_" + cohortId + "_export.zip");
         }
-        return Response.ok(exported.stream().map(path -> path.getFileName().toString()).toList()).build();
+        return Response.ok(exported.stream().map(FileHelper::fileName).toList()).build();
     }
 
     @Override

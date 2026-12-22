@@ -9,6 +9,12 @@ import org.eclipse.microprofile.openapi.annotations.parameters.Parameter;
 
 public interface PipelineCallbackService {
 
+    static Response zip(Long id, byte[] zip) {
+        return Response.ok(zip, "application/zip")
+                .header("Content-Disposition", "attachment; filename=\"pipeline-" + id + "-files.zip\"")
+                .build();
+    }
+
     @PUT
     @Path("/{id}/update")
     @Operation(summary = "Process pipeline status update", operationId = "processPipelineUpdate")
@@ -35,10 +41,4 @@ public interface PipelineCallbackService {
     @Operation(summary = "Files of the pipeline as zip", operationId = "getPipelineFiles")
     Response getFiles(@Parameter(description = "Pipeline ID", required = true) @PathParam("id") Long id,
                       @QueryParam("secret") String secret);
-
-    static Response zip(Long id, byte[] zip) {
-        return Response.ok(zip, "application/zip")
-                .header("Content-Disposition", "attachment; filename=\"pipeline-" + id + "-files.zip\"")
-                .build();
-    }
 }

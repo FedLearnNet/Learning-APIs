@@ -16,13 +16,19 @@ import org.junit.jupiter.params.provider.MethodSource;
 import java.util.List;
 import java.util.stream.Stream;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 class PipelineBOTest {
+
+    private static Stream<Arguments> scanOnlyResults() {
+        return Stream.of(PipelineType.values()).flatMap(type -> Stream.of(
+                Arguments.of(type, false, false),
+                Arguments.of(type, true, false),
+                Arguments.of(type, false, true),
+                Arguments.of(type, true, true)));
+    }
 
     @ParameterizedTest
     @MethodSource("scanOnlyResults")
@@ -54,14 +60,6 @@ class PipelineBOTest {
         assertSame(vulnerability, current.getVulnerabilityScanResult());
         assertEquals(previous.getImageName(), current.getImageName());
         assertEquals("published-tag", pipeline.getDockerTag());
-    }
-
-    private static Stream<Arguments> scanOnlyResults() {
-        return Stream.of(PipelineType.values()).flatMap(type -> Stream.of(
-                Arguments.of(type, false, false),
-                Arguments.of(type, true, false),
-                Arguments.of(type, false, true),
-                Arguments.of(type, true, true)));
     }
 
     @ParameterizedTest

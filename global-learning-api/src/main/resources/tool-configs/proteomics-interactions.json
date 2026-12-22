@@ -20,11 +20,26 @@
         "InteractionType"
       ],
       "columns": {
-        "InteractorA_ID": { "type": "STRING", "nullable": false },
-        "InteractorB_ID": { "type": "STRING", "nullable": false },
-        "Taxid_A": { "type": "STRING", "nullable": false },
-        "Taxid_B": { "type": "STRING", "nullable": false },
-        "InteractionType": { "type": "STRING", "nullable": false }
+        "InteractorA_ID": {
+          "type": "STRING",
+          "nullable": false
+        },
+        "InteractorB_ID": {
+          "type": "STRING",
+          "nullable": false
+        },
+        "Taxid_A": {
+          "type": "STRING",
+          "nullable": false
+        },
+        "Taxid_B": {
+          "type": "STRING",
+          "nullable": false
+        },
+        "InteractionType": {
+          "type": "STRING",
+          "nullable": false
+        }
       }
     }
   }

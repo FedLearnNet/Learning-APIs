@@ -9,12 +9,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class BasePipelineEntityTest {
 
-    @Getter
-    static class Pipeline extends BasePipelineEntity<BasePipelineStepEntity<Pipeline>> {
-        private final List<BasePipelineStepEntity<Pipeline>> steps = List.of(
-                step(StepName.PREFLIGHT), step(StepName.BUILD_IMAGE), step(StepName.SCAN_IMAGE));
-    }
-
     private static BasePipelineStepEntity<Pipeline> step(StepName name) {
         BasePipelineStepEntity<Pipeline> step = new BasePipelineStepEntity<>();
         step.setName(name);
@@ -48,5 +42,11 @@ class BasePipelineEntityTest {
         pipeline.apply(update(StepName.BUILD_IMAGE, PipelineStatus.FAILED, null));
         assertEquals(PipelineStatus.FAILED, pipeline.getPipelineStatus());
         assertThrows(RuntimeException.class, () -> pipeline.apply(update(StepName.PUSH_IMAGE, PipelineStatus.RUNNING, null)));
+    }
+
+    @Getter
+    static class Pipeline extends BasePipelineEntity<BasePipelineStepEntity<Pipeline>> {
+        private final List<BasePipelineStepEntity<Pipeline>> steps = List.of(
+                step(StepName.PREFLIGHT), step(StepName.BUILD_IMAGE), step(StepName.SCAN_IMAGE));
     }
 }

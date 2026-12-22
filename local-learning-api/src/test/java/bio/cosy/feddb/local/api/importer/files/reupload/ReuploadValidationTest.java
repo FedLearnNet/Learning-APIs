@@ -24,6 +24,20 @@ class ReuploadValidationTest {
     @Inject
     ReuploadValidationBO reuploadValidationBO;
 
+    private static ReuploadTableDiffDTO tableDiff(ConnectorFilesReuploadErrorDTO error, String name) {
+        return error.getTables().stream()
+                .filter(table -> table.getName().equals(name))
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("No comparison reported for table " + name));
+    }
+
+    private static ConnectorFileUploadInfoDTO table(String sheet, String... columns) {
+        ConnectorFileUploadInfoDTO info = new ConnectorFileUploadInfoDTO();
+        info.setSheet(sheet);
+        info.setColumns(new ArrayList<>(List.of(columns)));
+        return info;
+    }
+
     @Test
     void acceptsAFileWithTheSameColumns() {
         assertNull(reuploadValidationBO.validate(
@@ -188,8 +202,8 @@ class ReuploadValidationTest {
         assertNotNull(error);
         assertEquals(2, error.getTables().size());
         ReuploadTableDiffDTO labs = tableDiff(error, "labs");
-        assertEquals(ReuploadTableDiffDTO.ReuploadTableState.CHANGED, labs.state());
-        assertEquals(List.of("value"), labs.missingColumns());
+        assertEquals(ReuploadTableState.CHANGED, labs.getState());
+        assertEquals(List.of("value"), labs.getMissingColumns());
         assertTrue(tableDiff(error, "vitals").matches());
     }
 
@@ -201,8 +215,8 @@ class ReuploadValidationTest {
 
         assertNotNull(error);
         ReuploadTableDiffDTO vitals = tableDiff(error, "vitals");
-        assertEquals(ReuploadTableDiffDTO.ReuploadTableState.MISSING, vitals.state());
-        assertEquals(List.of("patient_id", "hr"), vitals.missingColumns());
+        assertEquals(ReuploadTableState.MISSING, vitals.getState());
+        assertEquals(List.of("patient_id", "hr"), vitals.getMissingColumns());
         // patient_id is still in labs, so the file as a whole has not lost it.
         assertEquals(List.of("hr"), error.getMissingColumns());
     }
@@ -215,8 +229,8 @@ class ReuploadValidationTest {
 
         assertNotNull(error);
         ReuploadTableDiffDTO notes = tableDiff(error, "notes");
-        assertEquals(ReuploadTableDiffDTO.ReuploadTableState.ADDED, notes.state());
-        assertEquals(List.of("patient_id", "text"), notes.notFoundColumns());
+        assertEquals(ReuploadTableState.ADDED, notes.getState());
+        assertEquals(List.of("patient_id", "text"), notes.getNotFoundColumns());
         assertEquals(List.of("text"), error.getNotFoundColumns());
     }
 
@@ -227,20 +241,6 @@ class ReuploadValidationTest {
         assertNull(reuploadValidationBO.validate(
                 List.of(table("labs", "labs::patient_id", "value")),
                 List.of(table("labs", "patient_id", "value"))));
-    }
-
-    private static ReuploadTableDiffDTO tableDiff(ConnectorFilesReuploadErrorDTO error, String name) {
-        return error.getTables().stream()
-                .filter(table -> table.name().equals(name))
-                .findFirst()
-                .orElseThrow(() -> new AssertionError("No comparison reported for table " + name));
-    }
-
-    private static ConnectorFileUploadInfoDTO table(String sheet, String... columns) {
-        ConnectorFileUploadInfoDTO info = new ConnectorFileUploadInfoDTO();
-        info.setSheet(sheet);
-        info.setColumns(new ArrayList<>(List.of(columns)));
-        return info;
     }
 
 }

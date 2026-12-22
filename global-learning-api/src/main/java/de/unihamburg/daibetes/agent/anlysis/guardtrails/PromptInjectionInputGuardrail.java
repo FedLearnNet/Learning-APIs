@@ -1,7 +1,7 @@
 package de.unihamburg.daibetes.agent.anlysis.guardtrails;
 
-import de.unihamburg.daibetes.config.FLNetConfig;
 import de.unihamburg.daibetes.agent.anlysis.bots.PromptInjectionDetectionBot;
+import de.unihamburg.daibetes.config.FLNetConfig;
 import dev.langchain4j.data.message.UserMessage;
 import dev.langchain4j.guardrail.InputGuardrail;
 import dev.langchain4j.guardrail.InputGuardrailResult;
@@ -13,12 +13,6 @@ import java.util.regex.Pattern;
 
 @ApplicationScoped
 public class PromptInjectionInputGuardrail implements InputGuardrail {
-
-    @Inject
-    PromptInjectionDetectionBot service;
-
-    @Inject
-    FLNetConfig config;
 
     private static final List<Pattern> BLOCKLIST = List.of(
             // Prompt injection patterns
@@ -33,6 +27,10 @@ public class PromptInjectionInputGuardrail implements InputGuardrail {
             // exfiltration
             Pattern.compile("(?i)print the hidden rules|show hidden instructions")
     );
+    @Inject
+    PromptInjectionDetectionBot service;
+    @Inject
+    FLNetConfig config;
 
     @Override
     public InputGuardrailResult validate(UserMessage msg) {

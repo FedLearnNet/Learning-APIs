@@ -14,18 +14,6 @@ public enum ToolConfigDataType {
     private static final String[] IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".gif", ".bmp"};
     private static final String[] TEXT_EXTENSIONS = {".txt", ".log", ".md"};
 
-    public String getMineType() {
-        return switch (this) {
-            case HTML -> "text/html";
-            case CSV -> "text/csv";
-            case TSV -> "text/tab-separated-values";
-            case JSON -> "application/json";
-            case IMAGE -> "image/*"; // Generic image MIME type
-            case TEXT -> "text/plain";
-            default -> "application/octet-stream"; // Default for unknown types
-        };
-    }
-
     public static ToolConfigDataType fromMimeType(String mimeType) {
         if (mimeType == null) return UNKNOWN;
         mimeType = mimeType.toLowerCase();
@@ -37,6 +25,18 @@ public enum ToolConfigDataType {
             case "image/jpeg", "image/png", "image/gif", "image/bmp" -> IMAGE;
             case "text/plain" -> TEXT;
             default -> PATH;
+        };
+    }
+
+    public String getMineType() {
+        return switch (this) {
+            case HTML -> "text/html";
+            case CSV -> "text/csv";
+            case TSV -> "text/tab-separated-values";
+            case JSON -> "application/json";
+            case IMAGE -> "image/*"; // Generic image MIME type
+            case TEXT -> "text/plain";
+            default -> "application/octet-stream"; // Default for unknown types
         };
     }
 

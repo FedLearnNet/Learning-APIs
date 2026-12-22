@@ -5,7 +5,9 @@ import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.Data;
 
-/** Live round-message notification sent by the python wrapper. */
+/**
+ * Live round-message notification sent by the python wrapper.
+ */
 @Data
 public class FederatedRoundMessageCreateDTO {
     private Long federatedRunId;

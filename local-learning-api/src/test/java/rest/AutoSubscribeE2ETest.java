@@ -14,7 +14,6 @@ import bio.cosy.feddb.local.api.importer.run.ConnectorRunDTO;
 import bio.cosy.feddb.local.api.importer.run.ImportStatusEnum;
 import bio.cosy.feddb.local.config.FLNetClientConfig;
 import bio.cosy.feddb.local.services.datamodler.GlobalSchemaSubscriptionService;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import io.quarkus.test.junit.QuarkusMock;
 import io.quarkus.test.junit.QuarkusTest;
 import io.smallrye.mutiny.Uni;
@@ -23,6 +22,7 @@ import jakarta.ws.rs.core.Response;
 import org.eclipse.microprofile.rest.client.inject.RestClient;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.ObjectMapper;
 
 import java.io.InputStream;
 import java.time.Duration;
@@ -152,7 +152,7 @@ public class AutoSubscribeE2ETest {
                             .orElse(null);
                     if (latest != null
                             && (latest.getStatus() == ImportStatusEnum.FINISHED
-                                || latest.getStatus() == ImportStatusEnum.ERROR)) {
+                            || latest.getStatus() == ImportStatusEnum.ERROR)) {
                         return latest;
                     }
                 }

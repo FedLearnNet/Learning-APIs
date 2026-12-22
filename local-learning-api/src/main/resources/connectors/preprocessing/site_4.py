@@ -33,29 +33,29 @@ SPEC = SiteSpec(
           "dosage symbols, bracket-free age ranges, terse lab/outcome tokens)",
     delimiter=",",
     columns=[
-        ColumnPlan("gender", "Sex", [ValueMap({"Female": "F", "Male": "M"})]),
-        ColumnPlan("race", "RaceCode", [ValueMap(
-            {"Caucasian": "CAUC", "AfricanAmerican": "AFAM", "Hispanic": "HISP",
-             "Asian": "ASIA", "Other": "OTHR"}, missing_code="UNK")]),
-        ColumnPlan("age", "AgeRange", [ValueMap(AGE_RANGES)]),
-        # Length of stay as an ISO-8601 duration (P{n}D).
-        ColumnPlan("time_in_hospital", "StayDuration", [IsoDuration()]),
-        ColumnPlan("A1Cresult", "HbA1c", [ValueMap(
-            {"None": "NA", "Norm": "WNL", ">7": "H1", ">8": "H2"})]),
-        ColumnPlan("max_glu_serum", "GlucoseSerum", [ValueMap(
-            {"None": "NA", "Norm": "WNL", ">200": "G2", ">300": "G3"})]),
-        ColumnPlan("change", "MedChanged", [ValueMap({"No": "0", "Ch": "1"})]),
-        ColumnPlan("diabetesMed", "OnDiabetesMed", [ValueMap(
-            {"No": "false", "Yes": "true"})]),
-        ColumnPlan("readmitted", "Readmit", [ValueMap(
-            {"NO": "N", ">30": "L", "<30": "E"})]),
-        ColumnPlan("weight", "WeightRange", [Sentinel(["."])]),
-        ColumnPlan("payer_code", "Payer", [Sentinel(["."])]),
-        ColumnPlan("medical_specialty", "Specialty", [Sentinel(["."])]),
-    ] + [
-        ColumnPlan(col, f"Rx_{col.replace('-', '_')}", [ValueMap(DRUG_SYMBOL)])
-        for col in MEDICATION_COLUMNS
-    ],
+                ColumnPlan("gender", "Sex", [ValueMap({"Female": "F", "Male": "M"})]),
+                ColumnPlan("race", "RaceCode", [ValueMap(
+                    {"Caucasian": "CAUC", "AfricanAmerican": "AFAM", "Hispanic": "HISP",
+                     "Asian": "ASIA", "Other": "OTHR"}, missing_code="UNK")]),
+                ColumnPlan("age", "AgeRange", [ValueMap(AGE_RANGES)]),
+                # Length of stay as an ISO-8601 duration (P{n}D).
+                ColumnPlan("time_in_hospital", "StayDuration", [IsoDuration()]),
+                ColumnPlan("A1Cresult", "HbA1c", [ValueMap(
+                    {"None": "NA", "Norm": "WNL", ">7": "H1", ">8": "H2"})]),
+                ColumnPlan("max_glu_serum", "GlucoseSerum", [ValueMap(
+                    {"None": "NA", "Norm": "WNL", ">200": "G2", ">300": "G3"})]),
+                ColumnPlan("change", "MedChanged", [ValueMap({"No": "0", "Ch": "1"})]),
+                ColumnPlan("diabetesMed", "OnDiabetesMed", [ValueMap(
+                    {"No": "false", "Yes": "true"})]),
+                ColumnPlan("readmitted", "Readmit", [ValueMap(
+                    {"NO": "N", ">30": "L", "<30": "E"})]),
+                ColumnPlan("weight", "WeightRange", [Sentinel(["."])]),
+                ColumnPlan("payer_code", "Payer", [Sentinel(["."])]),
+                ColumnPlan("medical_specialty", "Specialty", [Sentinel(["."])]),
+            ] + [
+                ColumnPlan(col, f"Rx_{col.replace('-', '_')}", [ValueMap(DRUG_SYMBOL)])
+                for col in MEDICATION_COLUMNS
+            ],
     # Row-level: fuse the three encounter administrative codes (admission type /
     # discharge disposition / admission source) into one hyphen-delimited token;
     # the connector splits it back with the Split Column row built-in.
@@ -64,7 +64,6 @@ SPEC = SiteSpec(
         "EncounterCodes", "-")],
     shuffle_seed=4,
 )
-
 
 if __name__ == "__main__":
     manifest = emit(SPEC)

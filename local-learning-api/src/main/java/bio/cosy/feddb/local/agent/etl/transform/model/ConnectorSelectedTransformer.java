@@ -34,13 +34,6 @@ public class ConnectorSelectedTransformer {
             """)
     private String neededTransformerFunction;
 
-    public List<ConnectorTransformerDTO> getSelectedTransformers() {
-        if (selectedTransformers == null) {
-            selectedTransformers = new ArrayList<>();
-        }
-        return selectedTransformers;
-    }
-
     public static ConnectorSelectedTransformer mapping(String column, List<ConnectorTransformerDTO> transformers) {
         ConnectorSelectedTransformer selected = new ConnectorSelectedTransformer();
         selected.setFoundTransformer(true);
@@ -53,5 +46,12 @@ public class ConnectorSelectedTransformer {
         ConnectorSelectedTransformer selected = new ConnectorSelectedTransformer();
         selected.setNeededTransformerFunction(neededTransformerFunction);
         return selected;
+    }
+
+    public List<ConnectorTransformerDTO> getSelectedTransformers() {
+        if (selectedTransformers == null) {
+            selectedTransformers = new ArrayList<>();
+        }
+        return selectedTransformers;
     }
 }

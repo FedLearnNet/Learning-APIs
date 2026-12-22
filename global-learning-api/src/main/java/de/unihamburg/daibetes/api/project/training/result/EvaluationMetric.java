@@ -21,7 +21,9 @@ public enum EvaluationMetric {
     VAL_ACCURACY("val_accuracy"),
     VAL_BRIER("val_brier");
 
-    /** Prefix for the standalone institution-local baseline counterpart of a metric. */
+    /**
+     * Prefix for the standalone institution-local baseline counterpart of a metric.
+     */
     public static final String LOCAL_PREFIX = "local_";
 
     private final String key;
@@ -30,23 +32,31 @@ public enum EvaluationMetric {
         this.key = key;
     }
 
-    /** On-the-wire metric name as emitted by the app (e.g. {@code val_auc}). */
-    public String key() {
-        return key;
-    }
-
-    /** Name of this metric's local-baseline counterpart (e.g. {@code local_val_auc}). */
-    public String localKey() {
-        return LOCAL_PREFIX + key;
-    }
-
-    /** The primary endpoint used for convergence and headline figures. */
+    /**
+     * The primary endpoint used for convergence and headline figures.
+     */
     public static EvaluationMetric primary() {
         return VAL_AUC;
     }
 
-    /** Ordered on-the-wire keys, primary first — used to drive the UI metric toggle. */
+    /**
+     * Ordered on-the-wire keys, primary first — used to drive the UI metric toggle.
+     */
     public static List<String> keys() {
         return java.util.Arrays.stream(values()).map(EvaluationMetric::key).toList();
+    }
+
+    /**
+     * On-the-wire metric name as emitted by the app (e.g. {@code val_auc}).
+     */
+    public String key() {
+        return key;
+    }
+
+    /**
+     * Name of this metric's local-baseline counterpart (e.g. {@code local_val_auc}).
+     */
+    public String localKey() {
+        return LOCAL_PREFIX + key;
     }
 }

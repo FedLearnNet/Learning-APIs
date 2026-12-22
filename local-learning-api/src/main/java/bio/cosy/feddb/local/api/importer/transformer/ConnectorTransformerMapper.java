@@ -2,11 +2,7 @@ package bio.cosy.feddb.local.api.importer.transformer;
 
 import bio.cosy.feddb.core.base.BaseMapper;
 import bio.cosy.feddb.local.helper.QuarkusMappingConfig;
-import org.mapstruct.Mapper;
-import org.mapstruct.Mapping;
-import org.mapstruct.MappingTarget;
-import org.mapstruct.Mappings;
-import org.mapstruct.NullValuePropertyMappingStrategy;
+import org.mapstruct.*;
 
 @Mapper(config = QuarkusMappingConfig.class)
 public interface ConnectorTransformerMapper extends BaseMapper<ConnectorTransformerDTO, ConnectorTransformerEntity> {

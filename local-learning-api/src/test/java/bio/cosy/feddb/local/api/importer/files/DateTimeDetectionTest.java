@@ -18,6 +18,17 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  */
 class DateTimeDetectionTest {
 
+    private static String typeOf(String value) {
+        RowProfiler profiler = RowProfiler.of(List.of("column"));
+        for (int i = 0; i < 5; i++) {
+            profiler.startRow();
+            profiler.accept(0, value);
+            profiler.endRow();
+        }
+        List<ColumnProfile> columns = profiler.finish().getColumns();
+        return columns.getFirst().getType();
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {
             "2024-01-02",
@@ -53,7 +64,9 @@ class DateTimeDetectionTest {
         assertEquals("TEXT", typeOf(value));
     }
 
-    /** Forms only the formatters know; they must keep working through the fallback. */
+    /**
+     * Forms only the formatters know; they must keep working through the fallback.
+     */
     @ParameterizedTest
     @ValueSource(strings = {
             "08:30:15",                        // ISO_LOCAL_TIME
@@ -67,16 +80,5 @@ class DateTimeDetectionTest {
     void treatsPurelyNumericValuesAsNumbersNotTimestamps() {
         assertEquals("INTEGER", typeOf("20240102"));
         assertEquals("INTEGER", typeOf("2024"));
-    }
-
-    private static String typeOf(String value) {
-        RowProfiler profiler = RowProfiler.of(List.of("column"));
-        for (int i = 0; i < 5; i++) {
-            profiler.startRow();
-            profiler.accept(0, value);
-            profiler.endRow();
-        }
-        List<ColumnProfile> columns = profiler.finish().getColumns();
-        return columns.getFirst().type();
     }
 }

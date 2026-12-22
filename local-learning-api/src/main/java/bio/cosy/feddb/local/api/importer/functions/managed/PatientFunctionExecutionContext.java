@@ -9,7 +9,9 @@ import java.util.Map;
 public class PatientFunctionExecutionContext {
     private List<Map<String, Object>> rows;
     private Map<String, Object> params;
-    /** Source-row indexes in the order in which execute() returns its result maps. */
+    /**
+     * Source-row indexes in the order in which execute() returns its result maps.
+     */
     private List<Integer> rowOrder;
     private Long transformerId;
     private Long runId;

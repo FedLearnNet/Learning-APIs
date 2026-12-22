@@ -22,25 +22,19 @@ import java.util.stream.Collectors;
 @ApplicationScoped
 public class UmlsImportBO {
 
-    private volatile ImportStatus currentStatus = ImportStatus.IDLE;
-
     @Inject
     UmlsParser umlsParser;
-
     @Inject
     OntologyDAO ontologyDAO;
-
     @Inject
     UMLSSearchBO umlsSearchBO;
-
     @Inject
     ManagedExecutor executor;
-
     @Inject
     OntologyRAG ontologyRAG;
-
     @Inject
     UMLSConfig umlsConfig;
+    private volatile ImportStatus currentStatus = ImportStatus.IDLE;
 
     /**
      * Validates configuration and fires the import process in the background.

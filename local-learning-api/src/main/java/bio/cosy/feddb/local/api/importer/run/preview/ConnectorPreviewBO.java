@@ -1,9 +1,12 @@
 package bio.cosy.feddb.local.api.importer.run.preview;
 
-import bio.cosy.feddb.local.api.importer.files.table.ColumnNames;
 import bio.cosy.feddb.local.api.importer.connector.ConnectorConfigDTO;
 import bio.cosy.feddb.local.api.importer.extract.ConnectorExtractBO;
+import bio.cosy.feddb.local.api.importer.extract.UploadInfoDTO;
+import bio.cosy.feddb.local.api.importer.files.ConnectorFileUploadInfoDTO;
 import bio.cosy.feddb.local.api.importer.files.read.TabularFileReaderBO;
+import bio.cosy.feddb.local.api.importer.files.table.ColumnNames;
+import bio.cosy.feddb.local.api.importer.files.table.SheetMergePlan;
 import bio.cosy.feddb.local.api.importer.files.table.TableData;
 import bio.cosy.feddb.local.api.importer.functions.FunctionExecutionMode;
 import bio.cosy.feddb.local.api.importer.functions.FunctionRunnerBO;
@@ -12,16 +15,12 @@ import bio.cosy.feddb.local.api.importer.run.preview.cache.ConnectorPreviewTrans
 import bio.cosy.feddb.local.api.importer.run.preview.cache.ConnectorPreviewTransformationCacheStage;
 import bio.cosy.feddb.local.api.importer.transformer.ConnectorTransformationBO;
 import bio.cosy.feddb.local.api.importer.transformer.ConnectorTransformerDTO;
-import bio.cosy.feddb.local.api.importer.extract.UploadInfoDTO;
-import bio.cosy.feddb.local.api.importer.files.ConnectorFileUploadInfoDTO;
-import bio.cosy.feddb.local.api.importer.files.table.SheetMergePlan;
-import com.fasterxml.jackson.databind.DeserializationFeature;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import io.quarkus.logging.Log;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.BadRequestException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 import java.util.*;
 import java.util.stream.Stream;
@@ -51,6 +50,69 @@ public class ConnectorPreviewBO {
 
     @Inject
     ObjectMapper objectMapper;
+
+    private static void addStage(PreviewResponseDTO response,
+                                 int stepIndex,
+                                 ConnectorTransformerDTO transformer,
+                                 boolean cached,
+                                 String fingerprint,
+                                 Date cachedAt,
+                                 List<Map<String, Object>> rows,
+                                 boolean appBased,
+                                 boolean requiresRun,
+                                 Integer blockedByStep) {
+        if (response == null) {
+            return;
+        }
+        response.getStages().add(describe(stepIndex, transformer, cached, fingerprint, cachedAt, rows,
+                appBased, requiresRun, blockedByStep));
+    }
+
+    private static List<String> columnsOf(ConnectorPreviewTransformationCacheStage cached,
+                                          ConnectorPreviewTransformationStageData stage) {
+        List<String> columns = cached.getColumns();
+        return columns == null || columns.isEmpty() ? stage.getColumns() : columns;
+    }
+
+    private static String nameOf(ConnectorTransformerDTO transformer) {
+        return transformer == null ? null : transformer.getMethodName();
+    }
+
+    private static int size(List<ConnectorTransformerDTO> transformers) {
+        return transformers == null ? 0 : transformers.size();
+    }
+
+    private static PreviewStageDTO describe(int stepIndex,
+                                            ConnectorTransformerDTO transformer,
+                                            boolean cached,
+                                            String fingerprint,
+                                            Date cachedAt,
+                                            List<Map<String, Object>> rows,
+                                            boolean appBased,
+                                            boolean requiresRun,
+                                            Integer blockedByStep) {
+        PreviewStageDTO stage = new PreviewStageDTO();
+        stage.setStepIndex(stepIndex);
+        stage.setCached(cached);
+        stage.setFingerprint(fingerprint);
+        stage.setCachedAt(cachedAt);
+        stage.setRowCount(rows == null ? 0 : rows.size());
+        stage.setAppBased(appBased);
+        stage.setRequiresRun(requiresRun);
+        stage.setBlockedByStep(blockedByStep);
+        if (transformer != null) {
+            stage.setTransformerId(transformer.getId());
+            stage.setTransformerName(transformer.getMethodName());
+        }
+        return stage;
+    }
+
+    private static List<Map<String, Object>> limitPreviewRows(List<Map<String, Object>> rows, int previewRows) {
+        if (rows.size() <= previewRows) {
+            return rows;
+        }
+        return new ArrayList<>(rows.subList(0, previewRows));
+    }
 
     public PreviewResponseDTO preview(ConnectorConfigDTO config) {
         return preview(config, true, null);
@@ -181,7 +243,7 @@ public class ConnectorPreviewBO {
                     String reason = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
                     failures.put(stepIndex, reason);
                     addStage(response, stepIndex, transformer, false, fingerprint, null,
-                            stage.getRows(), true, true, blockedBy);
+                            stage.getRows(), true, true, null);
                     if (response != null) {
                         response.getStages().getLast().setFailure(reason);
                     }
@@ -221,7 +283,6 @@ public class ConnectorPreviewBO {
         return new ConnectorPreviewWalk(stage, fingerprint, failures);
     }
 
-
     public void storeAppStage(Long connectorId,
                               int stepIndex,
                               ConnectorTransformerDTO transformer,
@@ -244,37 +305,6 @@ public class ConnectorPreviewBO {
                 stage.getColumns(), limitPreviewRows(stage.getRows(), previewRows), stage.getProfiles())) {
             return fileHandlerBO.getJson(staged);
         }
-    }
-
-    private static void addStage(PreviewResponseDTO response,
-                                 int stepIndex,
-                                 ConnectorTransformerDTO transformer,
-                                 boolean cached,
-                                 String fingerprint,
-                                 Date cachedAt,
-                                 List<Map<String, Object>> rows,
-                                 boolean appBased,
-                                 boolean requiresRun,
-                                 Integer blockedByStep) {
-        if (response == null) {
-            return;
-        }
-        response.getStages().add(describe(stepIndex, transformer, cached, fingerprint, cachedAt, rows,
-                appBased, requiresRun, blockedByStep));
-    }
-
-    private static List<String> columnsOf(ConnectorPreviewTransformationCacheStage cached,
-                                          ConnectorPreviewTransformationStageData stage) {
-        List<String> columns = cached.getColumns();
-        return columns == null || columns.isEmpty() ? stage.getColumns() : columns;
-    }
-
-    private static String nameOf(ConnectorTransformerDTO transformer) {
-        return transformer == null ? null : transformer.getMethodName();
-    }
-
-    private static int size(List<ConnectorTransformerDTO> transformers) {
-        return transformers == null ? 0 : transformers.size();
     }
 
     private ConnectorPreviewTransformationStageData loadSourceStage(ConnectorConfigDTO config,
@@ -318,14 +348,12 @@ public class ConnectorPreviewBO {
         }
     }
 
-
     private Map<String, UploadInfoDTO> uploadInfoOf(ConnectorConfigDTO config) {
         Object fileInfo = config.getFileInfo();
         if (fileInfo == null) {
             return null;
         }
-        ObjectMapper lenient = objectMapper.copy()
-                .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+        ObjectMapper lenient = objectMapper.rebuild().build();
         JsonNode node = lenient.valueToTree(fileInfo);
         if (node == null || !node.isObject()) {
             return null;
@@ -345,31 +373,6 @@ public class ConnectorPreviewBO {
             });
         }
         return uploadInfo.isEmpty() ? null : uploadInfo;
-    }
-
-    private static PreviewStageDTO describe(int stepIndex,
-                                            ConnectorTransformerDTO transformer,
-                                            boolean cached,
-                                            String fingerprint,
-                                            Date cachedAt,
-                                            List<Map<String, Object>> rows,
-                                            boolean appBased,
-                                            boolean requiresRun,
-                                            Integer blockedByStep) {
-        PreviewStageDTO stage = new PreviewStageDTO();
-        stage.setStepIndex(stepIndex);
-        stage.setCached(cached);
-        stage.setFingerprint(fingerprint);
-        stage.setCachedAt(cachedAt);
-        stage.setRowCount(rows == null ? 0 : rows.size());
-        stage.setAppBased(appBased);
-        stage.setRequiresRun(requiresRun);
-        stage.setBlockedByStep(blockedByStep);
-        if (transformer != null) {
-            stage.setTransformerId(transformer.getId());
-            stage.setTransformerName(transformer.getMethodName());
-        }
-        return stage;
     }
 
     List<Map<String, Object>> selectPatientPreviewRows(TableData data, String patientIdColumn) {
@@ -431,12 +434,5 @@ public class ConnectorPreviewBO {
             );
         }
         return String.valueOf(patientId);
-    }
-
-    private static List<Map<String, Object>> limitPreviewRows(List<Map<String, Object>> rows, int previewRows) {
-        if (rows.size() <= previewRows) {
-            return rows;
-        }
-        return new ArrayList<>(rows.subList(0, previewRows));
     }
 }

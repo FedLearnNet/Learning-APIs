@@ -2,45 +2,120 @@ package de.unihamburg.daibetes.api.project.training.result;
 
 import bio.cosy.feddb.core.api.socket.ProjectFederatedRequestRunMetricsDTO;
 import bio.cosy.feddb.core.api.socket.RunMetricDTO;
-import bio.cosy.feddb.core.api.socket.RunResultRequestType;
 import bio.cosy.feddb.core.api.socket.RunMetricsResponseClientDTO;
+import bio.cosy.feddb.core.api.socket.RunResultRequestType;
 import bio.cosy.feddb.core.base.BaseBo;
 import de.unihamburg.daibetes.api.feddbclient.FLNetClientBroadcastBO;
-import de.unihamburg.daibetes.execution.experiment.ExecutionExperimentAO;
-import de.unihamburg.daibetes.execution.experiment.ExecutionExperimentEntity;
+import de.unihamburg.daibetes.api.project.membership.ProjectMembershipAO;
 import de.unihamburg.daibetes.api.project.training.result.response.RunResultResponseBO;
 import de.unihamburg.daibetes.api.project.training.result.response.RunResultResponseDTO;
-import de.unihamburg.daibetes.api.project.membership.ProjectMembershipAO;
+import de.unihamburg.daibetes.execution.experiment.ExecutionExperimentAO;
+import de.unihamburg.daibetes.execution.experiment.ExecutionExperimentEntity;
 import io.quarkus.logging.Log;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.NotFoundException;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.Set;
-import java.util.TreeMap;
-import java.util.UUID;
+import java.util.*;
 
 @ApplicationScoped
 public class RunResultRequestBO extends BaseBo<RunResultRequestDTO, RunResultRequestEntity, RunResultRequestAO, RunResultRequestMapper> {
 
+    // Evaluation metrics aggregated for the manuscript; sourced from the EvaluationMetric enum so the
+    // backend and the apps (pyfedappwrap MetricName) share one canonical, ordered contract.
+    private static final List<String> EVAL_METRICS = EvaluationMetric.keys();
+    private static final String PRIMARY_METRIC = EvaluationMetric.primary().key();
     @Inject
     RunResultResponseBO runMetricsResponseBO;
-
     @Inject
     ExecutionExperimentAO experimentAO;
-
     @Inject
     FLNetClientBroadcastBO broadcastBO;
-
     @Inject
     ProjectMembershipAO membershipAO;
+
+    private static Double meanAcrossSites(List<SiteParsed> sites, String metric, int round) {
+        List<Double> vals = new ArrayList<>();
+        for (SiteParsed sp : sites) {
+            TreeMap<Integer, Double> s = sp.series.get(metric);
+            Double v = s == null ? null : s.get(round);
+            if (v != null) vals.add(v);
+        }
+        return vals.isEmpty() ? null : vals.stream().mapToDouble(Double::doubleValue).average().orElse(0);
+    }
+
+    private static Integer lastIntAcrossSites(List<SiteParsed> sites, String metric) {
+        for (SiteParsed sp : sites) {
+            TreeMap<Integer, Double> s = sp.series.get(metric);
+            if (s != null && !s.isEmpty()) return (int) Math.round(s.lastEntry().getValue());
+        }
+        return null;
+    }
+
+    private static String num(Double d) {
+        return d == null || d.isNaN() ? "" : java.math.BigDecimal.valueOf(d).toPlainString();
+    }
+
+    /**
+     * Minimal RFC-4180 field escaping for the few free-text fields (metric names, clinic ids).
+     */
+    private static String csv(String v) {
+        if (v == null) return "";
+        if (v.contains(",") || v.contains("\"") || v.contains("\n")) {
+            return '"' + v.replace("\"", "\"\"") + '"';
+        }
+        return v;
+    }
+
+    private static Double parseDouble(String s) {
+        try {
+            return s == null ? null : Double.parseDouble(s);
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    private static Integer parseInt(String s) {
+        try {
+            return s == null ? null : (int) Math.round(Double.parseDouble(s));
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    private static Double weightedMean(List<Double> values, List<Double> weights) {
+        double num = 0;
+        double den = 0;
+        for (int i = 0; i < values.size(); i++) {
+            num += values.get(i) * weights.get(i);
+            den += weights.get(i);
+        }
+        return den == 0 ? null : num / den;
+    }
+
+    private static Double min(List<Double> v) {
+        return v.isEmpty() ? null : v.stream().min(Double::compare).orElse(null);
+    }
+
+    private static Double max(List<Double> v) {
+        return v.isEmpty() ? null : v.stream().max(Double::compare).orElse(null);
+    }
+
+    private static Double sd(List<Double> v) {
+        if (v.size() < 2) return 0.0;
+        double mean = v.stream().mapToDouble(Double::doubleValue).average().orElse(0);
+        double var = v.stream().mapToDouble(x -> (x - mean) * (x - mean)).sum() / v.size();
+        return Math.sqrt(var);
+    }
+
+    private static Integer convergenceRound(List<EvaluationSummaryDTO.RoundPoint> conv) {
+        if (conv.isEmpty()) return null;
+        double finalVal = conv.get(conv.size() - 1).getValue();
+        for (EvaluationSummaryDTO.RoundPoint p : conv) {
+            if (finalVal != 0 && p.getValue() >= 0.99 * finalVal) return p.getRound();
+        }
+        return conv.get(conv.size() - 1).getRound();
+    }
 
     public RunResultRequestDTO createAndBroadcast(Long experimentId, RunResultRequestType type, String keycloakId) {
         ExecutionExperimentEntity experiment = experimentAO.findByIdOptional(experimentId)
@@ -78,11 +153,6 @@ public class RunResultRequestBO extends BaseBo<RunResultRequestDTO, RunResultReq
                 () -> Log.errorf("RunMetricsRequest with globalRequestId %s not found", request.getRequestId())
         );
     }
-
-    // Evaluation metrics aggregated for the manuscript; sourced from the EvaluationMetric enum so the
-    // backend and the apps (pyfedappwrap MetricName) share one canonical, ordered contract.
-    private static final List<String> EVAL_METRICS = EvaluationMetric.keys();
-    private static final String PRIMARY_METRIC = EvaluationMetric.primary().key();
 
     /**
      * Computes the evaluation summary for an experiment from the collected per-clinic per-round metrics.
@@ -123,7 +193,7 @@ public class RunResultRequestBO extends BaseBo<RunResultRequestDTO, RunResultReq
                     maxRound = Math.max(maxRound, round);
                 }
             }
-            sp.weight = sp.nVal != null && sp.nVal > 0 ? sp.nVal : 1.0;
+            sp.weight = sp.nVal != null && sp.nVal > 0 ? sp.nVal.doubleValue() : 1.0;
             sites.add(sp);
         }
 
@@ -200,8 +270,10 @@ public class RunResultRequestBO extends BaseBo<RunResultRequestDTO, RunResultReq
         return summary;
     }
 
-    /** Operational scalability (dimension D4): per-round wall-clock, aggregation round-trip time and
-     *  payload size, averaged across sites. Returns null when no timing series were reported. */
+    /**
+     * Operational scalability (dimension D4): per-round wall-clock, aggregation round-trip time and
+     * payload size, averaged across sites. Returns null when no timing series were reported.
+     */
     private EvaluationSummaryDTO.ScalabilitySummary buildScalability(List<SiteParsed> sites, int maxRound) {
         List<EvaluationSummaryDTO.RoundTiming> timings = new ArrayList<>();
         double totalRound = 0, totalComm = 0, cumulative = 0;
@@ -230,24 +302,6 @@ public class RunResultRequestBO extends BaseBo<RunResultRequestDTO, RunResultReq
                 commCount > 0 ? totalComm : null,
                 lastIntAcrossSites(sites, SiteDescriptor.N_PARAMS.key()),
                 timings);
-    }
-
-    private static Double meanAcrossSites(List<SiteParsed> sites, String metric, int round) {
-        List<Double> vals = new ArrayList<>();
-        for (SiteParsed sp : sites) {
-            TreeMap<Integer, Double> s = sp.series.get(metric);
-            Double v = s == null ? null : s.get(round);
-            if (v != null) vals.add(v);
-        }
-        return vals.isEmpty() ? null : vals.stream().mapToDouble(Double::doubleValue).average().orElse(0);
-    }
-
-    private static Integer lastIntAcrossSites(List<SiteParsed> sites, String metric) {
-        for (SiteParsed sp : sites) {
-            TreeMap<Integer, Double> s = sp.series.get(metric);
-            if (s != null && !s.isEmpty()) return (int) Math.round(s.lastEntry().getValue());
-        }
-        return null;
     }
 
     /**
@@ -338,75 +392,12 @@ public class RunResultRequestBO extends BaseBo<RunResultRequestDTO, RunResultReq
         return sb.toString();
     }
 
-    private static String num(Double d) {
-        return d == null || d.isNaN() ? "" : java.math.BigDecimal.valueOf(d).toPlainString();
-    }
-
-    /** Minimal RFC-4180 field escaping for the few free-text fields (metric names, clinic ids). */
-    private static String csv(String v) {
-        if (v == null) return "";
-        if (v.contains(",") || v.contains("\"") || v.contains("\n")) {
-            return '"' + v.replace("\"", "\"\"") + '"';
-        }
-        return v;
-    }
-
     private static final class SiteParsed {
-        String clinicId;
         final Map<String, TreeMap<Integer, Double>> series = new HashMap<>();
+        String clinicId;
         double weight = 1.0;
         Integer nVal;
         Integer nTrain;
         Double positiveRate;
-    }
-
-    private static Double parseDouble(String s) {
-        try {
-            return s == null ? null : Double.parseDouble(s);
-        } catch (NumberFormatException e) {
-            return null;
-        }
-    }
-
-    private static Integer parseInt(String s) {
-        try {
-            return s == null ? null : (int) Math.round(Double.parseDouble(s));
-        } catch (NumberFormatException e) {
-            return null;
-        }
-    }
-
-    private static Double weightedMean(List<Double> values, List<Double> weights) {
-        double num = 0;
-        double den = 0;
-        for (int i = 0; i < values.size(); i++) {
-            num += values.get(i) * weights.get(i);
-            den += weights.get(i);
-        }
-        return den == 0 ? null : num / den;
-    }
-
-    private static Double min(List<Double> v) {
-        return v.isEmpty() ? null : v.stream().min(Double::compare).orElse(null);
-    }
-
-    private static Double max(List<Double> v) {
-        return v.isEmpty() ? null : v.stream().max(Double::compare).orElse(null);
-    }
-
-    private static Double sd(List<Double> v) {
-        if (v.size() < 2) return 0.0;
-        double mean = v.stream().mapToDouble(Double::doubleValue).average().orElse(0);
-        double var = v.stream().mapToDouble(x -> (x - mean) * (x - mean)).sum() / v.size();
-        return Math.sqrt(var);
-    }
-
-    private static Integer convergenceRound(List<EvaluationSummaryDTO.RoundPoint> conv) {
-        if (conv.isEmpty()) return null;
-        double finalVal = conv.get(conv.size() - 1).getValue();
-        for (EvaluationSummaryDTO.RoundPoint p : conv) {
-            if (finalVal != 0 && p.getValue() >= 0.99 * finalVal) return p.getRound();
-        }
-        return conv.get(conv.size() - 1).getRound();
     }
 }

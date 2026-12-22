@@ -1,0 +1,50 @@
+original_name,target_name
+AgeRange,Demographics.Age
+EncounterCodes,Encounter.Admission Source
+EncounterCodes,Encounter.Admission Type
+EncounterCodes,Encounter.Discharge Disposition
+GlucoseSerum,Lab Results.Max Glu Serum
+HbA1c,Lab Results.A1C Result
+MedChanged,Outcome.Change
+OnDiabetesMed,Outcome.Diabetes Med
+Payer,Encounter.Payer Code
+RaceCode,Demographics.Race
+Readmit,Outcome.Readmitted
+Rx_acarbose,Medication.Acarbose
+Rx_acetohexamide,Medication.Acetohexamide
+Rx_chlorpropamide,Medication.Chlorpropamide
+Rx_citoglipton,Medication.Citoglipton
+Rx_examide,Medication.Examide
+Rx_glimepiride,Medication.Glimepiride
+Rx_glimepiride_pioglitazone,Medication.Glimepiride-Pioglitazone
+Rx_glipizide,Medication.Glipizide
+Rx_glipizide_metformin,Medication.Glipizide-Metformin
+Rx_glyburide,Medication.Glyburide
+Rx_glyburide_metformin,Medication.Glyburide-Metformin
+Rx_insulin,Medication.Insulin
+Rx_metformin,Medication.Metformin
+Rx_metformin_pioglitazone,Medication.Metformin-Pioglitazone
+Rx_metformin_rosiglitazone,Medication.Metformin-Rosiglitazone
+Rx_miglitol,Medication.Miglitol
+Rx_nateglinide,Medication.Nateglinide
+Rx_pioglitazone,Medication.Pioglitazone
+Rx_repaglinide,Medication.Repaglinide
+Rx_rosiglitazone,Medication.Rosiglitazone
+Rx_tolazamide,Medication.Tolazamide
+Rx_tolbutamide,Medication.Tolbutamide
+Rx_troglitazone,Medication.Troglitazone
+Sex,Demographics.Gender
+Specialty,Encounter.Medical Specialty
+StayDuration,Encounter.Time in Hospital
+WeightRange,Demographics.Weight
+diag_1,Diagnoses.Diag 1
+diag_2,Diagnoses.Diag 2
+diag_3,Diagnoses.Diag 3
+encounter_id,Encounter.Encounter ID
+num_lab_procedures,Clinical Counts.Num Lab Procedures
+num_medications,Clinical Counts.Num Medications
+num_procedures,Clinical Counts.Num Procedures
+number_diagnoses,Clinical Counts.Number Diagnoses
+number_emergency,Clinical Counts.Number Emergency
+number_inpatient,Clinical Counts.Number Inpatient
+number_outpatient,Clinical Counts.Number Outpatient

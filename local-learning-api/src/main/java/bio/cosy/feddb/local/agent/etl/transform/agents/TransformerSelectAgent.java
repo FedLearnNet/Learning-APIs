@@ -91,7 +91,7 @@ public interface TransformerSelectAgent {
             {#if fileValues}Values of the selected columns in the whole file, the rows above are only the first ones:
             {fileValues}
             {/if}
-
+            
             Result of the previous attempt: {validation.message}
             """)
     @Agent(name = NAME, description = "Selects and configures the transformer for a schema node", outputKey = "selectedTransformer")
