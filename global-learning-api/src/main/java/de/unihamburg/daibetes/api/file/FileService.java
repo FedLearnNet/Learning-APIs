@@ -63,7 +63,7 @@ public interface FileService {
     @Path("{id}")
     @Operation(summary = "Get file for a user")
     @APIResponse(responseCode = "200", description = "Get file")
-    FileDTO getFile(@PathParam("id") Long fileId,  @QueryParam("secret") String secret);
+    FileDTO getFile(@PathParam("id") Long fileId, @QueryParam("secret") String secret);
 
     @GET
     @Path("/{id}/content")

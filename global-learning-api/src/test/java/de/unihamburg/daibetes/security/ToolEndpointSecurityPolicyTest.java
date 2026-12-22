@@ -2,8 +2,8 @@ package de.unihamburg.daibetes.security;
 
 import bio.cosy.feddb.core.security.Scope;
 import bio.cosy.feddb.core.security.ToolAuthenticated;
-import de.unihamburg.daibetes.execution.attempt.ExecutionAttemptWebsocketService;
 import de.unihamburg.daibetes.api.development.testembed.TestEmbedService;
+import de.unihamburg.daibetes.execution.attempt.ExecutionAttemptWebsocketService;
 import io.quarkus.security.Authenticated;
 import org.junit.jupiter.api.Test;
 
@@ -11,6 +11,12 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ToolEndpointSecurityPolicyTest {
+
+    private static void assertGrant(String method, String path, String upgrade,
+                                    Scope scope, Long runId) {
+        var grant = ToolEndpointSecurityPolicy.match(method, path, upgrade).orElseThrow();
+        assertTrue(grant.scope() == scope && grant.runId().equals(runId));
+    }
 
     @Test
     void distinguishesToolAuthenticationFromUserAuthentication() {
@@ -94,11 +100,5 @@ class ToolEndpointSecurityPolicyTest {
                         : io.quarkus.vertx.http.runtime.security.HttpSecurityPolicy.CheckResult.DENY, result);
             }
         }
-    }
-
-    private static void assertGrant(String method, String path, String upgrade,
-                                    Scope scope, Long runId) {
-        var grant = ToolEndpointSecurityPolicy.match(method, path, upgrade).orElseThrow();
-        assertTrue(grant.scope() == scope && grant.runId().equals(runId));
     }
 }

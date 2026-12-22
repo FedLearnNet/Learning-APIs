@@ -4,21 +4,19 @@ import bio.cosy.feddb.core.api.file.analytics.ColumnProfile;
 import bio.cosy.feddb.local.api.importer.connector.input.FileUploadSettingsDTO;
 import bio.cosy.feddb.local.api.importer.extract.ConnectorExtractBO;
 import bio.cosy.feddb.local.api.importer.files.ConnectorFilesAO;
-import bio.cosy.feddb.local.api.importer.transformer.ConnectorTransformationBO;
 import bio.cosy.feddb.local.api.importer.files.ConnectorFilesEntity;
 import bio.cosy.feddb.local.api.importer.files.read.TabularFileReaderBO;
 import bio.cosy.feddb.local.api.importer.files.table.TableData;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import bio.cosy.feddb.local.api.importer.transformer.ConnectorTransformationBO;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Optional;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 class TransformedStatisticsBOTest {
 
@@ -43,7 +41,7 @@ class TransformedStatisticsBOTest {
         bo.fileHandlerBO = new StubReaderBO(profiles);
         bo.ao = new StubFilesAO(file);
         bo.transformationBO = new ConnectorTransformationBO();
-        bo.objectMapper = new ObjectMapper();
+        bo.objectMapper = new JsonMapper();
         bo.maxRows = 100;
         bo.maxPatients = 10;
         bo.maxDistinctPerColumn = 20;

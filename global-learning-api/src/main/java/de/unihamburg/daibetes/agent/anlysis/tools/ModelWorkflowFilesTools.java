@@ -14,9 +14,6 @@ import java.util.List;
 @ApplicationScoped
 public class ModelWorkflowFilesTools {
 
-    @Inject
-    DataAnalysisFileBO fileBo;
-
     private static final String FILE_DETAIL = """
             # File
             **Name:** %s
@@ -24,7 +21,8 @@ public class ModelWorkflowFilesTools {
             **Type:** %s
             **Size:** %s
             """;
-
+    @Inject
+    DataAnalysisFileBO fileBo;
 
     @Tool("List available files files that the user can ask about")
     @Transactional

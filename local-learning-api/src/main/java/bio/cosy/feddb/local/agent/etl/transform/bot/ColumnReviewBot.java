@@ -38,14 +38,14 @@ public interface ColumnReviewBot {
             {/if}
             Answer held true, or held false and the reason, naming the column of the list below that records the
             information if one does.
-
+            
             Schema node: {schemaNode.name}
             {#if schemaNode.description}Description: {schemaNode.description}{/if}
             {#if schemaNode.dataType}Data type: {schemaNode.dataType.name} ({schemaNode.dataType.type}){/if}
-
+            
             Selected columns with their values in the file:
             {fileValues}
-
+            
             All columns of the file with example values:
             {#for column in columns}
             - {column}

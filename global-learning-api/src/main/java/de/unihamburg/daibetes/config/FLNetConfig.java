@@ -61,6 +61,12 @@ public interface FLNetConfig {
     @WithName("test-engine")
     TestEngineConfig testEngine();
 
+    OrchConfig orch();
+
+    RuntimeConfig runtime();
+
+    ObserverConfig observer();
+
     interface TestEngineConfig {
         // A container that neither connected nor, as a self-test, exited by then fails
         @WithDefault("10M")
@@ -84,8 +90,6 @@ public interface FLNetConfig {
         String controllerCommUrl();
     }
 
-    OrchConfig orch();
-
     interface OrchConfig {
 
         @WithName("run-cleanup")
@@ -97,8 +101,6 @@ public interface FLNetConfig {
         @WithDefault("5m")
         String every();
     }
-
-    RuntimeConfig runtime();
 
     interface RuntimeConfig {
         // Shows the platform's own share of a run's time next to the app's.
@@ -189,13 +191,13 @@ public interface FLNetConfig {
         SemanticScholarConfig semanticScholar();
     }
 
+
     interface SemanticScholarConfig {
         Optional<String> apiKey();
 
         @WithDefault("100")
         int limit();
     }
-
 
     interface ToolImportConfig extends FLNetConfigPaths {
 
@@ -254,6 +256,7 @@ public interface FLNetConfig {
         Duration releaseTimeout();
     }
 
+
     interface FederatedLearningConfig {
 
         @WithDefault("3")
@@ -268,9 +271,6 @@ public interface FLNetConfig {
         @WithName("platform-aggregator.enabled")
         boolean platformAggregatorEnabled();
     }
-
-
-    ObserverConfig observer();
 
     interface ObserverConfig {
         @WithDefault("false")

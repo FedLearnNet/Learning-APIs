@@ -1,7 +1,6 @@
 package bio.cosy.feddb.core.api.datamodler.datatype;
 
 import bio.cosy.feddb.core.api.project.PatientExportFeatureDTO;
-import bio.cosy.feddb.core.api.project.SelectedDataIdsDTO;
 import jakarta.validation.constraints.NotEmpty;
 import lombok.AllArgsConstructor;
 import lombok.Data;

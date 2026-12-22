@@ -6,7 +6,9 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-/** A mapping path names its field of the ground truth with or without the schema root and tables before it. */
+/**
+ * A mapping path names its field of the ground truth with or without the schema root and tables before it.
+ */
 class AcetlScoringTest {
 
     @Test

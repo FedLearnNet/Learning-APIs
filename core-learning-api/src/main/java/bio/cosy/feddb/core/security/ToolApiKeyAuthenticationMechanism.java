@@ -13,7 +13,9 @@ import jakarta.inject.Inject;
 
 import java.security.Principal;
 
-/** Authenticates tool callbacks from the opaque API key header. */
+/**
+ * Authenticates tool callbacks from the opaque API key header.
+ */
 @ApplicationScoped
 public class ToolApiKeyAuthenticationMechanism implements HttpAuthenticationMechanism {
 

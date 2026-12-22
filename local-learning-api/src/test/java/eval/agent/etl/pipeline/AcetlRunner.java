@@ -30,7 +30,9 @@ public class AcetlRunner {
     @Inject
     AcetlAssistant assistant;
 
-    /** @return the datasets kept open, e.g. as the LLM failed on them */
+    /**
+     * @return the datasets kept open, e.g. as the LLM failed on them
+     */
     public List<String> run(List<AcetlDataset> datasets) throws IOException {
         Path directory = AcetlRun.directory(model);
         Set<String> done = AcetlRun.done(directory, MATCHING, datasets);

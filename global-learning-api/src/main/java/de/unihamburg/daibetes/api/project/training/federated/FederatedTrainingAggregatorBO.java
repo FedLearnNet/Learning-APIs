@@ -8,11 +8,7 @@ import bio.cosy.feddb.core.execution.run.dto.FederatedRunConfigDTO;
 import bio.cosy.feddb.core.execution.run.dto.FederatedRunEnricher;
 import bio.cosy.feddb.core.execution.run.dto.StartRunDTO;
 import bio.cosy.feddb.core.execution.run.types.RunStatusTypes;
-import bio.cosy.feddb.core.services.controller.ControllerStartLearningRequestDTO;
-import bio.cosy.feddb.core.services.controller.ControllerStartLearningResponseDTO;
-import bio.cosy.feddb.core.services.controller.ControllerStartRelayingRequestDTO;
-import bio.cosy.feddb.core.services.controller.RelaySignCertRequestDTO;
-import bio.cosy.feddb.core.services.controller.RelaySignCertResponseDTO;
+import bio.cosy.feddb.core.services.controller.*;
 import de.unihamburg.daibetes.api.app.version.FederatedAppVersionEntity;
 import de.unihamburg.daibetes.api.model.sub.ModelSubBO;
 import de.unihamburg.daibetes.api.model.sub.result.ModelFederatedExperimentResultBO;
@@ -60,7 +56,9 @@ public class FederatedTrainingAggregatorBO {
     @RestClient
     GlobalRelayService globalRelayService;
 
-    /** The attempt running the platform's aggregator in the step; none when a clinic coordinates. */
+    /**
+     * The attempt running the platform's aggregator in the step; none when a clinic coordinates.
+     */
     public static Optional<ExecutionAttemptEntity> aggregatorOf(ExecutionRunStepEntity step) {
         return step.getAttempts().stream().filter(FederatedTrainingAggregatorBO::isAggregator).findFirst();
     }
@@ -69,7 +67,9 @@ public class FederatedTrainingAggregatorBO {
         return attempt.getFederation() != null && attempt.getFederation().getRelayConfig() != null;
     }
 
-    /** Adds the aggregator to the step with the coordinator slot of the relay; it starts once the step is committed. */
+    /**
+     * Adds the aggregator to the step with the coordinator slot of the relay; it starts once the step is committed.
+     */
     public ExecutionAttemptEntity addAttempt(ExecutionRunStepEntity step, FederatedLearningRelayInfoDTO slot,
                                              LinkedHashMap<String, Object> params) {
         ExecutionAttemptEntity attempt = new ExecutionAttemptEntity();
@@ -125,7 +125,9 @@ public class FederatedTrainingAggregatorBO {
         Log.infof("Controller of aggregator attempt %d joined the relay", attempt.getId());
     }
 
-    /** The platform holds no patient data, its aggregator only aggregates. */
+    /**
+     * The platform holds no patient data, its aggregator only aggregates.
+     */
     public void customizeStartup(ExecutionAttemptEntity attempt, StartRunDTO start) {
         start.setInputFilePaths(new LinkedHashMap<>());
         FederatedRunEnricher.enrichWithFederatedRelay(start, attempt.getFederation().getRelayConfig(), true, true);

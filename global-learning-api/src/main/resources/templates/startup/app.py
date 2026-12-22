@@ -1,29 +1,42 @@
-{#if supportsFL}
+{
+# if supportsFL}
 from pyfedappwrap.learning.base_federated_app import BaseFederatedApp
-{#else}
+
+{
+# else}
 from pyfedappwrap.learning.base_app import BaseApp
-{/if}
+
+{ / if}
 from pyfedappwrap.learning.run_runfig import AppOutputVisualisations
-from config import MyAppConfig, MyAppInputConfig, MyAppOutputConfig
+from config import MyAppInputConfig, MyAppOutputConfig
+
+{  # if supportsFL}
 
 
-{#if supportsFL}
 class {name}(BaseFederatedApp[MyAppConfig, MyAppInputConfig, MyAppOutputConfig]):
-{#else}
+
+
+    {  # else}
+
+
 class {name}(BaseApp[MyAppConfig, MyAppInputConfig, MyAppOutputConfig]):
-{/if}
-
-    def __init__(self):
-        super().__init__()
-
-    def run_train(self, data: MyAppInputConfig) -> MyAppOutputConfig:
 
 
-    def run_prediction(self, data: MyAppInputConfig) -> MyAppOutputConfig:
+    { / if}
+
+def __init__(self):
+    super().__init__()
 
 
-    def _load(self, path: str):
-        pass
+def run_train(self, data: MyAppInputConfig) -> MyAppOutputConfig:
 
-    def _save(self, path: str):
-        pass
+
+def run_prediction(self, data: MyAppInputConfig) -> MyAppOutputConfig:
+
+
+def _load(self, path: str):
+    pass
+
+
+def _save(self, path: str):
+    pass

@@ -22,7 +22,8 @@ import org.mockito.quality.Strictness;
 
 import java.util.*;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.when;
@@ -31,16 +32,19 @@ import static org.mockito.Mockito.when;
 @MockitoSettings(strictness = Strictness.LENIENT)
 class TransformerReviewTest {
 
-    @Mock
-    ConnectorTransformationBO transformationBO;
-
-    @InjectMocks
-    TransformerReview review;
-
     private final List<LocalSchemaNodeWithPathDTO> nodes = new ArrayList<>();
     private final Map<Long, ConnectorSelectedTransformer> selected = new HashMap<>();
     private final Map<String, ColumnProfile> profiles = new HashMap<>();
     private final List<String> columns = new ArrayList<>();
+    @Mock
+    ConnectorTransformationBO transformationBO;
+    @InjectMocks
+    TransformerReview review;
+
+    private static ColumnProfile profile(String column, int uniqueValues, String... values) {
+        List<Map.Entry<String, Integer>> counts = Arrays.stream(values).<Map.Entry<String, Integer>>map(value -> Map.entry(value, 10)).toList();
+        return new ColumnProfile(column, "TEXT", 100, 0, uniqueValues, null, null, null, null, null, null, null, counts, counts);
+    }
 
     @BeforeEach
     void setUp() {
@@ -65,8 +69,8 @@ class TransformerReviewTest {
         columns.addAll(List.of("patient", "encounter_codes", "empty"));
         TransformerRunContext context = context();
         selected.values().forEach(mapping -> {
-            context.mappedColumns().put(mapping.getMappedColumn(), "node");
-            context.config().getTransformer().addAll(mapping.getSelectedTransformers());
+            context.getMappedColumns().put(mapping.getMappedColumn(), "node");
+            context.getConfig().getTransformer().addAll(mapping.getSelectedTransformers());
         });
 
         Optional<Recheck> leftover = review.leftover(nodes, selected, sample(), context);
@@ -82,8 +86,8 @@ class TransformerReviewTest {
         drug(2L, "rx_a", Map.of("-", "No", "+", "Up"), "-", "+");
         TransformerRunContext context = context();
         selected.values().forEach(mapping -> {
-            context.mappedColumns().put(mapping.getMappedColumn(), "node");
-            context.config().getTransformer().addAll(mapping.getSelectedTransformers());
+            context.getMappedColumns().put(mapping.getMappedColumn(), "node");
+            context.getConfig().getTransformer().addAll(mapping.getSelectedTransformers());
         });
 
         Recheck leftover = review.leftover(nodes, selected, sample(), context).orElseThrow();
@@ -108,11 +112,6 @@ class TransformerReviewTest {
         selected.put(id, ConnectorSelectedTransformer.mapping(column, List.of(mapper)));
         profiles.put(column, profile(column, values.length, values));
         columns.add(column);
-    }
-
-    private static ColumnProfile profile(String column, int uniqueValues, String... values) {
-        List<Map.Entry<String, Integer>> counts = Arrays.stream(values).<Map.Entry<String, Integer>>map(value -> Map.entry(value, 10)).toList();
-        return new ColumnProfile(column, "TEXT", 100, 0, uniqueValues, null, null, null, null, null, null, null, counts, counts);
     }
 
     private TableSample sample() {

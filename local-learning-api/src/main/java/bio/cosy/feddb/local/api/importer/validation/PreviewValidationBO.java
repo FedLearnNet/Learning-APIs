@@ -56,10 +56,10 @@ public class PreviewValidationBO {
                 ? List.of()
                 : sourceProfiles.stream()
                 .filter(Objects::nonNull)
-                .filter(profile -> !impact.columns().contains(profile.name()))
+                .filter(profile -> !impact.columns().contains(profile.getName()))
                 .toList();
         Set<String> fastColumns = fastProfiles.stream()
-                .map(ColumnProfile::name)
+                .map(ColumnProfile::getName)
                 .filter(Objects::nonNull)
                 .collect(java.util.stream.Collectors.toUnmodifiableSet());
 
@@ -70,7 +70,7 @@ public class PreviewValidationBO {
                 .map(profile -> validateProfile(
                         request.getCohortId(),
                         profile,
-                        mappingByColumn.get(profile.name()),
+                        mappingByColumn.get(profile.getName()),
                         elementByMapping,
                         warningContext
                 ));
@@ -91,11 +91,11 @@ public class PreviewValidationBO {
                 .onItem().transformToMultiAndConcatenate(profiles -> Multi.createFrom().iterable(
                         profiles == null ? List.<ColumnProfile>of() : profiles))
                 .filter(Objects::nonNull)
-                .filter(profile -> !fastColumns.contains(profile.name()))
+                .filter(profile -> !fastColumns.contains(profile.getName()))
                 .map(profile -> validateProfile(
                         request.getCohortId(),
                         profile,
-                        mappingByColumn.get(profile.name()),
+                        mappingByColumn.get(profile.getName()),
                         elementByMapping,
                         warningContext
                 ))
@@ -123,7 +123,7 @@ public class PreviewValidationBO {
         if (sourceProfiles != null) {
             sourceProfiles.stream()
                     .filter(Objects::nonNull)
-                    .map(ColumnProfile::name)
+                    .map(ColumnProfile::getName)
                     .filter(this::hasText)
                     .forEach(columns::add);
         }
@@ -194,11 +194,11 @@ public class PreviewValidationBO {
             ColumnWarningContext warningContext
     ) {
         PreviewValidationResponseDTO response = new PreviewValidationResponseDTO();
-        response.setColumn(profile.name());
+        response.setColumn(profile.getName());
         response.setChecks(values(profile).stream()
                 .map(value -> validateValue(cohortId, value, mapping, elementByMapping))
                 .toList());
-        response.setWarnings(warningContext.warningsFor(profile.name()));
+        response.setWarnings(warningContext.warningsFor(profile.getName()));
         return response;
     }
 
@@ -282,26 +282,26 @@ public class PreviewValidationBO {
         if (isNumeric(profile)) {
             // For numeric columns testing the representative boundaries (min, mean, max)
             // is enough - iterating over every distinct value adds no validation coverage.
-            addNumericValue(values, profile.type(), profile.min());
-            addNumericValue(values, profile.type(), profile.mean());
-            addNumericValue(values, profile.type(), profile.max());
+            addNumericValue(values, profile.getType(), profile.getMin());
+            addNumericValue(values, profile.getType(), profile.getMean());
+            addNumericValue(values, profile.getType(), profile.getMax());
             // The type is the one of most values, so entries like '?' or 'V45' can still be in the column
-            Optional.ofNullable(profile.valueCounts() != null ? profile.valueCounts() : profile.topCategories())
+            Optional.ofNullable(profile.getValueCounts() != null ? profile.getValueCounts() : profile.getTopCategories())
                     .ifPresent(counts -> addCategoricalValues(values, counts.stream()
                             .filter(entry -> entry != null && !StringUtils.isBlank(entry.getKey())
                                     && !NumberUtils.isCreatable(entry.getKey().strip()))
                             .toList()));
-        } else if (profile.valueCounts() != null) {
-            addCategoricalValues(values, profile.valueCounts());
-        } else if (profile.topCategories() != null) {
-            addCategoricalValues(values, profile.topCategories());
+        } else if (profile.getValueCounts() != null) {
+            addCategoricalValues(values, profile.getValueCounts());
+        } else if (profile.getTopCategories() != null) {
+            addCategoricalValues(values, profile.getTopCategories());
         }
         // Missingness is not a category, but it is a separate validation case: the selected schema
         // target may be required or may explicitly disallow null values.
-        if (profile.missing() > 0) {
+        if (profile.getMissing() > 0) {
             values.add("");
         }
-        Optional.ofNullable(profile.missingValues()).ifPresent(markers -> addCategoricalValues(values, markers));
+        Optional.ofNullable(profile.getMissingValues()).ifPresent(markers -> addCategoricalValues(values, markers));
         return new ArrayList<>(values);
     }
 
@@ -319,7 +319,7 @@ public class PreviewValidationBO {
     }
 
     private boolean isNumeric(ColumnProfile profile) {
-        String type = profile.type();
+        String type = profile.getType();
         return "INTEGER".equalsIgnoreCase(type) || "NUMBER".equalsIgnoreCase(type);
     }
 
@@ -396,18 +396,18 @@ public class PreviewValidationBO {
         return columns;
     }
 
+    private void countReference(Map<String, Integer> referenceCount, String column) {
+        if (column != null && !column.isBlank()) {
+            referenceCount.merge(column, 1, Integer::sum);
+        }
+    }
+
     private record TransformationImpact(
             boolean structuralChange,
             boolean allColumns,
             boolean hasTransformers,
             Set<String> columns
     ) {
-    }
-
-    private void countReference(Map<String, Integer> referenceCount, String column) {
-        if (column != null && !column.isBlank()) {
-            referenceCount.merge(column, 1, Integer::sum);
-        }
     }
 
     /**

@@ -25,15 +25,14 @@ public class FLNetClientObserverServiceImpl implements FLNetClientObserverServic
 
     @Inject
     FLNetClientWebsocketHandlerBO handlerBO;
+    @Inject
+    @Channel(FLNetClientObserverEmitter.CLIENT_OBSERVER_CHANNEL)
+    Multi<FLNetClientObserverEventDTO> observerEvents;
 
     @Override
     public Map<String, SystemComputingInfoDTO> getSystems() {
         return handlerBO.getSystems();
     }
-
-    @Inject
-    @Channel(FLNetClientObserverEmitter.CLIENT_OBSERVER_CHANNEL)
-    Multi<FLNetClientObserverEventDTO> observerEvents;
 
     @Override
     public boolean isEnabled() {

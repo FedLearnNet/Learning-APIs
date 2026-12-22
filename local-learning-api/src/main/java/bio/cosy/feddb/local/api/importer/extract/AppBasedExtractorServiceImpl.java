@@ -8,7 +8,6 @@ import jakarta.inject.Inject;
 import jakarta.ws.rs.BadRequestException;
 
 
-
 @ApplicationScoped
 public class AppBasedExtractorServiceImpl implements AppBasedExtractorService {
 

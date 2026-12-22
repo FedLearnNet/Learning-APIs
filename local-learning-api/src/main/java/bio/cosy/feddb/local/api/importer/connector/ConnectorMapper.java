@@ -25,6 +25,8 @@ public interface ConnectorMapper extends BaseMapper<ConnectorDTO, ConnectorEntit
             @Mapping(target = "transformer", source = "entity", qualifiedByName = "mapTransformers"),
             @Mapping(target = "lastRun", source = "entity", qualifiedByName = "mapLastRuns"),
             @Mapping(target = "triggerSettings", source = "entity", qualifiedByName = "mapTriggerSettings"),
+            // derived from transformer
+            @Mapping(target = "appTransformers", ignore = true)
     })
     ConnectorDTO entityToDto(ConnectorEntity entity);
 

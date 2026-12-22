@@ -58,6 +58,20 @@ class ColumnMatcherTest {
     @InjectMocks
     ColumnMatcher matcher;
 
+    private static DataTypeDTO type(DataTypes type) {
+        DataTypeDTO dataType = new DataTypeDTO();
+        dataType.setName(type.name());
+        dataType.setType(type);
+        return dataType;
+    }
+
+    private static DataTypeDTO categorical(String... options) {
+        DataTypeDTO dataType = type(DataTypes.CATEGORICAL);
+        dataType.setOptions(Arrays.stream(options).map(DataTypeOptionsDTO::new)
+                .collect(Collectors.toCollection(LinkedHashSet::new)));
+        return dataType;
+    }
+
     @Test
     void takesColumnsWithTheNameOfTheSchemaNode() {
         node(1L, "Patient.age", "age", type(DataTypes.INT));
@@ -146,19 +160,5 @@ class ColumnMatcherTest {
         node.setPath(path);
         node.setDataType(dataType);
         nodes.add(node);
-    }
-
-    private static DataTypeDTO type(DataTypes type) {
-        DataTypeDTO dataType = new DataTypeDTO();
-        dataType.setName(type.name());
-        dataType.setType(type);
-        return dataType;
-    }
-
-    private static DataTypeDTO categorical(String... options) {
-        DataTypeDTO dataType = type(DataTypes.CATEGORICAL);
-        dataType.setOptions(Arrays.stream(options).map(DataTypeOptionsDTO::new)
-                .collect(Collectors.toCollection(LinkedHashSet::new)));
-        return dataType;
     }
 }

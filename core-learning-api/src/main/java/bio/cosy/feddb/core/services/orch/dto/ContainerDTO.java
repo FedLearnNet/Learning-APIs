@@ -13,6 +13,10 @@ import java.util.Map;
  */
 @Data
 public class ContainerDTO {
+    @JsonProperty("Ports")
+    public ContainerPortDTO[] ports;
+    @JsonProperty("Labels")
+    public Map<String, String> labels;
     @JsonProperty("Command")
     private String command;
     @JsonProperty("Created")
@@ -25,10 +29,6 @@ public class ContainerDTO {
     private String imageId;
     @JsonProperty("Names")
     private String[] names;
-    @JsonProperty("Ports")
-    public ContainerPortDTO[] ports;
-    @JsonProperty("Labels")
-    public Map<String, String> labels;
     @JsonProperty("Status")
     private String status;
     @JsonProperty("State")

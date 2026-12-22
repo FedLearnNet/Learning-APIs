@@ -8,7 +8,9 @@ import lombok.NoArgsConstructor;
 
 import java.util.List;
 
-/** The answer of the agent: its result per schema node, the connector it built and its effort per node. */
+/**
+ * The answer of the agent: its result per schema node, the connector it built and its effort per node.
+ */
 @Data
 @NoArgsConstructor
 @AllArgsConstructor

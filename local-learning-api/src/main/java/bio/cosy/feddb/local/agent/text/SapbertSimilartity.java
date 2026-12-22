@@ -2,7 +2,6 @@ package bio.cosy.feddb.local.agent.text;
 
 import bio.cosy.feddb.local.agent.embedding.SapBERTEmbeddingModel;
 import bio.cosy.feddb.local.api.importer.files.table.ColumnNames;
-import bio.cosy.feddb.local.api.schema.LocalSchemaNodeDTO;
 import bio.cosy.feddb.local.api.schema.schemanode.LocalSchemaNodeWithPathDTO;
 import dev.langchain4j.data.embedding.Embedding;
 import dev.langchain4j.store.embedding.CosineSimilarity;
@@ -59,7 +58,9 @@ public class SapbertSimilartity {
         }
     }
 
-    /** For every text the candidates closest in meaning, best first; null without embeddings. */
+    /**
+     * For every text the candidates closest in meaning, best first; null without embeddings.
+     */
     public List<List<String>> closest(List<String> texts, List<String> candidates, int limit) {
         double[][] scores = semanticScores(texts, candidates);
         return scores == null ? null : IntStream.range(0, texts.size())

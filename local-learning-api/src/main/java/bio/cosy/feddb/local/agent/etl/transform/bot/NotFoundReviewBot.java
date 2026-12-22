@@ -17,7 +17,7 @@ public interface NotFoundReviewBot {
             - BUILT_IN: the value only translates the single values of one column onto the allowed values (codes,
               symbols, abbreviations, other words or another language), which the built-in value mapping functions do.
             - OK: anything else, e.g. the value has to be computed from several columns or rows.
-
+            
             Schema node: {schemaNode.name}
             {#if schemaNode.description}Description: {schemaNode.description}{/if}
             {#if schemaNode.dataType}

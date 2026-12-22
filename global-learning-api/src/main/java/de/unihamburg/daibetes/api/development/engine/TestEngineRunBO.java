@@ -1,8 +1,8 @@
 package de.unihamburg.daibetes.api.development.engine;
 
+import bio.cosy.feddb.core.execution.ExecutionLocation;
 import bio.cosy.feddb.core.execution.ExecutionMode;
 import bio.cosy.feddb.core.execution.ExecutionPurpose;
-import bio.cosy.feddb.core.execution.ExecutionLocation;
 import bio.cosy.feddb.core.execution.event.ExecutionEventPublisher;
 import bio.cosy.feddb.core.execution.executor.ExecutionStartDTO;
 import bio.cosy.feddb.core.execution.failure.ExecutionFailure;
@@ -11,8 +11,8 @@ import bio.cosy.feddb.core.execution.hyperparam.config.HyperParamSearchDTO;
 import bio.cosy.feddb.core.execution.run.dto.UpdateRunDTO;
 import bio.cosy.feddb.core.execution.run.types.AppConnectionTypesEnum;
 import bio.cosy.feddb.core.execution.run.types.RunStatusTypes;
-import bio.cosy.feddb.core.security.ToolApiKeyService;
 import bio.cosy.feddb.core.security.Scope;
+import bio.cosy.feddb.core.security.ToolApiKeyService;
 import de.unihamburg.daibetes.api.app.FederatedAppAO;
 import de.unihamburg.daibetes.api.app.version.FederatedAppVersionAO;
 import de.unihamburg.daibetes.api.app.version.FederatedAppVersionEntity;
@@ -71,11 +71,18 @@ public class TestEngineRunBO {
     @Inject
     FederatedAppAO appAO;
 
-    @Inject HostedFederatedTestBO hostedTests;
+    @Inject
+    HostedFederatedTestBO hostedTests;
 
     public static boolean isRunContainer(ExecutionAttemptEntity attempt) {
         return attempt.getStep().getRun().getPurpose() == ExecutionPurpose.TEST
                 && attempt.getStep().getRun().getEngineMode() != null;
+    }
+
+    // A step selects its attempt when it ends; until then the engine runs its latest one
+    static Optional<ExecutionAttemptEntity> attemptOf(ExecutionRunEntity engine) {
+        return engine.getCurrentStep().flatMap(step -> Optional.ofNullable(step.getSelectedAttempt())
+                .or(() -> step.getAttempts().stream().max(Comparator.comparing(ExecutionAttemptEntity::getId))));
     }
 
     @Transactional
@@ -237,12 +244,6 @@ public class TestEngineRunBO {
     @Transactional
     public void requireAuthorTransactional(Long appId, String keycloakId) {
         testRunBO.requireAuthor(appId, keycloakId);
-    }
-
-    // A step selects its attempt when it ends; until then the engine runs its latest one
-    static Optional<ExecutionAttemptEntity> attemptOf(ExecutionRunEntity engine) {
-        return engine.getCurrentStep().flatMap(step -> Optional.ofNullable(step.getSelectedAttempt())
-                .or(() -> step.getAttempts().stream().max(Comparator.comparing(ExecutionAttemptEntity::getId))));
     }
 
     private Optional<Long> connectingAttemptIdOf(Long appId) {

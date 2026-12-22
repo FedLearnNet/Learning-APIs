@@ -8,11 +8,22 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Random;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 class DataTypeValueGeneratorTest {
+
+    private static DataTypeNodeDTO dataType(DataTypes type) {
+        DataTypeNodeDTO dataType = new DataTypeNodeDTO();
+        dataType.setType(type);
+        return dataType;
+    }
+
+    private static DataTypeValidationDTO validation(DataTypeValidationType type, String validator) {
+        DataTypeValidationDTO validation = new DataTypeValidationDTO();
+        validation.setName(type);
+        validation.setValidator(validator);
+        return validation;
+    }
 
     @Test
     void picksOneOfTheOptions() {
@@ -49,18 +60,5 @@ class DataTypeValueGeneratorTest {
     @Test
     void givesTheSameValuesForTheSameSeed() {
         assertEquals(DataTypeValueGenerator.randomLike("AB-12", new Random(7)), DataTypeValueGenerator.randomLike("AB-12", new Random(7)));
-    }
-
-    private static DataTypeNodeDTO dataType(DataTypes type) {
-        DataTypeNodeDTO dataType = new DataTypeNodeDTO();
-        dataType.setType(type);
-        return dataType;
-    }
-
-    private static DataTypeValidationDTO validation(DataTypeValidationType type, String validator) {
-        DataTypeValidationDTO validation = new DataTypeValidationDTO();
-        validation.setName(type);
-        validation.setValidator(validator);
-        return validation;
     }
 }

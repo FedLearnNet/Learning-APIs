@@ -20,7 +20,7 @@ The framework handles:
 
 ⸻
 
-##  Schemas (Pydantic)
+## Schemas (Pydantic)
 
 ### Hyperparameters (self.config)
 - self.config contains your app’s hyperparameters (Pydantic object).
@@ -36,10 +36,10 @@ epochs = self.config.epochs
 ### Input
 - Input is a Pydantic model provided to run(data).
 - Files are normalized by the framework:
-  - If possible, tabular files are parsed into pandas DataFrames
-  - Otherwise they remain file-like / path-like depending on your framework integration
-- For testing: 
-  - Use the data data folder to store sample input files
+    - If possible, tabular files are parsed into pandas DataFrames
+    - Otherwise they remain file-like / path-like depending on your framework integration
+- For testing:
+    - Use the data data folder to store sample input files
 
 Typical usage:
 ```python 
@@ -52,15 +52,15 @@ def run(self, data: MyAppInputConfig) -> MyAppOutputConfig:
 ### Output
 - Output is a Pydantic model you return from run().
 - Special handling:
-  - Path fields → treated as files, uploaded as file
-  - pandas.DataFrame fields → serialized (csv/parquet/etc.) and uploaded
-  - other fields → returned as JSON metadata
+    - Path fields → treated as files, uploaded as file
+    - pandas.DataFrame fields → serialized (csv/parquet/etc.) and uploaded
+    - other fields → returned as JSON metadata
 - Returning files: ```output_file=Path("./test_image.png")```
-  - Ensure the file exists before returning
+    - Ensure the file exists before returning
 - Returning pandas DataFrames
-  - If your output model contains a pandas.DataFrame, it will be serialized and uploaded automatically.
-  - Keep schemas stable (column names/types)
-  -	Avoid huge frames unless necessary (or write chunked artifacts)
+    - If your output model contains a pandas.DataFrame, it will be serialized and uploaded automatically.
+    - Keep schemas stable (column names/types)
+    - Avoid huge frames unless necessary (or write chunked artifacts)
 
 ## Logging and metrics
 
@@ -97,14 +97,11 @@ Adjust to your repo layout.
 
 # Examples
 Your app class implements the BaseApp contract:
-```python 
-{example}
-```
-
-{#if type == "DATA_TRANSFORMATION"}
+    {example}{#if type == "DATA_TRANSFORMATION"}
 # Data Transform
 Implement a data transformation app that processes input data and produces transformed output.
-You can use single value transformations, which can be executed on each row of a dataset, or multi value transformations, which can operate on the entire dataset at once.
+You can use single value transformations, which can be executed on each row of a dataset, or multi value
+transformations, which can operate on the entire dataset at once.
 You can implement also row transformations, which take a dictionary as input and return a transformed dictionary.
 ## Single Value Transformation
 Function needs to take a single input value and return a transformed output value.

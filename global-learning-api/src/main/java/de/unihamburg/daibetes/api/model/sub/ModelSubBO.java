@@ -11,10 +11,10 @@ import de.unihamburg.daibetes.api.analysis.run.DataAnalysisExecutionBO;
 import de.unihamburg.daibetes.api.model.access.ModelAccessBO;
 import de.unihamburg.daibetes.api.model.sub.file.ModelSubFileBO;
 import de.unihamburg.daibetes.api.project.ProjectMapper;
-import de.unihamburg.daibetes.execution.experiment.ExecutionExperimentEntity;
 import de.unihamburg.daibetes.api.query.QueryAO;
 import de.unihamburg.daibetes.api.query.QueryEntity;
 import de.unihamburg.daibetes.api.query.QueryMapper;
+import de.unihamburg.daibetes.execution.experiment.ExecutionExperimentEntity;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.NotFoundException;
@@ -79,7 +79,7 @@ public class ModelSubBO extends BaseBo<ModelSubDTO, ModelSubEntity, ModelSubAO, 
     }
 
     private Optional<QueryDTO> getRedactedQuerySnapshot(ProjectDTO project,
-                                                         ExecutionExperimentEntity experiment) {
+                                                        ExecutionExperimentEntity experiment) {
         QueryEntity query = null;
         if (project.getQueryId() != null) {
             query = queryAO.findByIdOptional(project.getQueryId()).orElse(null);
@@ -143,7 +143,7 @@ public class ModelSubBO extends BaseBo<ModelSubDTO, ModelSubEntity, ModelSubAO, 
 
     public void addModelSubData(ModelSubDTO subDto, bio.cosy.feddb.core.api.model.ModelSubDataDTO data, String keycloakId) {
         File file = data.getFile().uploadedFile().toFile();
-        modelSubFileBO.create(file, subDto.getId(), data.getFilePath(),keycloakId);
+        modelSubFileBO.create(file, subDto.getId(), data.getFilePath(), keycloakId);
     }
 
     public ModelSubDTO getByRunId(Long id, String keycloakId) {

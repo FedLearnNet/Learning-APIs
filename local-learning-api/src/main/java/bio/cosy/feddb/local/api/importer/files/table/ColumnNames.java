@@ -1,5 +1,6 @@
 package bio.cosy.feddb.local.api.importer.files.table;
 
+import bio.cosy.feddb.core.helper.FileHelper;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Strings;
 
@@ -40,7 +41,7 @@ public final class ColumnNames {
         if (StringUtils.isBlank(fileName)) {
             return "";
         }
-        String name = Path.of(fileName).getFileName().toString();
+        String name = FileHelper.fileName(Path.of(fileName));
         return name.lastIndexOf('.') > 0 ? StringUtils.substringBeforeLast(name, ".") : name;
     }
 

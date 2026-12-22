@@ -11,7 +11,6 @@ import de.unihamburg.daibetes.api.model.access.ModelAccessAO;
 import de.unihamburg.daibetes.api.model.access.ModelAccessBO;
 import de.unihamburg.daibetes.api.model.access.ModelAccessEntity;
 import de.unihamburg.daibetes.api.model.sub.ModelSubBO;
-import bio.cosy.feddb.core.api.model.ModelSubDataDTO;
 import de.unihamburg.daibetes.api.model.version.ModelVersionBO;
 import io.quarkus.logging.Log;
 import jakarta.enterprise.context.ApplicationScoped;

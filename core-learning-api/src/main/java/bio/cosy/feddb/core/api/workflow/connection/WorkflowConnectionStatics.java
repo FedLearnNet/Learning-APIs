@@ -9,11 +9,11 @@ public enum WorkflowConnectionStatics {
         this.value = value;
     }
 
-    public String getValue() {
-        return value;
-    }
-
     public static String getInputNodeVariableName(String nodeId) {
         return INPUT_NODE_PREFIX.getValue() + nodeId;
+    }
+
+    public String getValue() {
+        return value;
     }
 }

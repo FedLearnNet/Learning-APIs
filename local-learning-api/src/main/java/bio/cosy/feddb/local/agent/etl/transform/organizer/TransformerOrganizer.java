@@ -1,9 +1,9 @@
 package bio.cosy.feddb.local.agent.etl.transform.organizer;
 
 import bio.cosy.feddb.core.api.datamodler.datatype.DataTypeNodeDTO;
+import bio.cosy.feddb.core.api.datamodler.datatype.DataTypes;
 import bio.cosy.feddb.core.api.file.analytics.ColumnProfile;
 import bio.cosy.feddb.core.api.file.analytics.RowProfiler;
-import bio.cosy.feddb.core.api.datamodler.datatype.DataTypes;
 import bio.cosy.feddb.local.agent.etl.transform.agents.TransformerWorkflowAgent;
 import bio.cosy.feddb.local.agent.etl.transform.bot.ColumnReview;
 import bio.cosy.feddb.local.agent.etl.transform.bot.ColumnReviewBot;
@@ -21,31 +21,21 @@ import bio.cosy.feddb.local.agent.etl.transform.tools.TransformerColumnTool;
 import bio.cosy.feddb.local.agent.etl.transform.tools.TransformerUserTool;
 import bio.cosy.feddb.local.agent.etl.transform.tools.TransformerValidateTool;
 import bio.cosy.feddb.local.agent.etl.transform.tools.TransformerWriterTool;
+import bio.cosy.feddb.local.agent.text.SapbertSimilartity;
 import bio.cosy.feddb.local.api.importer.connector.ConnectorHelper;
 import bio.cosy.feddb.local.api.importer.files.table.TableSample;
 import bio.cosy.feddb.local.api.importer.validation.ConnectorValidationResultDTO;
 import bio.cosy.feddb.local.api.schema.LocalSchemaNodeDTO;
 import bio.cosy.feddb.local.api.schema.datatype.DataTypeDTO;
 import bio.cosy.feddb.local.api.schema.datatype.DataTypeEntityMapper;
-import bio.cosy.feddb.local.agent.text.SapbertSimilartity;
 import bio.cosy.feddb.local.helper.text.TextSimilarity;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import io.quarkus.logging.Log;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.context.control.ActivateRequestContext;
 import jakarta.inject.Inject;
+import tools.jackson.databind.ObjectMapper;
 
-import java.util.ArrayDeque;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Deque;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
@@ -100,6 +90,44 @@ public class TransformerOrganizer {
     @Inject
     TransformerAgentConfig agentConfig;
 
+    /**
+     * Whether a valid direct mapping needs no agent: categories pin the values, a number or date only when the column
+     * has the name of the node, else it can have another unit; free text accepts any missing-value marker.
+     */
+    private static boolean checksValues(DataTypeNodeDTO dataType, String column, LocalSchemaNodeDTO schemaNode) {
+        return dataType == null || dataType.getOptions() != null && !dataType.getOptions().isEmpty()
+                || dataType.getType() != DataTypes.STRING && TextSimilarity.nameSimilarity(column, schemaNode.getName()) == 1;
+    }
+
+    // The schema nodes earlier nodes of the run filled from these columns, also through columns transformers copied or
+    // converted them into
+    static String filledNodes(TransformerRunContext context, List<String> columns) {
+        if (context.getConfig() == null || context.getMappedColumns().isEmpty()) {
+            return "";
+        }
+        Map<String, Set<String>> madeFrom = new HashMap<>();
+        context.getConfig().getTransformer().forEach(transformer -> ConnectorHelper.transformerOutputs(transformer)
+                .forEach(output -> madeFrom.computeIfAbsent(output, column -> new HashSet<>())
+                        .addAll(ConnectorHelper.transformerInputs(transformer))));
+        return context.getMappedColumns().entrySet().stream()
+                .filter(mapped -> sourceColumns(mapped.getKey(), madeFrom).stream().anyMatch(columns::contains))
+                .map(Map.Entry::getValue)
+                .distinct()
+                .collect(Collectors.joining(", "));
+    }
+
+    private static Set<String> sourceColumns(String column, Map<String, Set<String>> madeFrom) {
+        Deque<String> open = new ArrayDeque<>(List.of(column));
+        Set<String> seen = new LinkedHashSet<>();
+        while (!open.isEmpty()) {
+            String next = open.pop();
+            if (seen.add(next)) {
+                open.addAll(madeFrom.getOrDefault(next, Set.of()));
+            }
+        }
+        return seen;
+    }
+
     @ActivateRequestContext
     public ConnectorSelectedTransformer selectTransformer(TransformerRunContext context,
                                                           TableSample previewData,
@@ -108,7 +136,7 @@ public class TransformerOrganizer {
                                                           List<ColumnCandidate> candidates,
                                                           DataTypeDTO dataType) {
         DataTypeNodeDTO nodeDTO = dataTypeMapper.dtoToNodeDto(dataType);
-        userTool.init(context.user(), previewData.getColumns());
+        userTool.init(context.getUser(), previewData.getColumns());
         columnTool.init(context, previewData.getColumns());
         if (agentConfig.matcherOnly()) {
             return matchOnly(context, previewData, schemaNode, candidates, nodeDTO);
@@ -153,9 +181,9 @@ public class TransformerOrganizer {
                                     LocalSchemaNodeDTO schemaNode,
                                     String instructions,
                                     ConnectorSelectedTransformer selected) {
-        String patientIdColumn = context.patientIdColumn();
+        String patientIdColumn = context.getPatientIdColumn();
         if (agentConfig.matcherOnly()
-                || !TransformerHelper.hasSeveralRowsPerPatient(previewData, patientIdColumn, context.fileProfiles())) {
+                || !TransformerHelper.hasSeveralRowsPerPatient(previewData, patientIdColumn, context.getFileProfiles())) {
             return null;
         }
         try {
@@ -177,7 +205,7 @@ public class TransformerOrganizer {
         }
         String column = candidates.getFirst().getColumn();
         validateTool.init(context, schemaNode, nodeDTO, List.of(column),
-                TransformerHelper.valueRows(previewData, List.of(column), context.fileProfiles(), context.patientIdColumn()));
+                TransformerHelper.valueRows(previewData, List.of(column), context.getFileProfiles(), context.getPatientIdColumn()));
         ConnectorSelectedTransformer direct = ConnectorSelectedTransformer.mapping(column, List.of());
         ConnectorValidationResultDTO validation = validateTool.validate(direct);
         return validation.isValid() ? direct
@@ -190,10 +218,10 @@ public class TransformerOrganizer {
                                                           String instructions,
                                                           List<String> columns,
                                                           DataTypeNodeDTO nodeDTO) {
-        String patientIdColumn = context.patientIdColumn();
+        String patientIdColumn = context.getPatientIdColumn();
         String hints = instructions;
         validateTool.init(context, schemaNode, nodeDTO, columns,
-                TransformerHelper.valueRows(previewData, columns, context.fileProfiles(), patientIdColumn));
+                TransformerHelper.valueRows(previewData, columns, context.getFileProfiles(), patientIdColumn));
         writerTool.init(context, schemaNode, nodeDTO, previewData);
         this.hints.reset();
 
@@ -216,7 +244,7 @@ public class TransformerOrganizer {
 
         // A long list of allowed values hides the fitting ones, the agent sees those closest to the values of the file
         LocalSchemaNodeDTO shown = schemaNode;
-        Map<String, List<String>> closest = closestAllowedValues(schemaNode, columns, context.fileProfiles());
+        Map<String, List<String>> closest = closestAllowedValues(schemaNode, columns, context.getFileProfiles());
         if (!closest.isEmpty()) {
             shown = objectMapper.convertValue(schemaNode, LocalSchemaNodeDTO.class);
             shown.getDataType().setAllowedValues(closest.values().stream().flatMap(List::stream)
@@ -233,21 +261,12 @@ public class TransformerOrganizer {
             keep.add(patientIdColumn);
         }
         ConnectorSelectedTransformer selected = runWorkflow(previewData.filterColumns(keep), shown, columns,
-                hints.strip(), TransformerHelper.describeFileValues(columns, context.fileProfiles()));
+                hints.strip(), TransformerHelper.describeFileValues(columns, context.getFileProfiles()));
         if (!selected.isFoundTransformer()) {
             // A custom transformer written for this node but not taken is not worth keeping
             writerTool.discard();
         }
         return selected;
-    }
-
-    /**
-     * Whether a valid direct mapping needs no agent: categories pin the values, a number or date only when the column
-     * has the name of the node, else it can have another unit; free text accepts any missing-value marker.
-     */
-    private static boolean checksValues(DataTypeNodeDTO dataType, String column, LocalSchemaNodeDTO schemaNode) {
-        return dataType == null || dataType.getOptions() != null && !dataType.getOptions().isEmpty()
-                || dataType.getType() != DataTypes.STRING && TextSimilarity.nameSimilarity(column, schemaNode.getName()) == 1;
     }
 
     private ConnectorSelectedTransformer runWorkflow(TableSample selectedData, LocalSchemaNodeDTO schemaNode,
@@ -283,7 +302,7 @@ public class TransformerOrganizer {
         String filledNodes = filledNodes(context, columns);
         ColumnReview review;
         try {
-            review = columnReviewBot.review(schemaNode, TransformerHelper.describeFileValues(columns, context.fileProfiles()),
+            review = columnReviewBot.review(schemaNode, TransformerHelper.describeFileValues(columns, context.getFileProfiles()),
                     TransformerHelper.columnExamples(previewData), filledNodes);
         } catch (RuntimeException e) {
             Log.warnf(e, "Reviewing the columns %s of schema node %s failed, keeping them", columns, schemaNode.getName());
@@ -294,7 +313,7 @@ public class TransformerOrganizer {
         }
         context.step("reviewColumns: %s not held, %s", columns, review.getReason());
         List<String> selected = selectColumns(context, previewData, schemaNode, instructions + "\nA review of your selection "
-                + columns + " disagrees: " + review.getReason() + " Select again, or return an empty list if no column records it.",
+                        + columns + " disagrees: " + review.getReason() + " Select again, or return an empty list if no column records it.",
                 candidates);
         // Columns that already fill another node and were rejected for this one are not taken again
         if (!filledNodes.isEmpty() && Set.copyOf(selected).equals(Set.copyOf(columns))) {
@@ -302,35 +321,6 @@ public class TransformerOrganizer {
             return List.of();
         }
         return selected;
-    }
-
-    // The schema nodes earlier nodes of the run filled from these columns, also through columns transformers copied or
-    // converted them into
-    static String filledNodes(TransformerRunContext context, List<String> columns) {
-        if (context.config() == null || context.mappedColumns().isEmpty()) {
-            return "";
-        }
-        Map<String, Set<String>> madeFrom = new HashMap<>();
-        context.config().getTransformer().forEach(transformer -> ConnectorHelper.transformerOutputs(transformer)
-                .forEach(output -> madeFrom.computeIfAbsent(output, column -> new HashSet<>())
-                        .addAll(ConnectorHelper.transformerInputs(transformer))));
-        return context.mappedColumns().entrySet().stream()
-                .filter(mapped -> sourceColumns(mapped.getKey(), madeFrom).stream().anyMatch(columns::contains))
-                .map(Map.Entry::getValue)
-                .distinct()
-                .collect(Collectors.joining(", "));
-    }
-
-    private static Set<String> sourceColumns(String column, Map<String, Set<String>> madeFrom) {
-        Deque<String> open = new ArrayDeque<>(List.of(column));
-        Set<String> seen = new LinkedHashSet<>();
-        while (!open.isEmpty()) {
-            String next = open.pop();
-            if (seen.add(next)) {
-                open.addAll(madeFrom.getOrDefault(next, Set.of()));
-            }
-        }
-        return seen;
     }
 
     // Every value of the file with the allowed values closest in meaning; empty for a short list or without embeddings
@@ -357,8 +347,8 @@ public class TransformerOrganizer {
                                        String hints, List<ColumnCandidate> candidates) {
         // A column can hold several nodes, e.g. an age the age at diagnosis and at index
         List<ColumnCandidate> annotated = candidates.stream()
-                .map(candidate -> context.mappedColumns().containsKey(candidate.getColumn())
-                        ? candidate.withNote("already holds " + context.mappedColumns().get(candidate.getColumn())
+                .map(candidate -> context.getMappedColumns().containsKey(candidate.getColumn())
+                        ? candidate.withNote("already holds " + context.getMappedColumns().get(candidate.getColumn())
                         + ", it can hold this node as well if it records it")
                         : candidate)
                 .toList();

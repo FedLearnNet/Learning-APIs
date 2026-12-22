@@ -23,11 +23,9 @@ import static bio.cosy.feddb.local.agent.etl.transform.assistant.TransformerAssi
 public class ConnectorAssistantBO {
 
     private static final String SESSION_PREFIX = "connector-";
-
+    private final Map<String, Run> runs = new ConcurrentHashMap<>();
     @Inject
     TransformerAgentStarter agentStarter;
-
-    private final Map<String, Run> runs = new ConcurrentHashMap<>();
 
     public ConnectorAssistantRunDTO start(ConnectorDTO connector, String keycloakId) {
         String id = UUID.randomUUID().toString();

@@ -5,11 +5,7 @@ import bio.cosy.feddb.core.base.BaseDTO;
 import bio.cosy.feddb.core.execution.ExecutionMode;
 import bio.cosy.feddb.local.api.cohort.patient.traceability.learning.PatientLearningDTO;
 import bio.cosy.feddb.local.api.learning.request.cohort.FederatedLearningRequestCohortDTO;
-import lombok.AccessLevel;
-import lombok.Data;
-import lombok.EqualsAndHashCode;
-import lombok.Getter;
-import lombok.Setter;
+import lombok.*;
 
 import java.util.HashMap;
 import java.util.List;

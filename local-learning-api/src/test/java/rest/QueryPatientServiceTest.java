@@ -1,13 +1,12 @@
 package rest;
 
+import bio.cosy.feddb.local.api.cohort.patient.traceability.query.QueryPatientService;
 import io.quarkus.test.common.http.TestHTTPEndpoint;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.security.TestSecurity;
 import io.restassured.http.ContentType;
 import jakarta.transaction.Transactional;
 import org.junit.jupiter.api.Test;
-
-import bio.cosy.feddb.local.api.cohort.patient.traceability.query.QueryPatientService;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.CoreMatchers.notNullValue;

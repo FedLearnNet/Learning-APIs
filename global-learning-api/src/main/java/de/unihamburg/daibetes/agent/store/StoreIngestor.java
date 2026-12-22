@@ -41,19 +41,7 @@ import java.util.stream.Collectors;
 public class StoreIngestor {
     private static final int CHUNK_SIZE = 500;
     private static final int CHUNK_OVERLAP = 100;
-
-    private static final class MetaKeys {
-        static final String KIND = "kind"; // "app_summary" | "model_summary"
-        static final String APP_ID = "appId";
-        static final String APP_VERSION_ID = "appVersionId";
-        static final String APP_NAME = "appName";
-        static final String APP_TYPE = "appType";
-        static final String MODEL_ID = "modelId";
-        static final String MODEL_NAME = "modelName";
-        static final String MODEL_PUBLISH_STATUS = "modelPublishStatus";
-        static final String MODEL_VERSION = "modelVersion";
-    }
-
+    private final AtomicBoolean apiKeyPresent = new AtomicBoolean(false);
     @Inject
     PgVectorEmbeddingStore store;
     @Inject
@@ -77,7 +65,80 @@ public class StoreIngestor {
 
     private EmbeddingStoreIngestor ingestor;
 
-    private final AtomicBoolean apiKeyPresent = new AtomicBoolean(false);
+    private static boolean isAuthFailure(Throwable e) {
+        for (Throwable t = e; t != null; t = t.getCause()) {
+            if (t instanceof AuthenticationException) {
+                return true;
+            }
+            if (t instanceof HttpException http && (http.statusCode() == 401 || http.statusCode() == 403)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static List<String> chunkText(String text, int size, int overlap) {
+        List<String> out = new ArrayList<>();
+        if (text == null || text.isBlank()) return out;
+
+        int len = text.length();
+        int start = 0;
+        int effOverlap = Math.max(0, Math.min(overlap, size / 2));
+
+        while (start < len) {
+            int end = Math.min(len, start + size);
+            // Try to end on a boundary for readability
+            int bestEnd = end;
+            for (int i = end; i > start + size / 2 && i > start; i--) {
+                char c = text.charAt(i - 1);
+                if (c == '\n' || c == '.' || c == ';') {
+                    bestEnd = i;
+                    break;
+                }
+            }
+            String chunk = text.substring(start, bestEnd).trim();
+            if (!chunk.isEmpty()) out.add(chunk);
+            if (bestEnd >= len) break;
+            start = bestEnd - effOverlap; // overlap
+            if (start < 0) start = 0;
+        }
+        return out;
+    }
+
+    private static String normalizeWhitespace(String s) {
+        if (s == null) return "";
+        // collapse excessive blank lines/spaces to keep chunks dense and clean
+        return s.replaceAll("[ \\t\\x0B\\f\\r]+", " ")
+                .replaceAll("(?m)^\\s+", "")
+                .replaceAll("(?m)\\s+$", "")
+                .replaceAll("\\n{3,}", "\n\n")
+                .trim();
+    }
+
+    private static String joinTags(Set<FederatedAppTagDTO> tags) {
+        if (tags == null || tags.isEmpty()) return "";
+        return tags.stream()
+                .map(t -> t == null ? null : t.getName())
+                .filter(StoreIngestor::notBlank)
+                .map(String::trim)
+                .distinct()
+                .sorted()
+                .collect(Collectors.joining(", "));
+    }
+
+    private static boolean notBlank(String s) {
+        return s != null && !s.isBlank();
+    }
+
+    private static String nz(String s) {
+        return s == null ? "" : s;
+    }
+
+    private static boolean isConfigEmpty(ToolConfigsDTO cfg) {
+        return (cfg.getHyperparams() == null || cfg.getHyperparams().isEmpty())
+                && (cfg.getInput() == null || cfg.getInput().isEmpty())
+                && (cfg.getOutput() == null || cfg.getOutput().isEmpty());
+    }
 
     @PostConstruct
     void init() {
@@ -95,6 +156,8 @@ public class StoreIngestor {
             Log.infof("embedding API key configured");
         }
     }
+
+    /* ----------------------------- APP ------------------------------ */
 
     public void ingest() {
         if (!apiKeyPresent.get()) {
@@ -128,6 +191,8 @@ public class StoreIngestor {
     public void upsertOneTransactional(StoreDTO dto) {
         upsertOne(dto);
     }
+
+    /* ---------------------------- MODEL ----------------------------- */
 
     public void upsertOne(StoreDTO dto) {
         boolean ignoreStartUpCheck = config.ingestor().ignoreStartUpCheck();
@@ -183,19 +248,6 @@ public class StoreIngestor {
         }
     }
 
-
-    private static boolean isAuthFailure(Throwable e) {
-        for (Throwable t = e; t != null; t = t.getCause()) {
-            if (t instanceof AuthenticationException) {
-                return true;
-            }
-            if (t instanceof HttpException http && (http.statusCode() == 401 || http.statusCode() == 403)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
     public List<Document> toDocuments(StoreDTO storeDTO) {
         List<Document> docs = new ArrayList<>(4);
         FederatedAppDTO app = storeDTO.getApp();
@@ -210,7 +262,7 @@ public class StoreIngestor {
         return docs;
     }
 
-    /* ----------------------------- APP ------------------------------ */
+    /* --------------------------- UTILITIES -------------------------- */
 
     public List<Document> buildAppDocs(FederatedAppDTO app) {
         ToolConfigsDTO cfg = null;
@@ -330,8 +382,6 @@ public class StoreIngestor {
         return md;
     }
 
-    /* ---------------------------- MODEL ----------------------------- */
-
     public List<Document> buildModelDocs(ModelDTO model, FederatedAppDTO appOrNull) {
         String master = normalizeWhitespace(buildModelMasterText(model, appOrNull));
 
@@ -369,8 +419,6 @@ public class StoreIngestor {
         return sb.toString();
     }
 
-    /* --------------------------- UTILITIES -------------------------- */
-
     private List<Document> chunkWithHeader(String master, String headerTitle, Metadata md) {
         List<String> chunks = chunkText(master, CHUNK_SIZE, CHUNK_OVERLAP);
         int total = chunks.size();
@@ -383,66 +431,15 @@ public class StoreIngestor {
         return docs;
     }
 
-    private static List<String> chunkText(String text, int size, int overlap) {
-        List<String> out = new ArrayList<>();
-        if (text == null || text.isBlank()) return out;
-
-        int len = text.length();
-        int start = 0;
-        int effOverlap = Math.max(0, Math.min(overlap, size / 2));
-
-        while (start < len) {
-            int end = Math.min(len, start + size);
-            // Try to end on a boundary for readability
-            int bestEnd = end;
-            for (int i = end; i > start + size / 2 && i > start; i--) {
-                char c = text.charAt(i - 1);
-                if (c == '\n' || c == '.' || c == ';') {
-                    bestEnd = i;
-                    break;
-                }
-            }
-            String chunk = text.substring(start, bestEnd).trim();
-            if (!chunk.isEmpty()) out.add(chunk);
-            if (bestEnd >= len) break;
-            start = bestEnd - effOverlap; // overlap
-            if (start < 0) start = 0;
-        }
-        return out;
-    }
-
-    private static String normalizeWhitespace(String s) {
-        if (s == null) return "";
-        // collapse excessive blank lines/spaces to keep chunks dense and clean
-        return s.replaceAll("[ \\t\\x0B\\f\\r]+", " ")
-                .replaceAll("(?m)^\\s+", "")
-                .replaceAll("(?m)\\s+$", "")
-                .replaceAll("\\n{3,}", "\n\n")
-                .trim();
-    }
-
-    private static String joinTags(Set<FederatedAppTagDTO> tags) {
-        if (tags == null || tags.isEmpty()) return "";
-        return tags.stream()
-                .map(t -> t == null ? null : t.getName())
-                .filter(StoreIngestor::notBlank)
-                .map(String::trim)
-                .distinct()
-                .sorted()
-                .collect(Collectors.joining(", "));
-    }
-
-    private static boolean notBlank(String s) {
-        return s != null && !s.isBlank();
-    }
-
-    private static String nz(String s) {
-        return s == null ? "" : s;
-    }
-
-    private static boolean isConfigEmpty(ToolConfigsDTO cfg) {
-        return (cfg.getHyperparams() == null || cfg.getHyperparams().isEmpty())
-                && (cfg.getInput() == null || cfg.getInput().isEmpty())
-                && (cfg.getOutput() == null || cfg.getOutput().isEmpty());
+    private static final class MetaKeys {
+        static final String KIND = "kind"; // "app_summary" | "model_summary"
+        static final String APP_ID = "appId";
+        static final String APP_VERSION_ID = "appVersionId";
+        static final String APP_NAME = "appName";
+        static final String APP_TYPE = "appType";
+        static final String MODEL_ID = "modelId";
+        static final String MODEL_NAME = "modelName";
+        static final String MODEL_PUBLISH_STATUS = "modelPublishStatus";
+        static final String MODEL_VERSION = "modelVersion";
     }
 }

@@ -54,6 +54,41 @@ public abstract class PatientMapper {
     // IllegalStateException if e.g. the schema is broken (internal server error, should not happen)
     // IllegalArgumentException if the DTO is not valid (e.g. schema node ID is missing)
 
+    @Named("getValueFromDataEntryEntity")
+    public static Object getValue(PatientDataEntryEntity entity) {
+        return PatientDataEntryHelper.getValue(entity, entity.getSchemaNode().getDataType().getType());
+    }
+
+    @Named("getValueFromMetaEntryEntity")
+    public static Object getValue(MetaPatientDataEntryEntity entity) {
+        DataTypes dataType = entity.getSchemaNode().getDataType().getType();
+        try {
+            switch (dataType) {
+                case DataTypes.STRING:
+                case DataTypes.CATEGORICAL:
+                    return entity.getValueString();
+                case DataTypes.INT:
+                    return entity.getValueInt();
+                case DataTypes.FLOAT:
+                    return entity.getValueFloat();
+                case DataTypes.BOOLEAN:
+                    return entity.getValueBoolean();
+                case DataTypes.FILE:
+                    return entity.getValueBlob();
+                case DataTypes.DATE:
+                    return entity.getValueDate();
+                case DataTypes.DATE_TIME:
+                    return entity.getValueDateTime();
+                default:
+                    throw new IllegalStateException("Unknown data type: " + dataType);
+            }
+        } catch (ClassCastException e) {
+            throw new IllegalArgumentException("Value type does not match meta attribute type: " + dataType, e);
+        } catch (DateTimeParseException e) {
+            throw new IllegalArgumentException("Invalid date(time) format for meta attribute type: " + dataType);
+        }
+    }
+
     // Entity to DTO mappings
     @Mappings({
             @Mapping(target = "cohortId", source = "cohort.id"),
@@ -73,7 +108,6 @@ public abstract class PatientMapper {
             @Mapping(target = "value", source = ".", qualifiedByName = "getValueFromMetaEntryEntity"),
     })
     public abstract MetaPatientDataEntryDTO entityToDto(MetaPatientDataEntryEntity entity);
-
 
     // DTO to Entity mappings
     @Mappings({
@@ -137,11 +171,6 @@ public abstract class PatientMapper {
                 .collect(java.util.stream.Collectors.toSet());
     }
 
-    @Named("getValueFromDataEntryEntity")
-    public static Object getValue(PatientDataEntryEntity entity) {
-        return PatientDataEntryHelper.getValue(entity, entity.getSchemaNode().getDataType().getType());
-    }
-
     @Named("mapMetaDataEntitiesToDtos")
     protected Set<MetaPatientDataEntryDTO> mapMetaDataEntitiesToDtos(Set<MetaPatientDataEntryEntity> entities) {
         if (entities == null || entities.isEmpty()) {
@@ -152,49 +181,19 @@ public abstract class PatientMapper {
                 .collect(java.util.stream.Collectors.toSet());
     }
 
-    @Named("getValueFromMetaEntryEntity")
-    public static Object getValue(MetaPatientDataEntryEntity entity) {
-        DataTypes dataType = entity.getSchemaNode().getDataType().getType();
-        try {
-            switch (dataType) {
-                case DataTypes.STRING:
-                case DataTypes.CATEGORICAL:
-                    return entity.getValueString();
-                case DataTypes.INT:
-                    return entity.getValueInt();
-                case DataTypes.FLOAT:
-                    return entity.getValueFloat();
-                case DataTypes.BOOLEAN:
-                    return entity.getValueBoolean();
-                case DataTypes.FILE:
-                    return entity.getValueBlob();
-                case DataTypes.DATE:
-                    return entity.getValueDate();
-                case DataTypes.DATE_TIME:
-                    return entity.getValueDateTime();
-                default:
-                    throw new IllegalStateException("Unknown data type: " + dataType);
-            }
-        } catch (ClassCastException e) {
-            throw new IllegalArgumentException("Value type does not match meta attribute type: " + dataType, e);
-        } catch (DateTimeParseException e) {
-            throw new IllegalArgumentException("Invalid date(time) format for meta attribute type: " + dataType);
-        }
-    }
-
     /**
      * Normalizes a visit timestamp string into an {@link Instant}.
-     *
+     * <p>
      * If a {@code visitTimestampFormat} is provided, the timestamp is parsed using the
      * specified {@link java.time.format.DateTimeFormatter} pattern and converted to an Instant
      * assuming UTC.
-     *
+     * <p>
      * If no format is provided, the timestamp is parsed using the default validation logic
      * from {@code ValidationBO}, which attempts to interpret the value as a DATE.
-     *
+     * <p>
      * Note: This method returns {@code null} if the input {@code visitTimestamp} is {@code null}.
      *
-     * @param visitTimestamp the visit timestamp string to normalize (may be null)
+     * @param visitTimestamp       the visit timestamp string to normalize (may be null)
      * @param visitTimestampFormat optional format pattern used to parse the timestamp (may be null)
      * @return the normalized {@link Instant}, or {@code null} if input is null
      */
@@ -236,6 +235,7 @@ public abstract class PatientMapper {
             return validationBO.convertToInstant(visitTimestamp, DataTypes.DATE);
         }
     }
+
     // AfterMapping methods needed for the dto to entity mappings as in comparison
     // to the entity to dto mappings we have to setup the relationships
     // between the meta patient, data entry and meta data entry

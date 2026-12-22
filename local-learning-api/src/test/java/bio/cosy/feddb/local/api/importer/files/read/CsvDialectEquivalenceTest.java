@@ -62,42 +62,9 @@ class CsvDialectEquivalenceTest {
         );
     }
 
-    @ParameterizedTest
-    @MethodSource("dialects")
-    void splitsFieldsExactlyAsCommonsCsvDid(String content) throws Exception {
-        assertEquals(commonsCsvFields(content, ','), readerFields(content, ","),
-                () -> "for input " + content.replace("\n", "\\n").replace("\r", "\\r"));
-    }
-
-    @ParameterizedTest
-    @MethodSource("dialects")
-    void handlesOtherDelimitersTheSameWay(String content) throws Exception {
-        String semicolons = content.replace(',', ';');
-        assertEquals(commonsCsvFields(semicolons, ';'), readerFields(semicolons, ";"),
-                () -> "for input " + semicolons.replace("\n", "\\n"));
-    }
-
-    /** Header handling goes through a different call path, so it gets its own check. */
-    @Test
-    void readsHeadersAndRowsThroughTheImporterItself() throws Exception {
-        Path csv = Files.createTempFile("dialect", ".csv");
-        Files.writeString(csv, "a,\"b,with comma\",c\n1,\"say \"\"hi\"\"\",3\n4,5,6\n",
-                StandardCharsets.UTF_8);
-
-        TableData table = TestReaders.reader()
-                .getFirstTableData(csv.toFile(), TableReadSpec.whole(csvSettings()), null, null, null);
-
-        assertNotNull(table);
-        assertEquals(List.of("a", "b,with comma", "c"), table.getColumns());
-        List<Map<String, Object>> rows = table.getRows();
-        assertEquals(2, rows.size());
-        assertEquals("say \"hi\"", rows.getFirst().get("b,with comma"));
-        assertEquals("6", rows.get(1).get("c"));
-        table.close();
-        Files.deleteIfExists(csv);
-    }
-
-    /** What the importer's reader produces, via the same configuration the readers use. */
+    /**
+     * What the importer's reader produces, via the same configuration the readers use.
+     */
     private static List<List<String>> readerFields(String content, String delimiter) throws Exception {
         List<List<String>> records = new ArrayList<>();
         try (java.io.Reader in = new StringReader(content);
@@ -136,6 +103,43 @@ class CsvDialectEquivalenceTest {
         settings.setFirstSheetOnly(true);
         settings.setDelimiter(",");
         return settings;
+    }
+
+    @ParameterizedTest
+    @MethodSource("dialects")
+    void splitsFieldsExactlyAsCommonsCsvDid(String content) throws Exception {
+        assertEquals(commonsCsvFields(content, ','), readerFields(content, ","),
+                () -> "for input " + content.replace("\n", "\\n").replace("\r", "\\r"));
+    }
+
+    @ParameterizedTest
+    @MethodSource("dialects")
+    void handlesOtherDelimitersTheSameWay(String content) throws Exception {
+        String semicolons = content.replace(',', ';');
+        assertEquals(commonsCsvFields(semicolons, ';'), readerFields(semicolons, ";"),
+                () -> "for input " + semicolons.replace("\n", "\\n"));
+    }
+
+    /**
+     * Header handling goes through a different call path, so it gets its own check.
+     */
+    @Test
+    void readsHeadersAndRowsThroughTheImporterItself() throws Exception {
+        Path csv = Files.createTempFile("dialect", ".csv");
+        Files.writeString(csv, "a,\"b,with comma\",c\n1,\"say \"\"hi\"\"\",3\n4,5,6\n",
+                StandardCharsets.UTF_8);
+
+        TableData table = TestReaders.reader()
+                .getFirstTableData(csv.toFile(), TableReadSpec.whole(csvSettings()), null, null, null);
+
+        assertNotNull(table);
+        assertEquals(List.of("a", "b,with comma", "c"), table.getColumns());
+        List<Map<String, Object>> rows = table.getRows();
+        assertEquals(2, rows.size());
+        assertEquals("say \"hi\"", rows.getFirst().get("b,with comma"));
+        assertEquals("6", rows.get(1).get("c"));
+        table.close();
+        Files.deleteIfExists(csv);
     }
 
 }

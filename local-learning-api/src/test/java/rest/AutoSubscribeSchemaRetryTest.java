@@ -5,7 +5,6 @@ import bio.cosy.feddb.local.api.cohort.AutoSubscriberBO;
 import bio.cosy.feddb.local.api.cohort.CohortAO;
 import bio.cosy.feddb.local.config.FLNetClientConfig;
 import bio.cosy.feddb.local.services.datamodler.GlobalSchemaSubscriptionService;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.scheduler.Scheduler;
 import io.quarkus.test.junit.QuarkusMock;
@@ -18,6 +17,7 @@ import org.eclipse.microprofile.rest.client.inject.RestClient;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import rest.helper.AutoSubscribeTestHelper;
+import tools.jackson.databind.ObjectMapper;
 
 import java.io.InputStream;
 import java.time.Duration;
@@ -38,21 +38,16 @@ public class AutoSubscribeSchemaRetryTest {
 
     private static final String RETRY_JOB = "auto-subscribe-schema-retry";
     private static final String SCHEMA_DUMMY_PATH = "/connectors/global_schema_dummy.json";
-
-    @Inject
-    AutoSubscriberBO autoSubscriberBO;
-
-    @Inject
-    CohortAO cohortAO;
-
-    @Inject
-    Scheduler scheduler;
-
-    @Inject
-    ObjectMapper objectMapper;
-
     private final AtomicBoolean schemaAvailable = new AtomicBoolean(false);
     private final AtomicInteger subscribeCalls = new AtomicInteger();
+    @Inject
+    AutoSubscriberBO autoSubscriberBO;
+    @Inject
+    CohortAO cohortAO;
+    @Inject
+    Scheduler scheduler;
+    @Inject
+    ObjectMapper objectMapper;
 
     @BeforeEach
     void installGlobalSchemaMock() throws Exception {

@@ -5,7 +5,9 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-/** Where the apps of a run purpose talk back to: the scope of their API key and the path of their websocket. */
+/**
+ * Where the apps of a run purpose talk back to: the scope of their API key and the path of their websocket.
+ */
 @Data
 @NoArgsConstructor
 @AllArgsConstructor

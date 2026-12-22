@@ -41,25 +41,19 @@ public class AppTransformerSessionBO {
     private static final Duration CONNECT_TIMEOUT = Duration.ofMinutes(2);
     // The app reconnects every five seconds when its socket drops, so a batch waits for several attempts.
     private static final Duration RECONNECT_TIMEOUT = Duration.ofSeconds(60);
-
-    @Inject
-    ConnectorAppRunBO appRunBO;
-
-    @Inject
-    ExecutionRunBO runBO;
-
-    @Inject
-    WorkflowExecutionBO workflowExecutionBO;
-
-    @Inject
-    AppTransformerBatchBO batchBO;
-
     // Import or preview -> transformer -> attempt of the app serving that transformer.
     private final Map<Long, Map<Long, Long>> sessions = new ConcurrentHashMap<>();
-
     // Batch ids count down from zero, so they never collide with an attempt id.
     private final AtomicLong batchIds = new AtomicLong();
     private final AtomicLong previewIds = new AtomicLong();
+    @Inject
+    ConnectorAppRunBO appRunBO;
+    @Inject
+    ExecutionRunBO runBO;
+    @Inject
+    WorkflowExecutionBO workflowExecutionBO;
+    @Inject
+    AppTransformerBatchBO batchBO;
 
     public Long openPreview(ConnectorTransformerDTO transformer, String keycloakId, Consumer<ExecutionRunDTO> onRunCreated) {
         Long previewId = previewIds.decrementAndGet();
@@ -100,13 +94,15 @@ public class AppTransformerSessionBO {
         return execute(sessionId, transformer, rows, true);
     }
 
-    /** Multi-patient results must be matched by patient id before merging any columns. */
+    /**
+     * Multi-patient results must be matched by patient id before merging any columns.
+     */
     public List<Map<String, Object>> transformBatch(Long sessionId, ConnectorTransformerDTO transformer, List<Map<String, Object>> rows) {
         return execute(sessionId, transformer, rows, false);
     }
 
     private List<Map<String, Object>> execute(Long sessionId, ConnectorTransformerDTO transformer,
-                                               List<Map<String, Object>> rows, boolean mergeRows) {
+                                              List<Map<String, Object>> rows, boolean mergeRows) {
         Long attemptId = Optional.ofNullable(sessions.get(sessionId))
                 .map(forSession -> forSession.get(sessionKeyOf(transformer, sessionId)))
                 .orElseThrow(() -> new AppTransformerSessionFailure("No running app transformer for '"

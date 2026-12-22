@@ -17,11 +17,6 @@ public interface TransformerWorkflowAgent {
 
     int MAX_FAILED_ANSWERS = 3;
 
-    @SequenceAgent(outputKey = "selectedTransformer",
-            subAgents = {TransformerSelectLoop.class, TransformerWriteFallbackAgent.class})
-    ConnectorSelectedTransformer select(TableSample selectedData, LocalSchemaNodeDTO schemaNode,
-                                        List<String> selectedColumns, String instructions, String fileValues);
-
     @ErrorHandler
     static ErrorRecoveryResult retryWithFeedback(ErrorContext errorContext) {
         String agentName = errorContext.agentName();
@@ -60,4 +55,9 @@ public interface TransformerWorkflowAgent {
         }
         return cause.getMessage();
     }
+
+    @SequenceAgent(outputKey = "selectedTransformer",
+            subAgents = {TransformerSelectLoop.class, TransformerWriteFallbackAgent.class})
+    ConnectorSelectedTransformer select(TableSample selectedData, LocalSchemaNodeDTO schemaNode,
+                                        List<String> selectedColumns, String instructions, String fileValues);
 }

@@ -8,30 +8,16 @@ import bio.cosy.feddb.local.api.importer.files.table.ColumnNames;
 import bio.cosy.feddb.local.api.importer.files.table.ParsedTables;
 import bio.cosy.feddb.local.api.importer.files.table.SheetMergePlan;
 import bio.cosy.feddb.local.api.importer.files.table.TableData;
-import bio.cosy.feddb.local.config.FLNetClientConfig;
 import de.siegmar.fastcsv.reader.CsvReader;
 import de.siegmar.fastcsv.reader.CsvRecord;
 import io.quarkus.logging.Log;
 import jakarta.enterprise.context.ApplicationScoped;
 
-import java.io.File;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.io.Reader;
+import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
-import java.util.ArrayList;
-import java.util.Enumeration;
-import java.util.Iterator;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.concurrent.Callable;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
+import java.util.*;
+import java.util.concurrent.*;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
@@ -40,7 +26,43 @@ import java.util.zip.ZipFile;
 public class DelimitedTableReaderBO extends TableReaderSupport {
 
 
-    /** One delimited file, or its tables when the settings ask for all of them. */
+    /**
+     * Releases the tables that did finish - each holds a temp file - and hands the failure on.
+     */
+    private static RuntimeException closing(List<Future<TableData>> results, RuntimeException failure) {
+        for (Future<TableData> result : results) {
+            try {
+                if (result.isDone() && !result.isCancelled() && result.get() != null) {
+                    result.get().close();
+                }
+            } catch (Exception ignored) {
+                // Already failing; a table that cannot be released must not hide the reason.
+            }
+        }
+        return failure;
+    }
+
+    private static CsvReader<CsvRecord> entryReader(ZipFile zipFile, ZipEntry entry, String delimiter)
+            throws IOException {
+        InputStream in = zipFile.getInputStream(entry);
+        return CsvDialect.reader(new InputStreamReader(in, StandardCharsets.UTF_8), delimiter);
+    }
+
+    private static List<String> supportedEntryNames(ZipFile zipFile) {
+        List<String> names = new ArrayList<>();
+        Enumeration<? extends ZipEntry> entries = zipFile.entries();
+        while (entries.hasMoreElements()) {
+            ZipEntry entry = entries.nextElement();
+            if (!entry.isDirectory() && CsvDialect.isSupportedEntry(entry.getName())) {
+                names.add(entry.getName());
+            }
+        }
+        return names;
+    }
+
+    /**
+     * One delimited file, or its tables when the settings ask for all of them.
+     */
     public TableData readFile(File file, TableReadSpec spec) {
         if (spec.allTables()) {
             Map<String, TableData> tables = readArchive(file, spec, null);
@@ -65,7 +87,9 @@ public class DelimitedTableReaderBO extends TableReaderSupport {
         }
     }
 
-    /** The archive's tables by name, or the single merged table where a merge is configured. */
+    /**
+     * The archive's tables by name, or the single merged table where a merge is configured.
+     */
     public Map<String, TableData> readArchive(File file, TableReadSpec spec, SheetMergeResultDTO mergeConfig) {
         if (SheetMergePlan.requested(mergeConfig)) {
             TableData merged = mergeArchive(file, spec, mergeConfig);
@@ -139,20 +163,6 @@ public class DelimitedTableReaderBO extends TableReaderSupport {
         } finally {
             executor.shutdownNow();
         }
-    }
-
-    /** Releases the tables that did finish - each holds a temp file - and hands the failure on. */
-    private static RuntimeException closing(List<Future<TableData>> results, RuntimeException failure) {
-        for (Future<TableData> result : results) {
-            try {
-                if (result.isDone() && !result.isCancelled() && result.get() != null) {
-                    result.get().close();
-                }
-            } catch (Exception ignored) {
-                // Already failing; a table that cannot be released must not hide the reason.
-            }
-        }
-        return failure;
     }
 
     private TableData readEntry(
@@ -230,9 +240,9 @@ public class DelimitedTableReaderBO extends TableReaderSupport {
         // Created only once the columns are known, so the spill file can store rows positionally
         // instead of repeating every column name on every record.
         TableData tableData = createTable(columns, spec);
-        try (ShardedRowProfiler profiler = spec.profile()
+        try (ShardedRowProfiler profiler = spec.isProfile()
                 ? profiles.rowProfiler(columns, source, profileWorkers,
-                        rowReporter(spec, table, position, total, columns))
+                rowReporter(spec, table, position, total, columns))
                 : null) {
             if (!spec.hasHeader() && !spec.isFull(0)) {
                 appendRow(tableData, columns.size(), firstRecord, spec, profiler);
@@ -297,14 +307,14 @@ public class DelimitedTableReaderBO extends TableReaderSupport {
             Log.infof("Merged ZIP CSV tables into %d rows and %d columns",
                     merged.longSize(), merged.getColumns().size());
 
-            if (spec.preview()) {
-                TableData collapsed = merges.collapse(merged, plan.uidColumn(), spec.maxRows());
+            if (spec.isPreview()) {
+                TableData collapsed = merges.collapse(merged, plan.uidColumn(), spec.getMaxRows());
                 if (collapsed != merged) {
                     merged.close();
                 }
                 merged = collapsed;
             }
-            return spec.profile() ? profiles.enrich(merged, sourceName(file, mergedTableName())) : merged;
+            return spec.isProfile() ? profiles.enrich(merged, sourceName(file, mergedTableName())) : merged;
         } catch (IOException e) {
             Log.warnf(e, "Could not read ZIP file: %s", file.getAbsolutePath());
             return null;
@@ -348,7 +358,9 @@ public class DelimitedTableReaderBO extends TableReaderSupport {
                 table.name(), appended, skipped);
     }
 
-    /** The tables an archive offers, with the columns each of them declares. */
+    /**
+     * The tables an archive offers, with the columns each of them declares.
+     */
     private Map<String, ArchiveTable> readHeaders(ZipFile zipFile, TableReadSpec spec) {
         Map<String, ArchiveTable> tables = new LinkedHashMap<>();
         for (String entryName : supportedEntryNames(zipFile)) {
@@ -374,25 +386,9 @@ public class DelimitedTableReaderBO extends TableReaderSupport {
         return tables;
     }
 
-    private static CsvReader<CsvRecord> entryReader(ZipFile zipFile, ZipEntry entry, String delimiter)
-            throws IOException {
-        InputStream in = zipFile.getInputStream(entry);
-        return CsvDialect.reader(new InputStreamReader(in, StandardCharsets.UTF_8), delimiter);
-    }
-
-    private static List<String> supportedEntryNames(ZipFile zipFile) {
-        List<String> names = new ArrayList<>();
-        Enumeration<? extends ZipEntry> entries = zipFile.entries();
-        while (entries.hasMoreElements()) {
-            ZipEntry entry = entries.nextElement();
-            if (!entry.isDirectory() && CsvDialect.isSupportedEntry(entry.getName())) {
-                names.add(entry.getName());
-            }
-        }
-        return names;
-    }
-
-    /** One delimited table inside an archive, as far as its header row describes it. */
+    /**
+     * One delimited table inside an archive, as far as its header row describes it.
+     */
     private record ArchiveTable(String entryName, String name, List<String> columns, boolean hasHeader) {
     }
 }

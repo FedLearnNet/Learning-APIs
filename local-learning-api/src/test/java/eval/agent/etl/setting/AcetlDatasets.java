@@ -1,8 +1,8 @@
 package eval.agent.etl.setting;
 
 import bio.cosy.feddb.local.api.importer.extract.SheetMergeResultDTO;
-
 import eval.agent.etl.pojo.AcetlDataset;
+
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -19,6 +19,11 @@ import java.util.stream.Stream;
  */
 public final class AcetlDatasets {
 
+    /**
+     * The file the US-130 sites are harmonized onto, and its key.
+     */
+    public static final String HARMONIZATION_REFERENCE = "/connectors/clinic_001.csv";
+    public static final String HARMONIZATION_KEY = "patient_nbr";
     private static final String US_130_SCHEMA_ID = "c4877033-3619-47c2-bf7d-37f48a2934b3";
     // Root ids of datamodeler-imports: the 78 GDC fields of the ground truth, all 736, and the 8 OMOP tables of the benchmark
     private static final String GDC_SCHEMA_ID = "5e9db229-c847-50b6-925f-78c9681faed9";
@@ -26,10 +31,6 @@ public final class AcetlDatasets {
     private static final String OMOP_SCHEMA_ID = "95fae617-4fb5-5847-a811-e8fc2812afe3";
     private static final String GDC = "/eval/gdc";
     private static final String SYNTHEA = "/eval/synthea-omop";
-
-    /** The file the US-130 sites are harmonized onto, and its key. */
-    public static final String HARMONIZATION_REFERENCE = "/connectors/clinic_001.csv";
-    public static final String HARMONIZATION_KEY = "patient_nbr";
 
     private AcetlDatasets() {
     }
@@ -52,7 +53,9 @@ public final class AcetlDatasets {
         return Stream.of(2, 3, 4, 5).map(site -> site(site, "/eval/us-130/ground-truth-harmonization/site_%02d.csv")).toList();
     }
 
-    /** The datasets of the benchmarks, only those -Deval.datasets names if given. */
+    /**
+     * The datasets of the benchmarks, only those -Deval.datasets names if given.
+     */
     public static List<AcetlDataset> selected(List<AcetlDataset> datasets, String... benchmarks) {
         List<String> names = Arrays.stream(System.getProperty("eval.datasets", "").split(",")).map(String::strip)
                 .filter(name -> !name.isEmpty()).toList();

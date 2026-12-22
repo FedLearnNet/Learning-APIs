@@ -17,7 +17,8 @@ import org.junit.jupiter.api.Test;
 import java.time.LocalDateTime;
 import java.util.Map;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Verifies that queryRetryTime is enforced: PermissionBO.getQueryRetryTimeByCohort() returns the
@@ -27,20 +28,15 @@ import static org.junit.jupiter.api.Assertions.*;
 @QuarkusTest
 public class QueryRetryTimeTest {
 
+    private static final String USER_ID = "retrytestuser";
     @Inject
     PermissionAO permissionAO;
-
     @Inject
     PermissionBO permissionBO;
-
     @Inject
     QueryAO queryAO;
-
     @Inject
     CohortAO cohortAO;
-
-    private static final String USER_ID = "retrytestuser";
-
     private Long cohortId;
 
     // -------------------------------------------------------------------------

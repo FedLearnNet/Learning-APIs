@@ -1,12 +1,13 @@
 package bio.cosy.feddb.local.api.importer.functions;
 
+import bio.cosy.feddb.core.helper.JacksonHelper;
 import bio.cosy.feddb.local.api.importer.functions.managed.AbstractManagedFunction;
 import bio.cosy.feddb.local.api.importer.transformer.ConnectorTransformerDTO;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.NotFoundException;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -16,10 +17,21 @@ import java.util.Map;
 @ApplicationScoped
 public class FunctionRunnerBO {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JacksonHelper.newJsonMapper();
 
     @Inject
     FunctionRegistry registry;
+
+    private static String text(Object value) {
+        if (!(value instanceof Map || value instanceof Collection)) {
+            return String.valueOf(value);
+        }
+        try {
+            return JSON.writeValueAsString(value);
+        } catch (JacksonException e) {
+            return String.valueOf(value);
+        }
+    }
 
     public boolean exists(String moduleName, String methodName) {
         return registry.get(moduleName, methodName).isPresent();
@@ -82,17 +94,6 @@ public class FunctionRunnerBO {
                 .orElseThrow(() -> new NotFoundException(
                         "Function not found: " + moduleName + "/" + methodName
                 ));
-    }
-
-    private static String text(Object value) {
-        if (!(value instanceof Map || value instanceof Collection)) {
-            return String.valueOf(value);
-        }
-        try {
-            return JSON.writeValueAsString(value);
-        } catch (JsonProcessingException e) {
-            return String.valueOf(value);
-        }
     }
 
     private Map<String, String> toStringMap(Map<String, Object> mapping) {

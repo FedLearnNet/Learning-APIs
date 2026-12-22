@@ -2,9 +2,9 @@ package bio.cosy.feddb.local.api.query.builder;
 
 import bio.cosy.feddb.core.api.datamodler.datatype.DataTypes;
 import bio.cosy.feddb.core.api.query.QueryOperatorTypes;
+import bio.cosy.feddb.core.api.query.QueryRejectedException;
 import bio.cosy.feddb.core.api.query.item.QueryItemDTO;
 import bio.cosy.feddb.core.api.query.item.TimeFilterDTO;
-import bio.cosy.feddb.core.api.query.QueryRejectedException;
 import jakarta.enterprise.context.ApplicationScoped;
 import org.apache.commons.lang3.BooleanUtils;
 
@@ -18,11 +18,15 @@ import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 import java.util.stream.Collectors;
 
-/** Writes operator and value of a condition as SQL; values become parsed literals, never raw SQL. */
+/**
+ * Writes operator and value of a condition as SQL; values become parsed literals, never raw SQL.
+ */
 @ApplicationScoped
 public class QueryPredicateBO {
 
-    /** Column of patient_data holding values of the data type. */
+    /**
+     * Column of patient_data holding values of the data type.
+     */
     public String columnSql(DataTypes dataType) {
         return switch (dataType) {
             case STRING, CATEGORICAL -> "value_string";
@@ -35,7 +39,9 @@ public class QueryPredicateBO {
         };
     }
 
-    /** Typed column, falling back to value_string when it holds a number. */
+    /**
+     * Typed column, falling back to value_string when it holds a number.
+     */
     public String numericValueSql(DataTypes dataType) {
         String parsed = "CASE WHEN btrim(value_string) ~ '" + QueryValueHelper.NUMBER + "' THEN btrim(value_string)::numeric END";
         return switch (dataType) {
@@ -46,7 +52,9 @@ public class QueryPredicateBO {
         };
     }
 
-    /** Number comparison of the value with the leaf value. */
+    /**
+     * Number comparison of the value with the leaf value.
+     */
     public String comparisonSql(QueryItemDTO leaf, String valueSql) {
         if (!leaf.getOperator().isComparison()) {
             throw new QueryRejectedException(leaf.getOperator() + " cannot compare a number");
@@ -54,7 +62,9 @@ public class QueryPredicateBO {
         return valueSql + " " + leaf.getOperator().getSqlOperator() + " " + literal(DataTypes.FLOAT, leaf.getValue());
     }
 
-    /** Operator of the leaf applied to the value, typed by the column. */
+    /**
+     * Operator of the leaf applied to the value, typed by the column.
+     */
     public String operatorSql(QueryItemDTO leaf, DataTypes dataType, String valueSql) {
         QueryOperatorTypes operator = leaf.getOperator();
         String value = leaf.getValue();
@@ -69,12 +79,15 @@ public class QueryPredicateBO {
                     .map(String::trim)
                     .map(item -> literal(dataType, item))
                     .collect(Collectors.joining(", ")) + ")";
-            case HAS_CHANGED, CHANGED_FROM, CHANGED_TO -> throw new QueryRejectedException(operator + " requires valueMode DELTA");
+            case HAS_CHANGED, CHANGED_FROM, CHANGED_TO ->
+                    throw new QueryRejectedException(operator + " requires valueMode DELTA");
             default -> sql + literal(dataType, value);
         };
     }
 
-    /** Condition for a change between previous and current value. */
+    /**
+     * Condition for a change between previous and current value.
+     */
     public String changeSql(QueryItemDTO leaf, DataTypes dataType, String currentSql, String previousSql) {
         String changed = currentSql + " IS DISTINCT FROM " + previousSql;
         return switch (leaf.getOperator()) {
@@ -84,7 +97,9 @@ public class QueryPredicateBO {
         };
     }
 
-    /** " AND ..." on visit_timestamp, empty for anytime. */
+    /**
+     * " AND ..." on visit_timestamp, empty for anytime.
+     */
     public String timeFilterSql(TimeFilterDTO timeFilter) {
         if (timeFilter == null) {
             return "";
@@ -107,7 +122,8 @@ public class QueryPredicateBO {
                 case INT -> Long.toString(Long.parseLong(text));
                 case FLOAT -> floatLiteral(text);
                 // only true and false in any case, IllegalArgumentException otherwise
-                case BOOLEAN -> BooleanUtils.toBooleanObject(text.toLowerCase(Locale.ROOT), "true", "false", null).toString();
+                case BOOLEAN ->
+                        BooleanUtils.toBooleanObject(text.toLowerCase(Locale.ROOT), "true", "false", null).toString();
                 case DATE -> "'" + LocalDate.parse(text) + "'";
                 case DATE_TIME -> "'" + dateTimeLiteral(text) + "'";
                 case STRING, CATEGORICAL, FILE -> "'" + value.replace("'", "''") + "'";

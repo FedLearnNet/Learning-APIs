@@ -6,11 +6,7 @@ import bio.cosy.feddb.local.api.importer.functions.FunctionParameterUsage;
 import bio.cosy.feddb.local.api.importer.functions.managed.PatientFunctionExecutionContext;
 import jakarta.enterprise.context.ApplicationScoped;
 
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 /**
  * Derives the four-level dosage-change category ({@code No}, {@code Steady},
@@ -130,8 +126,8 @@ public class PatientDosageTrendFunction extends AbstractPatientDerivedValueFunct
         }
         dosed.sort(Comparator
                 .comparing((Prescription prescription) -> BuiltInFunctionSupport.isBlank(prescription.order())
-                        ? null
-                        : BuiltInFunctionSupport.normalizeCodeKey(prescription.order()).strip(),
+                                ? null
+                                : BuiltInFunctionSupport.normalizeCodeKey(prescription.order()).strip(),
                         Comparator.nullsLast(Comparator.naturalOrder()))
                 .thenComparingInt(Prescription::index));
 

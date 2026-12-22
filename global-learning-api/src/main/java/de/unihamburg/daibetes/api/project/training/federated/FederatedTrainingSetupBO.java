@@ -17,7 +17,6 @@ import bio.cosy.feddb.core.execution.run.types.RunStatusTypes;
 import bio.cosy.feddb.core.services.controller.CreateFLLearningRelayServerRequestDTO;
 import bio.cosy.feddb.core.services.controller.CreateFLLearningRelayServerResponseDTO;
 import bio.cosy.feddb.core.services.controller.RelayServerAppVersions;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import de.unihamburg.daibetes.api.app.version.FederatedAppVersionEntity;
 import de.unihamburg.daibetes.api.feddbclient.FLNetClientBroadcastBO;
 import de.unihamburg.daibetes.api.project.ProjectAO;
@@ -47,6 +46,7 @@ import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.NotAllowedException;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.eclipse.microprofile.rest.client.inject.RestClient;
+import tools.jackson.databind.ObjectMapper;
 
 import java.security.SecureRandom;
 import java.util.*;
@@ -334,11 +334,6 @@ public class FederatedTrainingSetupBO {
         }
     }
 
-    // Relay slot per clinic, and the coordinator slot for the platform's aggregator if it coordinates.
-    private record RelaySetup(Map<String, FederatedLearningRelayInfoDTO> clinics,
-                              FederatedLearningRelayInfoDTO platform) {
-    }
-
     // The relay run of the step if its app learns across clinics.
     private RelaySetup setupRelay(ExecutionExperimentEntity experiment, ExecutionRunEntity run, ExecutionRunStepEntity step) {
         FederatedAppVersionEntity appVersion = step.getWorkflowNode().getToolVersion();
@@ -384,5 +379,10 @@ public class FederatedTrainingSetupBO {
         Log.infof("Relay run of step %d: %d clinics, %d client slots (platform coordinates=%b)",
                 step.getId(), participants.size(), clients, platform);
         return new RelaySetup(relays, platform ? coordinatorSlot : null);
+    }
+
+    // Relay slot per clinic, and the coordinator slot for the platform's aggregator if it coordinates.
+    private record RelaySetup(Map<String, FederatedLearningRelayInfoDTO> clinics,
+                              FederatedLearningRelayInfoDTO platform) {
     }
 }

@@ -1,18 +1,14 @@
 package bio.cosy.feddb.local.api.cohort.patient.export;
 
-import bio.cosy.feddb.core.api.project.PatientDataExportConfigDTO;
-import bio.cosy.feddb.core.api.project.PatientExportFeatureDTO;
-import bio.cosy.feddb.core.api.project.PatientExportFilterDTO;
-import bio.cosy.feddb.core.api.project.ProjectDetailDTO;
-import bio.cosy.feddb.core.api.project.SelectedDataIdsDTO;
+import bio.cosy.feddb.core.api.project.*;
 import bio.cosy.feddb.local.api.cohort.patient.PatientAO;
 import bio.cosy.feddb.local.api.cohort.patient.PatientEntity;
 import bio.cosy.feddb.local.api.cohort.patient.dataentry.PatientDataEntryBO;
 import bio.cosy.feddb.local.api.cohort.patient.dataentry.PatientDataEntryExportDTO;
 import bio.cosy.feddb.local.api.cohort.patient.tools.PatientToolBO;
-import bio.cosy.feddb.local.execution.run.ExecutionRunDTO;
 import bio.cosy.feddb.local.api.cohort.patient.tools.PatientToolRunType;
 import bio.cosy.feddb.local.api.learning.project.LearningProjectBO;
+import bio.cosy.feddb.local.execution.run.ExecutionRunDTO;
 import io.quarkus.logging.Log;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.smallrye.mutiny.Uni;
@@ -142,11 +138,11 @@ public class PatientDataExportBO {
 
         List<String> externalPatientIds = filter.getExternalPatientIds() == null ? null
                 : filter.getExternalPatientIds().stream()
-                        .filter(Objects::nonNull)
-                        .map(String::trim)
-                        .filter(id -> !id.isEmpty())
-                        .distinct()
-                        .toList();
+                .filter(Objects::nonNull)
+                .map(String::trim)
+                .filter(id -> !id.isEmpty())
+                .distinct()
+                .toList();
         if (externalPatientIds != null && externalPatientIds.isEmpty()) {
             externalPatientIds = null;
         }

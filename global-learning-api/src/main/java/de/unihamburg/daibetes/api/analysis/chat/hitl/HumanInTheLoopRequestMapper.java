@@ -24,6 +24,8 @@ public interface HumanInTheLoopRequestMapper extends BaseMapper<HumanInTheLoopRe
     @Mappings({
             @Mapping(target = "question", source = "request"),
             @Mapping(target = "timestamp", source = "createdAt"),
+            @Mapping(target = "type", ignore = true),
+            @Mapping(target = "options", ignore = true)
     })
     HumanInTheLoopDTO entityToHITLDto(HumanInTheLoopRequestEntity entity);
 

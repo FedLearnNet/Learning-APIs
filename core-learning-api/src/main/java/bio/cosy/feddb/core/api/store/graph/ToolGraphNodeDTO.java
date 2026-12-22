@@ -17,6 +17,6 @@ public class ToolGraphNodeDTO {
     private List<ModelDTO> models = new ArrayList<>();
 
     public ToolGraphNodeDTO(FederatedAppDetailDTO app) {
-        this.app = app;
+        this(app, new ArrayList<>());
     }
 }

@@ -33,6 +33,24 @@ public class ImportProgressTracker {
     @OnOverflow(OnOverflow.Strategy.DROP)
     Emitter<ImportEventDTO> progressEmitter;
 
+    private static void replace(ImportProgressDTO progress, ImportTableDTO table) {
+        List<ImportTableDTO> tables = new ArrayList<>(progress.getTables());
+        int index = -1;
+        for (int position = 0; position < tables.size(); position++) {
+            if (tables.get(position).getName().equals(table.getName())) {
+                index = position;
+                break;
+            }
+        }
+        if (index < 0) {
+            tables.add(table);
+        } else {
+            tables.set(index, table);
+        }
+        tables.sort(Comparator.comparingInt(ImportTableDTO::getPosition));
+        progress.setTables(tables);
+    }
+
     public void start(String importId, Long cohortId, Long connectorId, String fileName, Long fileSize) {
         if (importId == null || importId.isBlank()) {
             return;
@@ -110,7 +128,6 @@ public class ImportProgressTracker {
         return importId == null ? null : terminalEvents.get(importId);
     }
 
-
     public List<ImportProgressDTO> forCohort(Long cohortId, Long connectorId) {
         forget();
         return imports.values().stream()
@@ -146,24 +163,6 @@ public class ImportProgressTracker {
             terminalEvents.remove(entry.getKey());
             return true;
         });
-    }
-
-    private static void replace(ImportProgressDTO progress, ImportTableDTO table) {
-        List<ImportTableDTO> tables = new ArrayList<>(progress.getTables());
-        int index = -1;
-        for (int position = 0; position < tables.size(); position++) {
-            if (tables.get(position).getName().equals(table.getName())) {
-                index = position;
-                break;
-            }
-        }
-        if (index < 0) {
-            tables.add(table);
-        } else {
-            tables.set(index, table);
-        }
-        tables.sort(Comparator.comparingInt(ImportTableDTO::getPosition));
-        progress.setTables(tables);
     }
 
     @FunctionalInterface

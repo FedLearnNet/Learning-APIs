@@ -15,11 +15,8 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import rest.helper.RestAssuredConfigUtil;
 
-
 import static io.restassured.RestAssured.given;
-import static org.hamcrest.CoreMatchers.is;
-import static org.hamcrest.CoreMatchers.not;
-import static org.hamcrest.CoreMatchers.notNullValue;
+import static org.hamcrest.CoreMatchers.*;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasItems;
 import static org.instancio.Select.all;
@@ -30,15 +27,14 @@ import static org.instancio.Select.field;
 @TestHTTPEndpoint(PermissionService.class)
 public class PermissionServiceTest {
 
+    private static final Long TEST_COHORT_ID = 1L;
+    @Inject
+    PermissionBO permissionBO;
+
     @BeforeAll
     public static void setup() {
         RestAssuredConfigUtil.initMapper();
     }
-
-    private static final Long TEST_COHORT_ID = 1L;
-
-    @Inject
-    PermissionBO permissionBO;
 
     @Test
     @TestSecurity(user = "admin", roles = "admin")

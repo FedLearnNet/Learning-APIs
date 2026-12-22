@@ -23,7 +23,7 @@ public class OntologyDTO extends BaseDTO {
     @NotBlank
     @JsonAlias({"unique_id", "globalId"})
     private String globalId;
-    
+
     @JsonProperty("root_source")
     private String rootSource;
 }

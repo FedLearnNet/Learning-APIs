@@ -65,11 +65,11 @@ public class HarmonizationFileBO
         entity.setUploadSettings(settings);
         FileAnalysis analysis = fileAnalysisBO.analyze(file,
                 TableReadSpec.forAnalysis(settings, PREVIEW_ROWS, true, true), null, PREVIEW_ROWS);
-        if (analysis.uploadInfo().isEmpty()) {
+        if (analysis.getUploadInfo().isEmpty()) {
             throw new BadRequestException("The file contains no readable tabular data");
         }
-        entity.setUploadInfo(analysis.uploadInfo());
-        entity.setPreviewData(analysis.previewData());
+        entity.setUploadInfo(analysis.getUploadInfo());
+        entity.setPreviewData(analysis.getPreviewData());
         return mapper.entityToDetailDto(entity);
     }
 
@@ -82,7 +82,7 @@ public class HarmonizationFileBO
 
     public Map<String, ColumnProfile> profilesByName(Long id, String keycloakId) {
         return profiles(id, keycloakId).stream()
-                .collect(Collectors.toMap(ColumnProfile::name, Function.identity(), (a, b) -> a, LinkedHashMap::new));
+                .collect(Collectors.toMap(ColumnProfile::getName, Function.identity(), (a, b) -> a, LinkedHashMap::new));
     }
 
     public List<Map<String, Object>> rows(Long id, SheetMergeResultDTO mergeConfig) {
@@ -103,7 +103,7 @@ public class HarmonizationFileBO
         List<ColumnProfile> profiles = profiles(id, keycloakId);
         return IntStream.range(0, rows).mapToObj(row -> {
             Map<String, Object> sample = new LinkedHashMap<>();
-            profiles.forEach(profile -> sample.put(profile.name(), HarmonizationProfileHelper.sampleValue(profile, random)));
+            profiles.forEach(profile -> sample.put(profile.getName(), HarmonizationProfileHelper.sampleValue(profile, random)));
             return sample;
         }).toList();
     }

@@ -2,8 +2,8 @@ package de.unihamburg.daibetes.execution.federation;
 
 import bio.cosy.feddb.core.api.project.ProjectStatus;
 import bio.cosy.feddb.core.base.BaseDTO;
-import bio.cosy.feddb.core.execution.run.types.RunStatusTypes;
 import bio.cosy.feddb.core.execution.run.types.FederatedParticipantType;
+import bio.cosy.feddb.core.execution.run.types.RunStatusTypes;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 

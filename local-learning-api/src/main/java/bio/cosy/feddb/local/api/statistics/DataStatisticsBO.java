@@ -22,6 +22,23 @@ public class DataStatisticsBO {
     @Inject
     CohortMemberAuthBO cohortMemberAuthBO;
 
+    private static <T> Collection<T> safeCollection(Collection<T> values) {
+        return values == null ? Collections.emptyList() : values;
+    }
+
+    private static String mapColumnType(DataTypes dataType) {
+        if (dataType == null) {
+            return "TEXT";
+        }
+        return switch (dataType) {
+            case INT -> "INTEGER";
+            case FLOAT -> "NUMBER";
+            case BOOLEAN -> "BOOLEAN";
+            case DATE, DATE_TIME -> "DATETIME";
+            case STRING, FILE, CATEGORICAL -> "TEXT";
+        };
+    }
+
     public LocalDataStatisticsDTO getStatisticsForAll() {
         List<CohortEntity> cohorts = cohortAO.listAll();
         return getStatisticsForCohorts(cohorts);
@@ -102,23 +119,6 @@ public class DataStatisticsBO {
         statistics.setPatientIds(new ArrayList<>(patientIds));
         statistics.setCohortIds(new ArrayList<>(cohortIds));
         return statistics;
-    }
-
-    private static <T> Collection<T> safeCollection(Collection<T> values) {
-        return values == null ? Collections.emptyList() : values;
-    }
-
-    private static String mapColumnType(DataTypes dataType) {
-        if (dataType == null) {
-            return "TEXT";
-        }
-        return switch (dataType) {
-            case INT -> "INTEGER";
-            case FLOAT -> "NUMBER";
-            case BOOLEAN -> "BOOLEAN";
-            case DATE, DATE_TIME -> "DATETIME";
-            case STRING, FILE, CATEGORICAL -> "TEXT";
-        };
     }
 
 }

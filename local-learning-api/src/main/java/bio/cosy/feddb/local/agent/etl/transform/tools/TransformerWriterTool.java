@@ -16,8 +16,8 @@ import bio.cosy.feddb.local.api.importer.transformer.code.check.CodeTransformerC
 import bio.cosy.feddb.local.api.importer.transformer.code.runner.CodeTransformerContainerBO;
 import bio.cosy.feddb.local.api.importer.transformer.code.runner.CodeTransformerRequestBO;
 import bio.cosy.feddb.local.api.importer.transformer.code.runner.CodeTransformerSampleDTO;
-import bio.cosy.feddb.local.api.importer.validation.ConnectorValidationBO;
 import bio.cosy.feddb.local.api.importer.transformer.code.save.CodeTransformerSaveDTO;
+import bio.cosy.feddb.local.api.importer.validation.ConnectorValidationBO;
 import bio.cosy.feddb.local.api.schema.LocalSchemaNodeDTO;
 import dev.langchain4j.agent.tool.P;
 import dev.langchain4j.agent.tool.Tool;
@@ -28,12 +28,7 @@ import jakarta.inject.Inject;
 
 import java.time.Duration;
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
+import java.util.*;
 import java.util.concurrent.CancellationException;
 import java.util.stream.Collectors;
 
@@ -101,7 +96,7 @@ public class TransformerWriterTool {
             return CodeTransformerCheckResultDTO.failed(null, rejected);
         }
         try {
-            containerBO.start(context.keycloakId());
+            containerBO.start(context.getKeycloakId());
         } catch (RuntimeException e) {
             unavailable = "The code runner could not be started: " + e.getMessage();
             return CodeTransformerCheckResultDTO.failed(null, unavailable);
@@ -111,7 +106,7 @@ public class TransformerWriterTool {
         request.setBody(body);
         request.setGoal(goal);
         request.setData(data(mode, inputColumns));
-        CodeTransformerCheckResultDTO result = requestBO.check(request, context.keycloakId());
+        CodeTransformerCheckResultDTO result = requestBO.check(request, context.getKeycloakId());
         if (Boolean.TRUE.equals(result.getIsSuccess())) {
             List<CodeTransformerSampleDTO> samples = result.getSamples() == null ? List.of() : result.getSamples();
             if (onlyEmptyResults(samples)) {
@@ -150,7 +145,7 @@ public class TransformerWriterTool {
         request.setGoal(checked.getGoal());
         request.setData(checked.getData());
         try {
-            saved = codeTransformerBO.save(request, context.keycloakId());
+            saved = codeTransformerBO.save(request, context.getKeycloakId());
         } catch (RuntimeException e) {
             return SavedCodeTransformer.failed("Saving failed: " + e.getMessage());
         }
@@ -216,7 +211,7 @@ public class TransformerWriterTool {
         if (mode == FunctionExecutionMode.CELL && inputColumns.size() > 1) {
             return "A CELL transformer reads exactly one column, use ROW to combine several";
         }
-        if (mode == FunctionExecutionMode.PATIENT && context.patientIdColumn() == null) {
+        if (mode == FunctionExecutionMode.PATIENT && context.getPatientIdColumn() == null) {
             return "PATIENT needs the patient id column, which is not known; use ROW";
         }
         return null;
@@ -226,9 +221,9 @@ public class TransformerWriterTool {
         List<Map<String, Object>> rows = sample.getRows().stream().filter(Objects::nonNull).toList();
         if (mode != FunctionExecutionMode.PATIENT) {
             rows = new ArrayList<>(rows);
-            rows.addAll(TransformerHelper.valueRows(sample, inputColumns, context.fileProfiles(), null));
+            rows.addAll(TransformerHelper.valueRows(sample, inputColumns, context.getFileProfiles(), null));
         } else {
-            String patientIdColumn = context.patientIdColumn();
+            String patientIdColumn = context.getPatientIdColumn();
             rows = rows.stream()
                     .filter(row -> row.get(patientIdColumn) != null)
                     .collect(Collectors.groupingBy(row -> row.get(patientIdColumn), LinkedHashMap::new, Collectors.toList()))
@@ -276,7 +271,7 @@ public class TransformerWriterTool {
                     : code.getReturnKeys().getFirst();
             transformer.setReturnMapping(new LinkedHashMap<>(Map.of(returnKey, mappedColumn)));
         }
-        TransformerListTool.configure(transformer, code, context.patientIdColumn());
+        TransformerListTool.configure(transformer, code, context.getPatientIdColumn());
         return new SavedCodeTransformer(true, "Saved and built '" + code.getName() + "'", transformer, mappedColumn);
     }
 }

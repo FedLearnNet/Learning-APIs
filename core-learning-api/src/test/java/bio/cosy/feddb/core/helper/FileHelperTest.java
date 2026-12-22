@@ -19,6 +19,18 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class FileHelperTest {
 
+    private static byte[] zip(Map<String, String> entries) throws IOException {
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        try (ZipOutputStream zip = new ZipOutputStream(bytes)) {
+            for (Map.Entry<String, String> entry : entries.entrySet()) {
+                zip.putNextEntry(new ZipEntry(entry.getKey()));
+                zip.write(entry.getValue().getBytes(StandardCharsets.UTF_8));
+                zip.closeEntry();
+            }
+        }
+        return bytes.toByteArray();
+    }
+
     @Test
     void unzipExtractsFilesIncludingNestedOnes() throws IOException {
         Path dir = Files.createTempDirectory("unzip");
@@ -54,17 +66,5 @@ class FileHelperTest {
 
         assertEquals(List.of(dir.resolve("data.csv").toFile()), files);
         assertEquals("a,b\n1,2\n", Files.readString(dir.resolve("data.csv")));
-    }
-
-    private static byte[] zip(Map<String, String> entries) throws IOException {
-        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-        try (ZipOutputStream zip = new ZipOutputStream(bytes)) {
-            for (Map.Entry<String, String> entry : entries.entrySet()) {
-                zip.putNextEntry(new ZipEntry(entry.getKey()));
-                zip.write(entry.getValue().getBytes(StandardCharsets.UTF_8));
-                zip.closeEntry();
-            }
-        }
-        return bytes.toByteArray();
     }
 }

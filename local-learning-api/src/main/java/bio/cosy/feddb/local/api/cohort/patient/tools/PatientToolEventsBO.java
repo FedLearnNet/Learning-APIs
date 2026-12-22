@@ -6,7 +6,9 @@ import jakarta.enterprise.event.Observes;
 import jakarta.enterprise.event.TransactionPhase;
 import jakarta.inject.Inject;
 
-/** What happens to the runs of patient tools. */
+/**
+ * What happens to the runs of patient tools.
+ */
 @ApplicationScoped
 public class PatientToolEventsBO {
 

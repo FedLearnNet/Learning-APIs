@@ -1,11 +1,11 @@
 package rest;
 
-import bio.cosy.feddb.core.api.datamodler.schema.SchemaStructureDTO;
 import bio.cosy.feddb.core.api.app.FederatedAppDetailDTO;
+import bio.cosy.feddb.core.api.datamodler.schema.SchemaStructureDTO;
 import bio.cosy.feddb.core.security.ToolApiKeyService;
 import bio.cosy.feddb.core.services.orch.clients.ContainerServiceClient;
-import bio.cosy.feddb.core.services.orch.clients.WorkflowServiceClient;
 import bio.cosy.feddb.core.services.orch.clients.DockerServiceClient;
+import bio.cosy.feddb.core.services.orch.clients.WorkflowServiceClient;
 import bio.cosy.feddb.core.services.orch.dto.CreateContainerResponseDTO;
 import bio.cosy.feddb.core.services.orch.dto.StartWorkflowNodeDTO;
 import bio.cosy.feddb.local.api.cohort.AutoSubscriberBO;
@@ -19,14 +19,12 @@ import bio.cosy.feddb.local.api.importer.run.ConnectorRunBO;
 import bio.cosy.feddb.local.api.importer.run.ConnectorRunDTO;
 import bio.cosy.feddb.local.api.importer.run.ImportStatusEnum;
 import bio.cosy.feddb.local.config.FLNetClientConfig;
-import bio.cosy.feddb.local.services.datamodler.GlobalSchemaSubscriptionService;
 import bio.cosy.feddb.local.services.GlobalAPIStoreService;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import bio.cosy.feddb.local.services.datamodler.GlobalSchemaSubscriptionService;
 import io.quarkus.narayana.jta.QuarkusTransaction;
-import io.quarkus.test.junit.QuarkusMock;
 import io.quarkus.test.common.QuarkusTestResource;
 import io.quarkus.test.common.QuarkusTestResourceLifecycleManager;
+import io.quarkus.test.junit.QuarkusMock;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.junit.QuarkusTestProfile;
 import io.quarkus.test.junit.TestProfile;
@@ -40,6 +38,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.wait.strategy.Wait;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 import java.io.InputStream;
 import java.net.URI;
@@ -49,21 +49,13 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.UUID;
+import java.util.*;
 import java.util.concurrent.CompletionStage;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * End-to-end import through two chained app-based transformers, proving the batching contract:
@@ -91,70 +83,20 @@ public class AppTransformerBatchingE2ETest {
     private static final String CONNECTOR_PATH = "/connectors/us-130-app-transform.json";
     private static final String SCHEMA_DUMMY_PATH = "/connectors/global_schema_dummy.json";
     private static final String ETL_DATA_PATH = "/connectors/clinic_001.csv";
-
-    /** This import test must never reset or clean the developer's live learning database. */
-    public static class DatabaseResource implements QuarkusTestResourceLifecycleManager {
-        private GenericContainer<?> database;
-
-        @Override
-        public Map<String, String> start() {
-            database = new GenericContainer<>("postgres:18")
-                    .withEnv("POSTGRES_USER", "user")
-                    .withEnv("POSTGRES_PASSWORD", "password")
-                    .withEnv("POSTGRES_DB", "flnet_batching_test")
-                    .withExposedPorts(5432)
-                    .waitingFor(Wait.forLogMessage(".*database system is ready to accept connections.*\\s", 2));
-            database.start();
-            return Map.of("quarkus.datasource.jdbc.url", "jdbc:postgresql://" + database.getHost() + ":"
-                    + database.getMappedPort(5432) + "/flnet_batching_test?sslmode=disable",
-                    "quarkus.datasource.username", "user", "quarkus.datasource.password", "password");
-        }
-
-        @Override
-        public void stop() {
-            if (database != null) {
-                database.stop();
-            }
-        }
-    }
-
-    public static class AppTransformerProfile implements QuarkusTestProfile {
-        @Override
-        public Map<String, String> getConfigOverrides() {
-            return Map.of(
-                    "quarkus.oidc.enabled", "false",
-                    "flnet.global.socket.enabled", "false",
-                    "flnet.auto-subscribe." + GROUP_KEY + ".global-schema-id", GLOBAL_SCHEMA_ID,
-                    "flnet.auto-subscribe." + GROUP_KEY + ".cohort-name", COHORT_NAME,
-                    "flnet.auto-subscribe." + GROUP_KEY + ".connector-path", CONNECTOR_PATH,
-                    "flnet.auto-subscribe." + GROUP_KEY + ".etl-data-path", ETL_DATA_PATH,
-                    "flnet.auto-subscribe." + GROUP_KEY + ".add-for-user", "test",
-                    "flnet.auto-subscribe." + GROUP_KEY + ".enabled-file-watching", "false"
-            );
-        }
-    }
-
     @Inject
     AutoSubscriberBO autoSubscriberBO;
-
     @Inject
     CohortAO cohortAO;
-
     @Inject
     ConnectorBO connectorBO;
-
     @Inject
     ConnectorRunBO connectorRunBO;
-
     @Inject
     PatientBO patientBO;
-
     @Inject
     FLNetClientConfig config;
-
     @Inject
     ObjectMapper objectMapper;
-
     private TransformerAppStub transformerApps;
 
     @BeforeEach
@@ -241,7 +183,7 @@ public class AppTransformerBatchingE2ETest {
                 "Exactly one container per app transformer should be started, was "
                         + transformerApps.startedImages);
         assertEquals(List.of("test-registry/transformer-combine-rows:current",
-                "test-registry/transformer-split-rows:current"), transformerApps.startedImages,
+                        "test-registry/transformer-split-rows:current"), transformerApps.startedImages,
                 "Both transformer slugs must resolve to this platform's images");
 
         // ...and many more batches than containers, which is what proves they were reused.
@@ -287,6 +229,50 @@ public class AppTransformerBatchingE2ETest {
     }
 
     /**
+     * This import test must never reset or clean the developer's live learning database.
+     */
+    public static class DatabaseResource implements QuarkusTestResourceLifecycleManager {
+        private GenericContainer<?> database;
+
+        @Override
+        public Map<String, String> start() {
+            database = new GenericContainer<>("postgres:18")
+                    .withEnv("POSTGRES_USER", "user")
+                    .withEnv("POSTGRES_PASSWORD", "password")
+                    .withEnv("POSTGRES_DB", "flnet_batching_test")
+                    .withExposedPorts(5432)
+                    .waitingFor(Wait.forLogMessage(".*database system is ready to accept connections.*\\s", 2));
+            database.start();
+            return Map.of("quarkus.datasource.jdbc.url", "jdbc:postgresql://" + database.getHost() + ":"
+                            + database.getMappedPort(5432) + "/flnet_batching_test?sslmode=disable",
+                    "quarkus.datasource.username", "user", "quarkus.datasource.password", "password");
+        }
+
+        @Override
+        public void stop() {
+            if (database != null) {
+                database.stop();
+            }
+        }
+    }
+
+    public static class AppTransformerProfile implements QuarkusTestProfile {
+        @Override
+        public Map<String, String> getConfigOverrides() {
+            return Map.of(
+                    "quarkus.oidc.enabled", "false",
+                    "flnet.global.socket.enabled", "false",
+                    "flnet.auto-subscribe." + GROUP_KEY + ".global-schema-id", GLOBAL_SCHEMA_ID,
+                    "flnet.auto-subscribe." + GROUP_KEY + ".cohort-name", COHORT_NAME,
+                    "flnet.auto-subscribe." + GROUP_KEY + ".connector-path", CONNECTOR_PATH,
+                    "flnet.auto-subscribe." + GROUP_KEY + ".etl-data-path", ETL_DATA_PATH,
+                    "flnet.auto-subscribe." + GROUP_KEY + ".add-for-user", "test",
+                    "flnet.auto-subscribe." + GROUP_KEY + ".enabled-file-watching", "false"
+            );
+        }
+    }
+
+    /**
      * Stands in for orch-api plus the container runtime, behaving like the wrapper: it connects a
      * websocket with the API key from the container environment, waits to be told to run, applies
      * the transformation the hyper parameters describe, and uploads the result under the id it was
@@ -294,9 +280,9 @@ public class AppTransformerBatchingE2ETest {
      */
     private static class TransformerAppStub {
 
-        private final ObjectMapper mapper;
         final List<String> startedImages = new CopyOnWriteArrayList<>();
         final Map<Long, AtomicInteger> batches = new ConcurrentHashMap<>();
+        private final ObjectMapper mapper;
         private final List<WebSocket> sockets = new CopyOnWriteArrayList<>();
         /**
          * Held on purpose: an HttpClient that becomes unreachable is collected, and the JDK shuts
@@ -306,6 +292,42 @@ public class AppTransformerBatchingE2ETest {
 
         TransformerAppStub(ObjectMapper mapper) {
             this.mapper = mapper;
+        }
+
+        private static String toCsv(List<Map<String, Object>> rows) {
+            if (rows.isEmpty()) {
+                return "";
+            }
+            List<String> columns = new ArrayList<>(rows.getFirst().keySet());
+            StringBuilder csv = new StringBuilder(String.join(",", columns)).append("\n");
+            for (Map<String, Object> row : rows) {
+                List<String> cells = new ArrayList<>(columns.size());
+                for (String column : columns) {
+                    Object value = row.get(column);
+                    String cell = value == null ? "" : String.valueOf(value);
+                    cells.add(cell.contains(",") || cell.contains("\"")
+                            ? "\"" + cell.replace("\"", "\"\"") + "\"" : cell);
+                }
+                csv.append(String.join(",", cells)).append("\n");
+            }
+            return csv.toString();
+        }
+
+        private static Map<String, String> mapOf(JsonNode node) {
+            Map<String, String> map = new java.util.LinkedHashMap<>();
+            node.properties().forEach(e -> map.put(e.getKey(), e.getValue().asString()));
+            return map;
+        }
+
+        private static Optional<String> env(StartWorkflowNodeDTO dto, String key) {
+            List<String> environments = dto.getEnvironments();
+            if (environments == null) {
+                return Optional.empty();
+            }
+            return environments.stream()
+                    .filter(entry -> entry != null && entry.startsWith(key + "="))
+                    .map(entry -> entry.substring(key.length() + 1))
+                    .findFirst();
         }
 
         int totalBatches() {
@@ -337,7 +359,13 @@ public class AppTransformerBatchingE2ETest {
             return response;
         }
 
-        /** Mirrors the wrapper: one run at a time, answered with an upload echoing the run id. */
+        void closeSockets() {
+            sockets.forEach(s -> s.sendClose(WebSocket.NORMAL_CLOSURE, "done"));
+        }
+
+        /**
+         * Mirrors the wrapper: one run at a time, answered with an upload echoing the run id.
+         */
         private class AppListener implements WebSocket.Listener {
             private final Long stepId;
             private final String apiKey;
@@ -363,7 +391,7 @@ public class AppTransformerBatchingE2ETest {
                 buffer.setLength(0);
                 try {
                     JsonNode envelope = mapper.readTree(payload);
-                    if (!"START_PREDICTION".equals(envelope.path("type").asText())) {
+                    if (!"START_PREDICTION".equals(envelope.path("type").asString())) {
                         return null;
                     }
                     handleRun(envelope.path("message"));
@@ -376,7 +404,7 @@ public class AppTransformerBatchingE2ETest {
             private void handleRun(JsonNode message) throws Exception {
                 long batchId = message.path("id").asLong();
                 JsonNode hyperParams = message.path("hyperParams");
-                String delimiter = hyperParams.path("delimiter").asText("|");
+                String delimiter = hyperParams.path("delimiter").asString("|");
                 Map<String, String> inputMapping = mapOf(hyperParams.path("input_mapping"));
                 Map<String, String> returnMapping = mapOf(hyperParams.path("return_mapping"));
 
@@ -438,46 +466,6 @@ public class AppTransformerBatchingE2ETest {
                         .then()
                         .statusCode(201);
             }
-        }
-
-        private static String toCsv(List<Map<String, Object>> rows) {
-            if (rows.isEmpty()) {
-                return "";
-            }
-            List<String> columns = new ArrayList<>(rows.getFirst().keySet());
-            StringBuilder csv = new StringBuilder(String.join(",", columns)).append("\n");
-            for (Map<String, Object> row : rows) {
-                List<String> cells = new ArrayList<>(columns.size());
-                for (String column : columns) {
-                    Object value = row.get(column);
-                    String cell = value == null ? "" : String.valueOf(value);
-                    cells.add(cell.contains(",") || cell.contains("\"")
-                            ? "\"" + cell.replace("\"", "\"\"") + "\"" : cell);
-                }
-                csv.append(String.join(",", cells)).append("\n");
-            }
-            return csv.toString();
-        }
-
-        private static Map<String, String> mapOf(JsonNode node) {
-            Map<String, String> map = new java.util.LinkedHashMap<>();
-            node.properties().forEach(e -> map.put(e.getKey(), e.getValue().asText()));
-            return map;
-        }
-
-        private static Optional<String> env(StartWorkflowNodeDTO dto, String key) {
-            List<String> environments = dto.getEnvironments();
-            if (environments == null) {
-                return Optional.empty();
-            }
-            return environments.stream()
-                    .filter(entry -> entry != null && entry.startsWith(key + "="))
-                    .map(entry -> entry.substring(key.length() + 1))
-                    .findFirst();
-        }
-
-        void closeSockets() {
-            sockets.forEach(s -> s.sendClose(WebSocket.NORMAL_CLOSURE, "done"));
         }
     }
 }

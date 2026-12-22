@@ -12,14 +12,9 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
 import java.io.File;
-import java.nio.file.FileSystems;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.nio.file.StandardWatchEventKinds;
-import java.nio.file.WatchEvent;
-import java.nio.file.WatchKey;
-import java.nio.file.WatchService;
+import java.nio.file.*;
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -30,19 +25,17 @@ import java.util.concurrent.ConcurrentHashMap;
 @ApplicationScoped
 public class ImporterDataFileWatcherBO {
 
-    /** Debounce window for filesystem events — many editors save in multiple bursts. */
+    /**
+     * Debounce window for filesystem events — many editors save in multiple bursts.
+     */
     private static final long DEBOUNCE_MS = 500L;
-
+    private final Map<String, Thread> watchers = new ConcurrentHashMap<>();
     @Inject
     FileBO fileBO;
-
     @Inject
     ConnectorBO connectorBO;
-
     @Inject
     ConnectorRunBO connectorRunBO;
-
-    private final Map<String, Thread> watchers = new ConcurrentHashMap<>();
 
     public void watch(String name, String etlDataPath, Long connectorId, String keycloakId) {
         if (etlDataPath == null || etlDataPath.isBlank()) {
@@ -82,7 +75,7 @@ public class ImporterDataFileWatcherBO {
                         continue;
                     }
                     Object ctx = event.context();
-                    if (ctx instanceof Path changed && changed.getFileName().equals(file.getFileName())) {
+                    if (ctx instanceof Path changed && Objects.equals(changed.getFileName(), file.getFileName())) {
                         relevant = true;
                     }
                 }
