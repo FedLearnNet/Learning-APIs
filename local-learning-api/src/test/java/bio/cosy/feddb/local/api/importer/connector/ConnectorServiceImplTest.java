@@ -77,7 +77,7 @@ class ConnectorServiceImplTest {
         PreviewValidationRequestDTO request = new PreviewValidationRequestDTO();
         request.setCohortId(7L);
         PreviewValidationResponseDTO expected = new PreviewValidationResponseDTO();
-        when(previewValidationBO.validate(request)).thenReturn(Multi.createFrom().item(expected));
+        when(previewValidationBO.validate(request, "user-1")).thenReturn(Multi.createFrom().item(expected));
 
         ConnectorServiceImpl service = new ConnectorServiceImpl();
         service.userIdentity = userIdentity;
@@ -87,7 +87,7 @@ class ConnectorServiceImplTest {
         assertSame(expected, service.validatePreview(request)
                 .collect().first().await().indefinitely());
         verify(cohortMemberAuthBO).checkForEdit(7L, "user-1");
-        verify(previewValidationBO).validate(request);
+        verify(previewValidationBO).validate(request, "user-1");
     }
 
     @Test
