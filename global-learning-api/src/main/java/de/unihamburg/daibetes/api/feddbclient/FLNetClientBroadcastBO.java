@@ -101,19 +101,14 @@ public class FLNetClientBroadcastBO {
      * Answers a Flower SuperNode registration request on the connection it was received from.
      */
     public void sendFlowerSupernodeRegistered(final String connectionId, final FlowerSupernodeRegisteredDTO registered) {
-        FedDBClientDataDTO<FlowerSupernodeRegisteredDTO> message = new FedDBClientDataDTO<>(
-                FedDBClientTypeEnum.FLOWER_SUPERNODE_REGISTERED, registered);
-        connections.findByEndpointId(ENDPOINT_ID).stream()
-                .filter(c -> c.id().equals(connectionId))
-                .forEach(c -> {
-                    try {
-                        c.sendTextAndAwait(message);
-                        observerEmitter.emit(FLNetClientObserverEventDTO.sent(
-                                c.id(), FedDBClientTypeEnum.FLOWER_SUPERNODE_REGISTERED.name(), registered));
-                    } catch (Exception e) {
-                        logger.errorf("Failed to send Flower SuperNode registration answer to connection %s: %s", c.id(), e.getMessage());
-                    }
-                });
+        sendToConnection(connectionId, FedDBClientTypeEnum.FLOWER_SUPERNODE_REGISTERED, registered);
+    }
+
+    /** Tells a clinic that reconnected that the platform's Flower aggregator of a step of its training already finished. */
+    public void sendFlowerRunEnded(final String connectionId, final FlowerRunEndedDTO ended) {
+        logger.infof("Flower run of node %s of experiment %s ended, telling connection %s again",
+                ended.getCurrentNodeId(), ended.getGlobalUniqueExperimentId(), connectionId);
+        sendToConnection(connectionId, FedDBClientTypeEnum.FLOWER_RUN_ENDED, ended);
     }
 
     /** Tells the clinics of a training that the platform's Flower aggregator of a step finished. */
@@ -127,21 +122,19 @@ public class FLNetClientBroadcastBO {
      * Answers a relay certificate signing request on the connection it was received from.
      */
     public void sendRelayCertResponse(final String connectionId, final RelayCertSignResponseDTO response) {
-        FedDBClientDataDTO<RelayCertSignResponseDTO> fedDBClientDataDTO = new FedDBClientDataDTO<>(
-                FedDBClientTypeEnum.RELAY_CERT, response);
-        connections.findByEndpointId(ENDPOINT_ID)
-                .stream()
+        sendToConnection(connectionId, FedDBClientTypeEnum.RELAY_CERT, response);
+    }
+
+    private <T> void sendToConnection(final String connectionId, final FedDBClientTypeEnum type, final T payload) {
+        FedDBClientDataDTO<T> message = new FedDBClientDataDTO<>(type, payload);
+        connections.findByEndpointId(ENDPOINT_ID).stream()
                 .filter(c -> c.id().equals(connectionId))
                 .forEach(c -> {
                     try {
-                        c.sendTextAndAwait(fedDBClientDataDTO);
-                        observerEmitter.emit(FLNetClientObserverEventDTO.sent(
-                                c.id(),
-                                FedDBClientTypeEnum.RELAY_CERT.name(),
-                                response
-                        ));
+                        c.sendTextAndAwait(message);
+                        observerEmitter.emit(FLNetClientObserverEventDTO.sent(c.id(), type.name(), payload));
                     } catch (Exception e) {
-                        logger.errorf("Failed to send relay certificate response to connection %s: %s", c.id(), e.getMessage());
+                        logger.errorf("Failed to send %s to connection %s: %s", type, c.id(), e.getMessage());
                     }
                 });
     }

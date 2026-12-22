@@ -1,5 +1,6 @@
 package de.unihamburg.daibetes.api.project.training.federated;
 
+import bio.cosy.feddb.core.api.socket.FlowerRunEndedDTO;
 import bio.cosy.feddb.core.execution.event.ExecutionEventPublisher;
 import bio.cosy.feddb.core.execution.run.dto.FederatedRunConfigDTO;
 import bio.cosy.feddb.core.execution.run.dto.FederatedRunEnricher;
@@ -18,6 +19,7 @@ import jakarta.ws.rs.core.Response;
 import org.eclipse.microprofile.rest.client.inject.RestClient;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -80,6 +82,29 @@ public class FederatedTrainingFlowerAggregatorBO {
                 .filter(attempt -> isFlowerStep(attempt.getStep()))
                 .map(ExecutionAttemptEntity::getId)
                 .findFirst();
+    }
+
+    /**
+     * The Flower runs of these trainings whose platform aggregator finished while their step still waits for the
+     * clinics. A clinic that reconnects may have missed their end.
+     *
+     * @param globalUniqueIds the trainings a clinic reported as ongoing
+     * @return one end message per such step
+     */
+    @Transactional
+    public List<FlowerRunEndedDTO> findEndedFlowerRunsTransactional(final List<String> globalUniqueIds) {
+        if (globalUniqueIds == null || globalUniqueIds.isEmpty()) {
+            return List.of();
+        }
+        return attemptAO.<ExecutionAttemptEntity>find("from ExecutionAttemptEntity a where a.step.run.experiment.globalUniqueId in ?1"
+                        + " and a.status = ?2", globalUniqueIds, RunStatusTypes.FINISHED)
+                .stream()
+                .filter(FederatedTrainingFlowerAggregatorBO::isFlowerAggregator)
+                .filter(attempt -> isFlowerStep(attempt.getStep()) && !attempt.getStep().hasEnded())
+                .map(attempt -> new FlowerRunEndedDTO(attempt.getStep().getRun().getExperiment().getGlobalUniqueId(),
+                        attempt.getStep().getWorkflowNode().getNodeId()))
+                .distinct()
+                .toList();
     }
 
     /** Adds the aggregator to the step; it starts once the step is committed, same as any other attempt. */

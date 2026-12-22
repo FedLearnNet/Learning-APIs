@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import de.unihamburg.daibetes.api.project.training.federated.FederatedTrainingBO;
+import de.unihamburg.daibetes.api.project.training.federated.FederatedTrainingFlowerAggregatorBO;
 import de.unihamburg.daibetes.api.project.training.result.RunResultRequestBO;
 import de.unihamburg.daibetes.api.query.response.QueryResponseBO;
 import de.unihamburg.daibetes.api.query.statistics.DataStatisticsResponseBO;
@@ -50,6 +51,9 @@ public class FLNetClientWebsocketHandlerBO {
 
     @Inject
     FederatedTrainingBO federatedTrainingBO;
+
+    @Inject
+    FederatedTrainingFlowerAggregatorBO flowerAggregatorBO;
 
     @Inject
     FLNetClientBroadcastBO broadcastBO;
@@ -122,6 +126,9 @@ public class FLNetClientWebsocketHandlerBO {
         if (m.getMessageType().equals(FedDBClientTypeEnum.CURRENT_LEARNINGS)) {
             CurrentLearningClientSyncResponseDTO response = objectMapper.convertValue(m.getMessage(), CurrentLearningClientSyncResponseDTO.class);
             broadcastBO.syncLearningConnection(connectionId, response);
+            // FLOWER_RUN_ENDED is sent once; a clinic that was disconnected then gets it now.
+            flowerAggregatorBO.findEndedFlowerRunsTransactional(response.getCurrentGlobalUqLearningIds())
+                    .forEach(ended -> broadcastBO.sendFlowerRunEnded(connectionId, ended));
         }
 
         if (m.getMessageType().equals(FedDBClientTypeEnum.RUN_METRICS)) {
