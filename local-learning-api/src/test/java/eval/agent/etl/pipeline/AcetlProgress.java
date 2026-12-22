@@ -76,6 +76,12 @@ public class AcetlProgress {
         log("done, %d/%d of the ground truth correct".formatted(correct, expected));
     }
 
+    public synchronized void retry(int attempt, int attempts, String reason) {
+        nodes = 0;
+        started.clear();
+        log("attempt %d/%d: %s".formatted(attempt, attempts, reason));
+    }
+
     public synchronized void skip(String reason) {
         log("kept open: " + reason);
     }

@@ -12,8 +12,10 @@ import bio.cosy.feddb.local.api.importer.files.read.FileAnalysis;
 import bio.cosy.feddb.local.api.importer.files.read.FileAnalysisBO;
 import bio.cosy.feddb.local.api.importer.files.read.TableReadSpec;
 import bio.cosy.feddb.local.api.importer.files.table.TableData;
+import io.quarkus.narayana.jta.runtime.TransactionConfiguration;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import jakarta.transaction.Transactional;
 import jakarta.ws.rs.BadRequestException;
 import org.apache.commons.io.FileUtils;
 
@@ -108,7 +110,9 @@ public class HarmonizationFileBO
         }).toList();
     }
 
-    public ConnectorFilesDetailDTO save(List<Map<String, Object>> rows, String fileName, String keycloakId) {
+    @Transactional
+    @TransactionConfiguration(timeout = 3600)
+    public ConnectorFilesDetailDTO saveTransactional(List<Map<String, Object>> rows, String fileName, String keycloakId) {
         Path csv = PatientDataExportHelper.writeExportedRowsToTempFile(rows);
         try {
             return upload(csv.toFile(), fileName, keycloakId);

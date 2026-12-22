@@ -13,7 +13,6 @@ import eval.agent.etl.pojo.AcetlDataset;
 import eval.agent.etl.pojo.AcetlSuggestion;
 import eval.agent.etl.score.AcetlScoring;
 import eval.agent.etl.setting.AcetlDatasets;
-import io.quarkus.narayana.jta.runtime.TransactionConfiguration;
 import io.smallrye.mutiny.subscription.Cancellable;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -105,9 +104,7 @@ public class HarmonizationFileAssistant {
         return harmonizationBO.update(harmonization.getId(), harmonization, keycloakId());
     }
 
-    @Transactional
-    @TransactionConfiguration(timeout = 3600)
-    public HarmonizationResultDTO runTransactional(HarmonizationDTO harmonization) {
+    public HarmonizationResultDTO run(HarmonizationDTO harmonization) {
         return runBO.run(harmonization, keycloakId());
     }
 

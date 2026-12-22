@@ -8,6 +8,7 @@ import bio.cosy.feddb.local.api.importer.transformer.AppTransformerSessionBO;
 import bio.cosy.feddb.local.api.importer.transformer.code.runner.CodeTransformerContainerBO;
 import eval.agent.etl.harmonization.pipeline.HarmonizationFileAssistant;
 import eval.agent.etl.pipeline.AcetlProgress;
+import eval.agent.etl.pipeline.AcetlRetry;
 import eval.agent.etl.pojo.AcetlDataset;
 import eval.agent.etl.pojo.AcetlFieldResult;
 import eval.agent.etl.pojo.AcetlSuggestion;
@@ -24,6 +25,7 @@ import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -65,18 +67,18 @@ public class HarmonizationFileEvaluationTest {
         }
         Long referenceId = harmonizer.uploadTransactional(AcetlDatasets.HARMONIZATION_REFERENCE);
         List<HarmonizationTargetDTO> targets = harmonizer.targetsTransactional(referenceId);
+        List<String> failed = new ArrayList<>();
         for (AcetlDataset dataset : open) {
             progress.start(dataset.getName());
-            List<AcetlFieldResult> fields = harmonize(dataset, referenceId, targets, progress);
-            if (AcetlScoring.failed(fields)) {
-                progress.skip("the LLM failed on a column");
+            List<AcetlFieldResult> fields = AcetlRetry.evaluate(progress, () -> harmonize(dataset, referenceId, targets, progress));
+            if (fields.isEmpty()) {
+                failed.add(dataset.getName());
                 continue;
             }
             AcetlRun.append(directory, fields);
             progress.finish(fields);
         }
-        Set<String> evaluated = AcetlRun.done(directory, TASK, List.of());
-        assertTrue(open.stream().allMatch(dataset -> evaluated.contains(dataset.getName())), "Sites kept open, see the log");
+        assertTrue(failed.isEmpty(), "Kept open, see the log: " + failed);
     }
 
     @AfterEach
@@ -92,7 +94,7 @@ public class HarmonizationFileEvaluationTest {
         Map<String, ColumnProfile> sourceColumns = harmonizer.sourceColumnsTransactional(sourceId);
         AcetlSuggestion suggestion = harmonizer.suggest(created, sourceColumns, progress);
         HarmonizationDTO saved = harmonizer.saveTransactional(created, suggestion.getConnector());
-        HarmonizationResultDTO result = harmonizer.runTransactional(saved);
+        HarmonizationResultDTO result = harmonizer.run(saved);
         List<AcetlFieldResult> fields = AcetlScoring.score(TASK, dataset, suggestion, sourceColumns.keySet());
         // Every harmonized cell is compared with the one of the clinic file the site was generated from
         Map<String, Map<String, String>> original = AcetlScoring.rowsByKey(AcetlScoring.resource(dataset.getOriginalPath()));

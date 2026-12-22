@@ -43,7 +43,7 @@ public class HarmonizationRunBO {
                 transform(harmonization, harmonization.getTransformer(), source, keycloakId));
         List<Map<String, Object>> rows = new ArrayList<>(reference);
         rows.addAll(harmonized.getPreview());
-        ConnectorFilesDetailDTO file = fileBO.save(rows, harmonization.getName() + ".csv", keycloakId);
+        ConnectorFilesDetailDTO file = fileBO.saveTransactional(rows, harmonization.getName() + ".csv", keycloakId);
         return new HarmonizationResultDTO(file.getId(), rows.size(), harmonized.getRejected(), harmonized.getUnmatched(),
                 harmonized.getPreview().subList(0, Math.min(PREVIEW_ROWS, harmonized.getPreview().size())));
     }

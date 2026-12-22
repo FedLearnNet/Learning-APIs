@@ -76,13 +76,12 @@ public class HarmonizationServiceImpl implements HarmonizationService {
         return targetBO.targets(fileId, key, userIdentity.getKeycloakId());
     }
 
+    // Not transactional: the container of an app-based transformer only connects once its run is committed
     @Override
-    @Transactional
-    @TransactionConfiguration(timeout = 3600)
     public HarmonizationResultDTO run(Long id) {
         String keycloakId = userIdentity.getKeycloakId();
         HarmonizationResultDTO result = runBO.run(bo.getById(id, keycloakId), keycloakId);
-        bo.setOutputFile(id, result.getOutputFileId(), keycloakId);
+        bo.setOutputFileTransactional(id, result.getOutputFileId(), keycloakId);
         return result;
     }
 
@@ -116,16 +115,14 @@ public class HarmonizationServiceImpl implements HarmonizationService {
         assistantBO.message(id, message);
     }
 
+    // Not transactional, like run
     @Override
-    @Transactional
-    @TransactionConfiguration(timeout = 3600)
     public List<Map<String, Object>> previewTransformed(int steps, HarmonizationDTO dto) {
         return runBO.previewTransformed(dto, steps, userIdentity.getKeycloakId());
     }
 
+    // Not transactional, like run
     @Override
-    @Transactional
-    @TransactionConfiguration(timeout = 3600)
     public HarmonizationResultDTO previewHarmonized(HarmonizationDTO dto) {
         return runBO.previewHarmonized(dto, userIdentity.getKeycloakId());
     }

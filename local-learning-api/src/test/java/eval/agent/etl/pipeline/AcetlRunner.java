@@ -12,6 +12,7 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
@@ -37,20 +38,23 @@ public class AcetlRunner {
         Path directory = AcetlRun.directory(model);
         Set<String> done = AcetlRun.done(directory, MATCHING, datasets);
         AcetlProgress progress = new AcetlProgress(MATCHING, directory, datasets.size(), done.size());
+        List<String> open = new ArrayList<>();
         for (AcetlDataset dataset : datasets.stream().filter(dataset -> !done.contains(dataset.getName())).toList()) {
             progress.start(dataset.getName());
             ConnectorDTO connector = assistant.uploadTransactional(dataset);
-            AcetlSuggestion suggestion = assistant.suggest(connector, dataset, progress);
-            List<AcetlFieldResult> fields = AcetlScoring.score(MATCHING, dataset, suggestion,
-                    assistant.fileProfiles(connector).keySet());
-            if (AcetlScoring.failed(fields)) {
-                progress.skip("the LLM failed on a node");
+            List<AcetlFieldResult> fields = AcetlRetry.evaluate(progress, () -> evaluate(connector, dataset, progress));
+            if (fields.isEmpty()) {
+                open.add(dataset.getName());
                 continue;
             }
             AcetlRun.append(directory, fields);
             progress.finish(fields);
         }
-        Set<String> evaluated = AcetlRun.done(directory, MATCHING, List.of());
-        return datasets.stream().map(AcetlDataset::getName).filter(name -> !evaluated.contains(name)).toList();
+        return open;
+    }
+
+    private List<AcetlFieldResult> evaluate(ConnectorDTO connector, AcetlDataset dataset, AcetlProgress progress) {
+        AcetlSuggestion suggestion = assistant.suggest(connector, dataset, progress);
+        return AcetlScoring.score(MATCHING, dataset, suggestion, assistant.fileProfiles(connector).keySet());
     }
 }
