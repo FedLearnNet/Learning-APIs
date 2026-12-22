@@ -40,12 +40,11 @@ public interface LocalControllerFlowerService {
     Response close(@PathParam("runId") String runId);
 
     /**
-     * A Flower run to open.
+     * A Flower run to open. The controller relays it to the relay's Flower address of its own configuration.
      *
-     * @param runId        the step's Flower run
-     * @param relayAddress the relay's Flower address (host:port)
+     * @param runId the step's Flower run
      */
-    record FlowerRunOpenDTO(String runId, String relayAddress) {
+    record FlowerRunOpenDTO(String runId) {
     }
 
     /**

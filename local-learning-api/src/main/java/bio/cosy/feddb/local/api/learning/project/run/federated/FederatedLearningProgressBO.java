@@ -170,7 +170,7 @@ public class FederatedLearningProgressBO extends LearningProgressBO {
     private void openFlowerRun(final ExecutionFederationEntity federation) {
         FederatedRunConfigDTO runConfig = federation.getConfig();
         LocalControllerFlowerService.FlowerRunOpenedDTO opened = controllerFlowerService.open(
-                new LocalControllerFlowerService.FlowerRunOpenDTO(runConfig.getFlowerRunId(), runConfig.getFlowerRelayAddress()));
+                new LocalControllerFlowerService.FlowerRunOpenDTO(runConfig.getFlowerRunId()));
         if (opened == null || opened.host() == null || opened.port() == null || opened.certificate() == null) {
             throw new IllegalStateException("controller opened no listener for Flower run " + runConfig.getFlowerRunId());
         }

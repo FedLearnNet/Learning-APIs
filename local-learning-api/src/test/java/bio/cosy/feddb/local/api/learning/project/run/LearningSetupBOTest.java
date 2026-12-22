@@ -69,7 +69,6 @@ class LearningSetupBOTest {
         stubNoInputsNoTreSource(bo, step);
         FederatedRunConfigDTO config = new FederatedRunConfigDTO();
         config.setFlowerRunId("run-1");
-        config.setFlowerRelayAddress("platform.example:9142");
         config.setSuperlinkAddress("0123456789ab:8100");
         config.setCaCertificate("controller-cert");
         ExecutionFederationEntity federation = new ExecutionFederationEntity();
@@ -89,7 +88,6 @@ class LearningSetupBOTest {
         assertEquals("0123456789ab:8100", start.getConfig().getSuperlinkAddress());
         assertEquals("controller-cert", start.getConfig().getCaCertificate());
         assertNull(start.getConfig().getFlowerRunId());
-        assertNull(start.getConfig().getFlowerRelayAddress());
     }
 
     @Test

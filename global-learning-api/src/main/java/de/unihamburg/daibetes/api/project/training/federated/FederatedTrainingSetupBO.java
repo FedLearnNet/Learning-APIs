@@ -286,14 +286,10 @@ public class FederatedTrainingSetupBO {
         return clinics;
     }
 
-    // Every clinic gets the step's Flower run and the relay's Flower address instead of a relay slot; its controller
-    // passes its SuperNode's requests through the relay to the run's SuperLink. The CA and the SuperLink's certificate
+    // Every clinic gets the step's Flower run instead of a relay slot; its controller passes its SuperNode's requests
+    // through the relay (the relay's Flower address is the controller's configuration) to the run's SuperLink. The CA and the SuperLink's certificate
     // are generated here and stored on the step's federation, where the aggregator's start and its route read them.
     private Map<String, FederatedLearningRelayInfoDTO> flowerClinicSlots(ExecutionRunEntity run, ExecutionRunStepEntity step) {
-        String relayAddress = config.federatedLearning().flower().relayAddress()
-                .orElseThrow(() -> new IllegalStateException(
-                        "flnet.federated-learning.flower.relay-address is not configured; step " + step.getId()
-                                + " uses a Flower tool and needs it to reach clinics"));
         ExecutionFederationEntity federation = step.federationOrNew();
         if (federation.getFlowerCaCertificate() == null) {
             federation.setFlowerCertificates(FlowerRunCertificates.generate());
@@ -304,7 +300,6 @@ public class FederatedTrainingSetupBO {
         run.getParticipants().forEach(participant -> {
             FederatedLearningRelayInfoDTO slot = new FederatedLearningRelayInfoDTO();
             slot.setFlowerRunId(runId);
-            slot.setFlowerRelayAddress(relayAddress);
             clinics.put(participant.getParticipantId(), slot);
         });
         return clinics;

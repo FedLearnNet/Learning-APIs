@@ -141,9 +141,8 @@ class FederatedLearningProgressBOTest {
         FederatedLearningProgressBO bo = progressBO();
         FederatedRunConfigDTO flower = new FederatedRunConfigDTO();
         flower.setFlowerRunId("run-1");
-        flower.setFlowerRelayAddress("platform.example.org:9142");
         federation.setConfig(flower);
-        when(bo.controllerFlowerService.open(new LocalControllerFlowerService.FlowerRunOpenDTO("run-1", "platform.example.org:9142")))
+        when(bo.controllerFlowerService.open(new LocalControllerFlowerService.FlowerRunOpenDTO("run-1")))
                 .thenReturn(new LocalControllerFlowerService.FlowerRunOpenedDTO("0123456789ab", 8100, "controller-cert"));
 
         bo.startController(step, step.getAttempts().iterator().next());
@@ -159,7 +158,6 @@ class FederatedLearningProgressBOTest {
         FederatedLearningProgressBO bo = progressBO();
         FederatedRunConfigDTO flower = new FederatedRunConfigDTO();
         flower.setFlowerRunId("run-1");
-        flower.setFlowerRelayAddress("platform.example.org:9142");
         federation.setConfig(flower);
         when(bo.controllerFlowerService.open(any())).thenReturn(null);
         ExecutionAttemptEntity attempt = step.getAttempts().iterator().next();

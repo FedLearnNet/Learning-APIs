@@ -1,5 +1,6 @@
 package bio.cosy.feddb.core.execution.run.dto;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import lombok.Data;
 import lombok.ToString;
 
@@ -10,8 +11,11 @@ import java.util.List;
  * the app (pyfedappwrap) {@code FederatedRunConfigDTO} (which allows extra fields). Carries the channel
  * and the relay credentials the app/controller needs to join the round. The app's controller URL
  * is configured separately through its FL_RUN__CONTROLLER_COMM_URL environment variable.
+ * Unknown fields are ignored: a federation stores its config, and a field removed later (e.g. flowerRelayAddress)
+ * must not break reading the configs stored before.
  */
 @Data
+@JsonIgnoreProperties(ignoreUnknown = true)
 public class FederatedRunConfigDTO {
     private String channel;
 
@@ -29,10 +33,9 @@ public class FederatedRunConfigDTO {
     private Integer maxPolls;
     private Boolean useContainerizedController;
 
-    // Flower, a clinic only: the step's Flower run at the relay, and the relay's Flower address the clinic's
-    // controller passes the run's requests on to.
+    // Flower, a clinic only: the step's Flower run at the relay. The clinic's controller passes the run's requests on to
+    // the relay's Flower address of its own configuration.
     private String flowerRunId;
-    private String flowerRelayAddress;
 
     // Flower, a clinic only: what its SuperNode connects to, the run's listener on the clinic's controller (host:port).
     private String superlinkAddress;
