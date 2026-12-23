@@ -32,4 +32,7 @@ public class FederatedLearningRequestCohortEntity extends BaseEntity {
     @Enumerated(EnumType.STRING)
     @Column(name = "status", length = 20, nullable = false)
     private FederatedLearningRequestCohortStatus status = FederatedLearningRequestCohortStatus.PENDING;
+
+    @Column(name = "co_ownership_consent", nullable = false, columnDefinition = "boolean default false")
+    private boolean coOwnershipConsent;
 }

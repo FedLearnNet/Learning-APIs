@@ -1,16 +1,22 @@
 package de.unihamburg.daibetes.api.model.access;
 
-import bio.cosy.feddb.core.api.app.FederatedAppAuthorDTO;
 import bio.cosy.feddb.core.api.model.ModelAccess;
 import bio.cosy.feddb.core.api.model.ModelAccessDTO;
+import bio.cosy.feddb.core.api.model.ModelPublishStatus;
 import bio.cosy.feddb.core.base.BaseBo;
 import de.unihamburg.daibetes.api.app.author.FederatedAppAuthorBO;
+import de.unihamburg.daibetes.api.model.ModelAO;
+import de.unihamburg.daibetes.api.model.ModelEntity;
 import de.unihamburg.daibetes.api.model.sub.ModelSubAO;
+import de.unihamburg.daibetes.api.model.sub.ModelSubEntity;
+import de.unihamburg.daibetes.api.model.version.ModelVersionEntity;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.NotFoundException;
 
+import java.util.Collection;
 import java.util.List;
+import java.util.Objects;
 
 
 @ApplicationScoped
@@ -21,6 +27,9 @@ public class ModelAccessBO extends BaseBo<ModelAccessDTO, ModelAccessEntity, Mod
 
     @Inject
     ModelSubAO subAO;
+
+    @Inject
+    ModelAO modelAO;
 
     public List<ModelAccessDTO> getAllForModel(Long modelId) {
         return mapper.entitiesToDtos(ao.getAllForModel(modelId));
@@ -39,23 +48,62 @@ public class ModelAccessBO extends BaseBo<ModelAccessDTO, ModelAccessEntity, Mod
     }
 
     public boolean hasUserAnyRights(String keycloakId, Long modelId) {
-        return ao.byUserAnyRights(keycloakId, modelId).isPresent();
+        return keycloakId != null && ao.byUserAnyRights(keycloakId, modelId).isPresent();
+    }
+
+    public boolean canView(String keycloakId, Long modelId) {
+        return hasUserAnyRights(keycloakId, modelId)
+                || modelAO.findByIdOptional(modelId).map(ModelAccessBO::isPublished).orElse(false);
+    }
+
+    public boolean canViewSub(String keycloakId, ModelSubEntity sub) {
+        ModelVersionEntity version = sub.getModelVersion();
+        ModelEntity model = version.getModel();
+        return hasUserAnyRights(keycloakId, model.getId())
+                || (isPublished(model) && version.getPublishStatus() == ModelPublishStatus.PUBLISHED);
     }
 
     public boolean hasUserAnyRightsBySubId(String keycloakId, Long modelSubId) {
-        Long modelId = subAO.findByIdOptional(modelSubId).orElseThrow(NotFoundException::new).getModelVersion().getModel().getId();
-        return hasUserAnyRights(keycloakId, modelId);
+        return hasUserAnyRights(keycloakId, modelIdOfSub(modelSubId));
+    }
+
+    public boolean isUserOwnerBySubId(String keycloakId, Long modelSubId) {
+        return isUserOwner(keycloakId, modelIdOfSub(modelSubId));
+    }
+
+    private Long modelIdOfSub(Long modelSubId) {
+        return subAO.findByIdOptional(modelSubId).orElseThrow(NotFoundException::new).getModelVersion().getModel().getId();
+    }
+
+    private static boolean isPublished(ModelEntity model) {
+        return model.getPublishStatus() == ModelPublishStatus.PUBLISHED;
     }
 
     public void create(Long appId, Long modelId) {
-        List<FederatedAppAuthorDTO> authors = authorBO.getAllForApp(appId);
-        for (FederatedAppAuthorDTO author : authors) {
-            ModelAccessDTO access = new ModelAccessDTO();
-            access.setKeycloakId(author.getKeycloakId());
-            access.setAccess(ModelAccess.CREATED);
-            access.setModelId(modelId);
-            create(access);
-        }
+        authorBO.getAllForApp(appId).forEach(author -> createOwner(author.getKeycloakId(), modelId));
+    }
+
+    public void createOwner(String keycloakId, Long modelId) {
+        ModelAccessDTO access = new ModelAccessDTO();
+        access.setKeycloakId(keycloakId);
+        access.setAccess(ModelAccess.CREATED);
+        access.setModelId(modelId);
+        create(access);
+    }
+
+    public void createParticipants(Collection<String> keycloakIds, Long modelId) {
+        keycloakIds.stream()
+                .filter(Objects::nonNull)
+                .filter(keycloakId -> !keycloakId.isBlank())
+                .distinct()
+                .filter(keycloakId -> !hasUserAnyRights(keycloakId, modelId))
+                .forEach(keycloakId -> {
+                    ModelAccessDTO access = new ModelAccessDTO();
+                    access.setKeycloakId(keycloakId);
+                    access.setAccess(ModelAccess.PARTICIPANT);
+                    access.setModelId(modelId);
+                    create(access);
+                });
     }
 
     public ModelAccessDTO getCreator(Long modelId) {

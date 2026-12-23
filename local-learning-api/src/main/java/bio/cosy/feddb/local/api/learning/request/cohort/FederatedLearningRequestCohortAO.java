@@ -35,13 +35,15 @@ public class FederatedLearningRequestCohortAO
 
     public int decidePending(Long requestId,
                              Collection<Long> cohortIds,
-                             FederatedLearningRequestCohortStatus status) {
+                             FederatedLearningRequestCohortStatus status,
+                             boolean coOwnershipConsent) {
         if (cohortIds == null || cohortIds.isEmpty()) {
             return 0;
         }
         return update("""
                         status = ?1,
                         updatedAt = ?2,
+                        coOwnershipConsent = ?6,
                         version = version + 1
                         where request.id = ?3
                           and cohort.id in ?4
@@ -51,7 +53,8 @@ public class FederatedLearningRequestCohortAO
                 new Date(),
                 requestId,
                 cohortIds,
-                FederatedLearningRequestCohortStatus.PENDING
+                FederatedLearningRequestCohortStatus.PENDING,
+                coOwnershipConsent
         );
     }
 }

@@ -40,7 +40,7 @@ public class ModelSubFileServiceImpl implements ModelSubFileService {
     @Transactional
     public Response deleteFile(Long id) {
         String keycloakId = userIdentity.getKeycloakId();
-        bo.deleteById(id);
+        bo.deleteById(id, keycloakId);
         return Response.ok().build();
     }
 }

@@ -140,7 +140,7 @@ public class PlatformTrainingBO {
         }
         FederatedAppVersionEntity version = attempt.getStep().getWorkflowNode().getToolVersion();
         model.setRunId(attemptId);
-        modelBO.saveModel(version.getId(), experiment.getId(), version.getFederatedApp().getId(), model, run.getKeycloakId());
+        modelBO.saveModel(version.getId(), experiment.getId(), version.getFederatedApp().getId(), model, run.getKeycloakId(), experiment.getKeycloakId());
     }
 
     private ExecutionRunEntity runOf(Long projectId, Long runId) {

@@ -153,9 +153,10 @@ public class FederatedTrainingSetupBO {
     /**
      * A clinic accepted the training with its number of patients; false when it does not count. Once enough clinics did,
      * it is ready to start. A clinic may report patients in several parts when its cohorts decide on their own, it then
-     * takes part once.
+     * takes part once. The platform account it accepts with is kept to give it access to the trained model, a clinic id
+     * accepted by one account can not be taken over by another.
      */
-    public boolean accept(ExecutionExperimentEntity experiment, ExecutionRunEntity run, Integer count, String clinicId, Boolean modelCanBePublic) {
+    public boolean accept(ExecutionExperimentEntity experiment, ExecutionRunEntity run, Integer count, String clinicId, Boolean modelCanBePublic, String keycloakId) {
         String globalUniqueId = experiment.getGlobalUniqueId();
         // an external database has no patient count
         boolean external = experiment.getProjectVersion() != null && experiment.getProjectVersion().getTreSource() != null;
@@ -172,17 +173,25 @@ public class FederatedTrainingSetupBO {
             Log.warnf("Ignoring acceptance of training %s without clinic", globalUniqueId);
             return false;
         }
+        if (keycloakId == null || keycloakId.isBlank()) {
+            Log.warnf("Ignoring acceptance of training %s by clinic %s without platform account", globalUniqueId, clinicId);
+            return false;
+        }
         if (Boolean.TRUE.equals(experiment.getModelNeedToBePublic()) && Boolean.FALSE.equals(modelCanBePublic)) {
             Log.warnf("Ignoring clinic %s for training %s: the model needs to be public", clinicId, globalUniqueId);
             return false;
         }
         Optional<ExecutionParticipantEntity> participant = run.participant(clinicId);
+        if (participant.isPresent() && !keycloakId.equals(participant.get().getKeycloakId())) {
+            Log.warnf("Ignoring clinic %s for training %s: it accepted with another platform account", clinicId, globalUniqueId);
+            return false;
+        }
         if (participant.isEmpty() && run.getMode() == ExecutionMode.TRE && !run.getParticipants().isEmpty()) {
             Log.warnf("Ignoring clinic %s for TRE training %s, another clinic takes part", clinicId, globalUniqueId);
             return false;
         }
         if (participant.isEmpty()) {
-            run.addParticipant(federationMapper.clinicToParticipantEntity(clinicId, modelCanBePublic));
+            run.addParticipant(federationMapper.clinicToParticipantEntity(clinicId, modelCanBePublic, keycloakId));
             experiment.setAcceptanceClinicCount(Optional.ofNullable(experiment.getAcceptanceClinicCount()).orElse(0L) + 1);
         } else if (Boolean.FALSE.equals(modelCanBePublic)) {
             participant.get().setModelCanBePublic(false);

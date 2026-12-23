@@ -90,8 +90,8 @@ abstract class FederatedTrainingPlatformCoordinatorTestBase {
     // Each clinic accepts in a transaction of its own, like over the websocket.
     protected void acceptByClinics(long runId) {
         String globalUniqueId = loadRunTransactional(runId).getExperiment().getGlobalUniqueId();
-        trainingBO.acceptTransactional(globalUniqueId, 12, "clinic-a", true);
-        trainingBO.acceptTransactional(globalUniqueId, 9, "clinic-b", false);
+        trainingBO.acceptTransactional(globalUniqueId, 12, "clinic-a", true, "clinic-account-a");
+        trainingBO.acceptTransactional(globalUniqueId, 9, "clinic-b", false, "clinic-account-b");
     }
 
     // With the experiment and participants loaded, for checks after the transaction.

@@ -31,6 +31,7 @@ import io.quarkus.panache.common.Page;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
+import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.ForbiddenException;
 import jakarta.ws.rs.NotAllowedException;
 import jakarta.ws.rs.NotFoundException;
@@ -310,6 +311,11 @@ public class LearningRequestBO extends BaseBo<LearningRequestDTO, LearningReques
                 && Boolean.FALSE.equals(updateDTO.getModelCanBePublic())) {
             throw new IllegalArgumentException("The model of this request needs to be public");
         }
+        if (requested == LearningRequestStatus.APPROVED
+                && !Boolean.TRUE.equals(updateDTO.getCoOwnershipConsent())) {
+            throw new BadRequestException(
+                    "Accepting a training requires consent to be stored as a co-owner of the resulting model");
+        }
 
         Set<Long> decidableCohortIds = cohortDecisionBO.getDecidableCohortIds(id, keycloakId);
         if (decidableCohortIds.isEmpty()) {
@@ -321,7 +327,8 @@ public class LearningRequestBO extends BaseBo<LearningRequestDTO, LearningReques
                         ? FederatedLearningRequestCohortStatus.APPROVED
                         : FederatedLearningRequestCohortStatus.REJECTED;
 
-        if (cohortDecisionBO.decidePending(id, decidableCohortIds, decision) == 0) {
+        boolean consent = decision == FederatedLearningRequestCohortStatus.APPROVED;
+        if (cohortDecisionBO.decidePending(id, decidableCohortIds, decision, consent) == 0) {
             throw new IllegalArgumentException("Status has already been changed");
         }
 

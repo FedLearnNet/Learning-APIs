@@ -16,11 +16,6 @@ public class ModelAO implements PanacheRepository<ModelEntity> {
         return list("publishStatus = ?1 ORDER BY id DESC", ModelPublishStatus.PUBLISHED);
     }
 
-    public Optional<ModelEntity> findByVersionIdAndPublished(Long id) {
-        return find("id = ?1 AND publishStatus = ?2", id, ModelPublishStatus.PUBLISHED)
-                .firstResultOptional();
-    }
-
     public Optional<ModelEntity> findByAppVersionId(Long appVersionId) {
         return find("federatedAppVersion.id = ?1", appVersionId)
                 .firstResultOptional();

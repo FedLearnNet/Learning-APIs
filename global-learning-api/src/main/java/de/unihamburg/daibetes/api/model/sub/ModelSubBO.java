@@ -151,7 +151,7 @@ public class ModelSubBO extends BaseBo<ModelSubDTO, ModelSubEntity, ModelSubAO, 
         if (entity.isEmpty()) {
             throw new NotFoundException("ModelSub not found");
         }
-        if (accessBO.hasUserAnyRights(keycloakId, entity.get().getModelVersion().getModel().getId())) {
+        if (accessBO.canViewSub(keycloakId, entity.get())) {
             return mapper.entityToDto(entity.get());
         }
         throw new NotFoundException("ModelSub not found (no rights)");
@@ -162,7 +162,7 @@ public class ModelSubBO extends BaseBo<ModelSubDTO, ModelSubEntity, ModelSubAO, 
         if (entity.isEmpty()) {
             throw new NotFoundException("ModelSub not found");
         }
-        if (accessBO.hasUserAnyRights(keycloakId, entity.get().getModelVersion().getModel().getId())) {
+        if (accessBO.canViewSub(keycloakId, entity.get())) {
             return mapper.entityToDto(entity.get());
         }
         throw new NotFoundException("ModelSub not found (no rights)");

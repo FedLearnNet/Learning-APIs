@@ -103,14 +103,14 @@ public class FederatedTrainingBO {
     }
 
     @Transactional
-    public void acceptTransactional(String globalUniqueId, Integer count, String clinicId, Boolean modelCanBePublic) {
+    public void acceptTransactional(String globalUniqueId, Integer count, String clinicId, Boolean modelCanBePublic, String keycloakId) {
         Optional<ExecutionExperimentEntity> found = experimentAO.findByGlobalUniqueIdLockedOptional(globalUniqueId);
         if (found.isEmpty()) {
             Log.warnf("No training %s to accept", globalUniqueId);
             return;
         }
         ExecutionRunEntity run = runOf(found.get());
-        if (setupBO.accept(found.get(), run, count, clinicId, modelCanBePublic)) {
+        if (setupBO.accept(found.get(), run, count, clinicId, modelCanBePublic, keycloakId)) {
             announceChanged(run);
         }
     }

@@ -72,6 +72,10 @@ public class PipelineBO extends BasePipelineBO<PipelineDTO, PipelineEntity, Pipe
             if (!modelAccessBO.hasUserAnyRightsBySubId(keycloakId, dto.getModelSubId())) {
                 throw new ForbiddenException();
             }
+            if (StringUtils.isNotBlank(dto.getModelName())
+                    && !modelAccessBO.isUserOwnerBySubId(keycloakId, dto.getModelSubId())) {
+                throw new ForbiddenException("Only the creator of the model can rename it");
+            }
         } else {
             if (dto.getAppVersionId() == null) {
                 throw new BadRequestException("App version ID must be provided for app pipelines");
@@ -128,7 +132,8 @@ public class PipelineBO extends BasePipelineBO<PipelineDTO, PipelineEntity, Pipe
                 throw new BadRequestException("SCAN_ONLY requires an existing image");
             }
         }
-        PipelineDTO created = setPipelineEntityCreatedTransactional(pipeline);
+        String modelName = dto.getPipelineType() == PipelineType.MODEL ? StringUtils.trimToNull(dto.getModelName()) : null;
+        PipelineDTO created = setPipelineEntityCreatedTransactional(pipeline, modelName);
         if (dto.getAutoStart()) {
             return start(created.getId());
         }
@@ -137,7 +142,14 @@ public class PipelineBO extends BasePipelineBO<PipelineDTO, PipelineEntity, Pipe
 
     // For the initial creation of the entity before the pipeline is started
     @Transactional
-    public PipelineDTO setPipelineEntityCreatedTransactional(PipelineDTO dto) {
+    public PipelineDTO setPipelineEntityCreatedTransactional(PipelineDTO dto, String modelName) {
+        if (modelName != null) {
+            ModelSubEntity modelSub = ao.getEntityManager().find(ModelSubEntity.class, dto.getModelSubId());
+            if (modelSub == null) {
+                throw new NotFoundException("Model subscription not found: " + dto.getModelSubId());
+            }
+            modelSub.getModelVersion().getModel().setName(modelName);
+        }
         return stepBO.createSteps(create(dto));
     }
 

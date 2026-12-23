@@ -28,6 +28,11 @@ public class FLNetClientWebsocket {
     @LoggerName("FLNetClientWebsocket")
     Logger logger;
 
+    // username of the platform account the client logs in with
+    private static String accountOf(SecurityIdentity identity) {
+        return identity == null || identity.isAnonymous() ? null : identity.getPrincipal().getName();
+    }
+
     // full name of the platform account the client logs in with, else its user name; never taken from the message
     private static String nameOf(SecurityIdentity identity) {
         if (identity == null || identity.isAnonymous()) {
@@ -69,7 +74,7 @@ public class FLNetClientWebsocket {
             if (FedDBClientTypeEnum.RELAY_CERT.equals(m.getMessageType())) {
                 handlerBO.handleRelayCert(m, connection.id());
             } else {
-                handlerBO.handle(m, connection.id(), nameOf(identity));
+                handlerBO.handle(m, connection.id(), nameOf(identity), accountOf(identity));
             }
         } catch (Exception e) {
             logger.error("Error handling message from " + connection.id() + ": " + e.getMessage());

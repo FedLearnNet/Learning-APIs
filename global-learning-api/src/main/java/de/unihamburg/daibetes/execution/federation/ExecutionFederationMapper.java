@@ -49,10 +49,11 @@ public interface ExecutionFederationMapper {
     @Mappings({
             @Mapping(target = "participantId", source = "clinicId"),
             @Mapping(target = "modelCanBePublic", source = "modelCanBePublic"),
+            @Mapping(target = "keycloakId", source = "keycloakId"),
             @Mapping(target = "role", constant = "CLIENT"),
             @Mapping(target = "status", constant = "INITIALIZED")
     })
-    ExecutionParticipantEntity clinicToParticipantEntity(String clinicId, Boolean modelCanBePublic);
+    ExecutionParticipantEntity clinicToParticipantEntity(String clinicId, Boolean modelCanBePublic, String keycloakId);
 
     @Mappings({
             @Mapping(target = "participantId", source = "federation.participant.participantId"),

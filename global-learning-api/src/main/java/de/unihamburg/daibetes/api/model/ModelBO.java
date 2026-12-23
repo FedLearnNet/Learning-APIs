@@ -4,6 +4,7 @@ import bio.cosy.feddb.core.api.app.FederatedAppVersionDTO;
 import bio.cosy.feddb.core.api.model.*;
 import bio.cosy.feddb.core.base.BaseBo;
 import de.unihamburg.daibetes.api.app.FederatedAppBO;
+import de.unihamburg.daibetes.api.app.author.FederatedAppAuthorBO;
 import de.unihamburg.daibetes.api.app.version.FederatedAppVersionAO;
 import de.unihamburg.daibetes.api.app.version.FederatedAppVersionEntity;
 import de.unihamburg.daibetes.api.model.access.ModelAccessAO;
@@ -42,6 +43,9 @@ public class ModelBO extends BaseBo<ModelDTO, ModelEntity, ModelAO, ModelMapper>
     @Inject
     FederatedAppVersionAO federatedAppVersionAO;
 
+    @Inject
+    FederatedAppAuthorBO federatedAppAuthorBO;
+
     public List<ModelDTO> getAll(String keycloakId) {
         List<ModelAccessEntity> accessModels = accessAO.getAllAccessibleModel(keycloakId);
 
@@ -79,11 +83,6 @@ public class ModelBO extends BaseBo<ModelDTO, ModelEntity, ModelAO, ModelMapper>
 
     }
 
-    public Optional<ModelDTO> getByAppVersionId(Long id) {
-        return ao.findByVersionIdAndPublished(id)
-                .map(mapper::entityToDto);
-    }
-
     public ModelDetailDTO getBySubId(Long id, String keycloakId) {
         ModelSubDTO subDTO = modelSubBO.getStoreById(id);
         if (subDTO == null) {
@@ -104,7 +103,7 @@ public class ModelBO extends BaseBo<ModelDTO, ModelEntity, ModelAO, ModelMapper>
     }
 
     public ModelDetailDTO getById(Long id, String keycloakId) {
-        if (accessBO.hasUserAnyRights(keycloakId, id)) {
+        if (accessBO.canView(keycloakId, id)) {
             ModelDTO modelDTO = mapper.entityToDto(ao.findById(id));
             ModelDetailDTO detailDTO = mapper.toDetail(modelDTO);
             detailDTO.setFederatedApp(federatedAppBO.dtoToDetail(detailDTO.getFederatedApp()));
@@ -112,7 +111,8 @@ public class ModelBO extends BaseBo<ModelDTO, ModelEntity, ModelAO, ModelMapper>
                 detailDTO.setAccesses(accessBO.getAllForModel(id));
                 detailDTO.setCreatedByUser(true);
                 detailDTO.setModelVersions(modelVersionBO.getAllForModel(modelDTO.getId()));
-
+            } else if (accessBO.hasUserAnyRights(keycloakId, id)) {
+                detailDTO.setModelVersions(modelVersionBO.getAllForModel(modelDTO.getId()));
             } else {
                 detailDTO.setModelVersions(modelVersionBO.getPublicForModel(modelDTO.getId()));
             }
@@ -133,7 +133,7 @@ public class ModelBO extends BaseBo<ModelDTO, ModelEntity, ModelAO, ModelMapper>
     }
 
     public ModelDTO update(Long id, ModelDTO request, String keycloakId) {
-        if (accessBO.hasUserAnyRights(keycloakId, id)) {
+        if (accessBO.isUserOwner(keycloakId, id)) {
             if (ModelPublishStatus.PUBLISHED.equals(request.getPublishStatus()) && modelVersionBO.hasPrivateFederatedVersion(id)) {
                 throw new NotAllowedException("This model contains a private federated model and cannot be published");
             }
@@ -149,18 +149,18 @@ public class ModelBO extends BaseBo<ModelDTO, ModelEntity, ModelAO, ModelMapper>
         return create(newModel);
     }
 
-    public ModelVersionDTO create(Long versionId, Long experimentId, Long appId, ModelSubDataDTO model) {
-        return create(versionId, experimentId, appId, model.getName());
-    }
-
-    public ModelVersionDTO create(Long versionId, Long experimentId, Long appId, String name) {
+    public ModelVersionDTO create(Long versionId, Long experimentId, Long appId, String name, String ownerKeycloakId) {
         ModelDTO newModel = createInitial(versionId, name);
-        accessBO.create(appId, newModel.getId());
+        if (ownerKeycloakId != null && !ownerKeycloakId.isBlank()) {
+            accessBO.createOwner(ownerKeycloakId, newModel.getId());
+        } else {
+            accessBO.create(appId, newModel.getId());
+        }
         return modelVersionBO.createInitial(newModel.getId(), experimentId);
     }
 
     public ModelVersionDTO createForImage(ModelCreateForImageDTO request, String keycloakId) {
-        if (!accessBO.hasUserAnyRights(keycloakId, request.getFederatedAppId())) {
+        if (!federatedAppAuthorBO.isUserAuthor(keycloakId, request.getFederatedAppId())) {
             throw new NotAllowedException("User does not have access to this app");
         }
 
@@ -175,17 +175,11 @@ public class ModelBO extends BaseBo<ModelDTO, ModelEntity, ModelAO, ModelMapper>
         modelVersionBO.createInitial(newModel.getId());
     }
 
-    public ModelDTO saveModel(Long versionId, Long experimentId, Long appId, ModelSubDataDTO model, String keycloakId) {
-
-        ModelVersionDTO modelVersion = ao.findByVersionIdAndPublished(versionId)
-                .map(modelEntity -> {
-                    return modelVersionBO.findLastUnpublishedVersionByExperimentId(experimentId)
-                            .orElseGet(() -> modelVersionBO.createInitial(modelEntity.getId(), experimentId));
-                }).orElseGet(() -> create(versionId, experimentId, appId, model));
-
-        ModelSubDTO sub = modelSubBO.update(model, modelVersion.getModelId());
+    public ModelDTO saveModel(Long versionId, Long experimentId, Long appId, ModelSubDataDTO model, String keycloakId, String ownerKeycloakId) {
+        ModelVersionDTO modelVersion = create(versionId, experimentId, appId, model.getName(), ownerKeycloakId);
+        ModelSubDTO sub = modelSubBO.update(model, modelVersion.getId());
         modelSubBO.addModelSubData(sub, model, keycloakId);
-        return findByIdOwner(sub.getModelVersionId());
+        return findByIdOwner(modelVersion.getModelId());
     }
 
     private boolean matchesExperimentFilters(ModelEntity model, Long experimentId, Long federatedExperimentId) {
