@@ -12,7 +12,7 @@
     </parent>
 
     <properties>
-        <surefire-plugin.version>3.6.0</surefire-plugin.version>
+        <surefire-plugin.version>3.7.0</surefire-plugin.version>
         <org.projectlombok.version>1.18.48</org.projectlombok.version>
         <org.projectlombok.binding.version>0.2.0</org.projectlombok.binding.version>
 
@@ -55,12 +55,12 @@
         <dependency>
             <groupId>dev.langchain4j</groupId>
             <artifactId>langchain4j-embeddings</artifactId>
-            <version>1.20.0-beta30</version>
+            <version>1.25.0-beta35</version>
         </dependency>
         <dependency>
             <groupId>io.quarkiverse.langchain4j</groupId>
             <artifactId>quarkus-langchain4j-neo4j</artifactId>
-            <version>1.14.1</version>
+            <version>1.15.1</version>
         </dependency>
 
         <dependency>
