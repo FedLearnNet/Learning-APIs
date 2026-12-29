@@ -7,10 +7,10 @@ import java.util.List;
 
 @Data
 public class SystemComputingInfoDTO {
-    private String flNetSoftwareVersion;
-    private Boolean gpuAvailable;
     CpuComputingInfoDTO cpuDetails;
     RamComputingInfoDTO ramDetails;
+    private String flNetSoftwareVersion;
+    private Boolean gpuAvailable;
     private List<GPUComputingInfoDTO> gpuHardwareInfo;
 
     public void setGPU(List<GPUComputingInfoDTO> gpuHardwareInfo) {
@@ -19,7 +19,7 @@ public class SystemComputingInfoDTO {
             this.gpuHardwareInfo = new ArrayList<>();
         } else {
             this.gpuAvailable = true;
-            this.gpuHardwareInfo = gpuHardwareInfo;
+            this.gpuHardwareInfo = new ArrayList<>(gpuHardwareInfo);
         }
     }
 

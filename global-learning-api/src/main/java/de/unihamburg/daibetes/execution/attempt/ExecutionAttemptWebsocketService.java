@@ -1,7 +1,10 @@
 package de.unihamburg.daibetes.execution.attempt;
 
 import bio.cosy.feddb.core.execution.attempt.BaseAttemptLifecycle;
+import bio.cosy.feddb.core.execution.message.ExecutionMessageLogDTO;
+import bio.cosy.feddb.core.execution.message.ExecutionMessageMetricDTO;
 import bio.cosy.feddb.core.execution.run.dto.AppMessageWrapperDTO;
+import bio.cosy.feddb.core.execution.run.dto.FlowerSupernodeRegisteredDTO;
 import bio.cosy.feddb.core.execution.run.dto.StartRunDTO;
 import bio.cosy.feddb.core.execution.run.types.AppMessageTypeEnum;
 import bio.cosy.feddb.core.execution.run.types.AppRunTypeEnum;
@@ -9,18 +12,15 @@ import bio.cosy.feddb.core.execution.server.BaseAttemptAppServer;
 import bio.cosy.feddb.core.security.Scope;
 import bio.cosy.feddb.core.security.ToolApiKeyAuthenticationMechanism;
 import bio.cosy.feddb.core.security.ToolAuthenticated;
+import de.unihamburg.daibetes.api.development.run.federated.FederatedParticipantUpdateDTO;
+import de.unihamburg.daibetes.api.development.run.federated.FederatedRoundMessageCreateDTO;
+import de.unihamburg.daibetes.api.development.run.federated.HostedFederatedTestBO;
+import de.unihamburg.daibetes.api.feddbclient.FlowerSupernodeRegistrationBO;
 import io.quarkus.websockets.next.*;
 import io.smallrye.common.annotation.Blocking;
 import io.smallrye.mutiny.Uni;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
-import de.unihamburg.daibetes.api.development.run.federated.HostedFederatedTestBO;
-import de.unihamburg.daibetes.api.development.run.federated.FederatedParticipantUpdateDTO;
-import de.unihamburg.daibetes.api.development.run.federated.FederatedRoundMessageCreateDTO;
-import de.unihamburg.daibetes.api.feddbclient.FlowerSupernodeRegistrationBO;
-import bio.cosy.feddb.core.execution.run.dto.FlowerSupernodeRegisteredDTO;
-import bio.cosy.feddb.core.execution.message.ExecutionMessageLogDTO;
-import bio.cosy.feddb.core.execution.message.ExecutionMessageMetricDTO;
 
 // type = AppConnectionTypesEnum; runId is the attempt the app runs: an analysis or a training on the platform.
 @WebSocket(path = "/execution/{mode}/{runId}/{type}")
@@ -34,7 +34,8 @@ public class ExecutionAttemptWebsocketService extends BaseAttemptAppServer {
     @Inject
     ExecutionAttemptLifecycle lifecycle;
 
-    @Inject HostedFederatedTestBO hostedTests;
+    @Inject
+    HostedFederatedTestBO hostedTests;
 
     @Inject
     FlowerSupernodeRegistrationBO flowerSupernodeRegistrationBO;

@@ -11,7 +11,9 @@ import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
 
-/** How this clinic takes part in a step across clinics: its relay client, and the controller of old FeatureCloud apps. */
+/**
+ * How this clinic takes part in a step across clinics: its relay client, and the controller of old FeatureCloud apps.
+ */
 @Setter
 @Getter
 @Entity

@@ -6,13 +6,11 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
-import java.util.Base64;
-import java.util.HashMap;
-import java.util.HexFormat;
-import java.util.Map;
-import java.util.Optional;
+import java.util.*;
 
-/** Keeps one ephemeral, fingerprint-only credential for each active tool run. */
+/**
+ * Keeps one ephemeral, fingerprint-only credential for each active tool run.
+ */
 @ApplicationScoped
 public class ToolApiKeyService {
 
@@ -20,6 +18,15 @@ public class ToolApiKeyService {
     private final SecureRandom secureRandom = new SecureRandom();
     private final Map<String, Grant> grants = new HashMap<>();
     private final Map<Target, String> activeKeys = new HashMap<>();
+
+    private static String fingerprint(String apiKey) {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            return HexFormat.of().formatHex(digest.digest(apiKey.getBytes(StandardCharsets.UTF_8)));
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-256 is unavailable", e);
+        }
+    }
 
     public synchronized String issue(Scope scope, Long runId) {
         return issue(scope, runId, scope == Scope.PIPELINE_RUN ? null : runId);
@@ -89,15 +96,6 @@ public class ToolApiKeyService {
         Grant grant = grants.remove(fingerprint);
         if (grant != null) {
             activeKeys.remove(grant.target(), fingerprint);
-        }
-    }
-
-    private static String fingerprint(String apiKey) {
-        try {
-            MessageDigest digest = MessageDigest.getInstance("SHA-256");
-            return HexFormat.of().formatHex(digest.digest(apiKey.getBytes(StandardCharsets.UTF_8)));
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException("SHA-256 is unavailable", e);
         }
     }
 

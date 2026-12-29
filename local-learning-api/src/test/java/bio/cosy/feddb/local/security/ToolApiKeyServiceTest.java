@@ -1,12 +1,10 @@
 package bio.cosy.feddb.local.security;
 
-import bio.cosy.feddb.core.security.ToolApiKeyService;
 import bio.cosy.feddb.core.security.Scope;
+import bio.cosy.feddb.core.security.ToolApiKeyService;
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 class ToolApiKeyServiceTest {
 

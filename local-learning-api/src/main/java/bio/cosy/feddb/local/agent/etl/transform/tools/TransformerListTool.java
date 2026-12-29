@@ -45,6 +45,54 @@ public class TransformerListTool {
 
     private List<FunctionsDetailDTO> storeTools;
 
+    public static void configure(ConnectorTransformerDTO transformer, CodeTransformerDTO code, String patientIdColumn) {
+        transformer.setModuleName(CODE_MODULE);
+        transformer.setMethodName(code.getName());
+        transformer.setAppImage(code.getImageName());
+        if (code.getMode() == FunctionExecutionMode.PATIENT && patientIdColumn != null) {
+            Map<String, Object> hyperparams = new LinkedHashMap<>(transformer.getHyperparams() == null ? Map.of() : transformer.getHyperparams());
+            hyperparams.put(PATIENT_ID_HYPERPARAM, patientIdColumn);
+            transformer.setHyperparams(hyperparams);
+        }
+    }
+
+    private static FunctionsDetailDTO toFunction(CodeTransformerDTO code) {
+        FunctionsDetailDTO function = new FunctionsDetailDTO();
+        function.setModuleName(CODE_MODULE);
+        function.setMethodName(code.getName());
+        function.setDescription(code.getDescription());
+        function.setMode(code.getMode());
+        function.setAppImage(code.getImageName());
+        if (code.getMode() != FunctionExecutionMode.CELL) {
+            function.setParameters(code.getInputKeys() == null ? List.of() : code.getInputKeys().stream()
+                    .map(key -> new FunctionParameterDTO(key, FunctionParameterType.STRING, true, null))
+                    .toList());
+            function.setReturnKeys(code.getReturnKeys() == null || code.getReturnKeys().isEmpty()
+                    ? List.of(CODE_RETURN_KEY) : code.getReturnKeys());
+        }
+        return function;
+    }
+
+    private static FunctionParameterDTO toParameter(ToolHyperParamConfigDTO hyperparam) {
+        String name = hyperparam.getVariableName() != null ? hyperparam.getVariableName() : hyperparam.getName();
+        FunctionParameterType type = hyperparam.getType() == null ? FunctionParameterType.STRING : switch (hyperparam.getType()) {
+            case INTEGER -> FunctionParameterType.INTEGER;
+            case FLOAT -> FunctionParameterType.DOUBLE;
+            case BOOLEAN -> FunctionParameterType.BOOLEAN;
+            case STRING, CATEGORICAL -> FunctionParameterType.STRING;
+        };
+        return new FunctionParameterDTO(name, type, hyperparam.getDefaultValue() == null, hyperparam.getDefaultValue(),
+                hyperparam.getDescription(), hyperparam.getOptions(), FunctionParameterUsage.HYPERPARAMETER);
+    }
+
+    private static List<String> requiredColumns(Stream<? extends ToolConfigDTO> configs) {
+        return configs
+                .filter(config -> config.getTabularSchema() != null && config.getTabularSchema().getRequiredColumns() != null)
+                .flatMap(config -> config.getTabularSchema().getRequiredColumns().stream())
+                .distinct()
+                .toList();
+    }
+
     @Tool("First choice: list the built-in transformer functions with module, method name, mode (CELL, ROW, PATIENT), parameters and return keys")
     public List<FunctionsDetailDTO> getAllDetail() {
         return functionManagementBO.getAllDetail();
@@ -111,38 +159,10 @@ public class TransformerListTool {
                 .or(() -> ready.stream().filter(found -> Objects.equals(found.getName(), transformer.getMethodName())).findFirst());
     }
 
-    public static void configure(ConnectorTransformerDTO transformer, CodeTransformerDTO code, String patientIdColumn) {
-        transformer.setModuleName(CODE_MODULE);
-        transformer.setMethodName(code.getName());
-        transformer.setAppImage(code.getImageName());
-        if (code.getMode() == FunctionExecutionMode.PATIENT && patientIdColumn != null) {
-            Map<String, Object> hyperparams = new LinkedHashMap<>(transformer.getHyperparams() == null ? Map.of() : transformer.getHyperparams());
-            hyperparams.put(PATIENT_ID_HYPERPARAM, patientIdColumn);
-            transformer.setHyperparams(hyperparams);
-        }
-    }
-
     private List<CodeTransformerDTO> codeTransformers() {
         return QuarkusTransaction.joiningExisting().call(codeTransformerBO::list).stream()
                 .filter(code -> code.getStatus() == CodeTransformerStatus.READY && code.getImageName() != null)
                 .toList();
-    }
-
-    private static FunctionsDetailDTO toFunction(CodeTransformerDTO code) {
-        FunctionsDetailDTO function = new FunctionsDetailDTO();
-        function.setModuleName(CODE_MODULE);
-        function.setMethodName(code.getName());
-        function.setDescription(code.getDescription());
-        function.setMode(code.getMode());
-        function.setAppImage(code.getImageName());
-        if (code.getMode() != FunctionExecutionMode.CELL) {
-            function.setParameters(code.getInputKeys() == null ? List.of() : code.getInputKeys().stream()
-                    .map(key -> new FunctionParameterDTO(key, FunctionParameterType.STRING, true, null))
-                    .toList());
-            function.setReturnKeys(code.getReturnKeys() == null || code.getReturnKeys().isEmpty()
-                    ? List.of(CODE_RETURN_KEY) : code.getReturnKeys());
-        }
-        return function;
     }
 
     public boolean resolveStoreTool(ConnectorTransformerDTO transformer) {
@@ -199,25 +219,5 @@ public class TransformerListTool {
         }
         tool.setParameters(parameters);
         return tool;
-    }
-
-    private static FunctionParameterDTO toParameter(ToolHyperParamConfigDTO hyperparam) {
-        String name = hyperparam.getVariableName() != null ? hyperparam.getVariableName() : hyperparam.getName();
-        FunctionParameterType type = hyperparam.getType() == null ? FunctionParameterType.STRING : switch (hyperparam.getType()) {
-            case INTEGER -> FunctionParameterType.INTEGER;
-            case FLOAT -> FunctionParameterType.DOUBLE;
-            case BOOLEAN -> FunctionParameterType.BOOLEAN;
-            case STRING, CATEGORICAL -> FunctionParameterType.STRING;
-        };
-        return new FunctionParameterDTO(name, type, hyperparam.getDefaultValue() == null, hyperparam.getDefaultValue(),
-                hyperparam.getDescription(), hyperparam.getOptions(), FunctionParameterUsage.HYPERPARAMETER);
-    }
-
-    private static List<String> requiredColumns(Stream<? extends ToolConfigDTO> configs) {
-        return configs
-                .filter(config -> config.getTabularSchema() != null && config.getTabularSchema().getRequiredColumns() != null)
-                .flatMap(config -> config.getTabularSchema().getRequiredColumns().stream())
-                .distinct()
-                .toList();
     }
 }

@@ -5,11 +5,7 @@ import bio.cosy.feddb.local.api.importer.connector.input.FTPUploadSettingsDTO;
 import bio.cosy.feddb.local.api.importer.connector.input.FileUploadSettingsDTO;
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * An imported connector configuration brings no file with it.
@@ -22,6 +18,17 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * file's columns as missing and the other's as not found, for a file the user never chose.</p>
  */
 class ImportedConnectorInputFileTest {
+
+    private static ConnectorDTO connectorWithFile(Long fileId) {
+        FileUploadSettingsDTO settings = new FileUploadSettingsDTO();
+        settings.setFileId(fileId);
+        settings.setFile(new byte[]{1, 2, 3});
+        settings.setFileExists(true);
+
+        ConnectorDTO connector = new ConnectorDTO();
+        connector.setInputConfig(settings);
+        return connector;
+    }
 
     @Test
     void dropsTheFileIdAnImportedConfigurationCameWith() {
@@ -65,16 +72,5 @@ class ImportedConnectorInputFileTest {
     @Test
     void toleratesAMissingConnector() {
         ConnectorBO.detachImportedInputFile(null);
-    }
-
-    private static ConnectorDTO connectorWithFile(Long fileId) {
-        FileUploadSettingsDTO settings = new FileUploadSettingsDTO();
-        settings.setFileId(fileId);
-        settings.setFile(new byte[]{1, 2, 3});
-        settings.setFileExists(true);
-
-        ConnectorDTO connector = new ConnectorDTO();
-        connector.setInputConfig(settings);
-        return connector;
     }
 }

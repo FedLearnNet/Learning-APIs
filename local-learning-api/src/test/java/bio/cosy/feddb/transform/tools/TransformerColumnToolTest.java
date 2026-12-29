@@ -5,13 +5,14 @@ import bio.cosy.feddb.local.agent.etl.transform.model.TransformerRunContext;
 import bio.cosy.feddb.local.agent.etl.transform.tools.TransformerColumnTool;
 import bio.cosy.feddb.local.api.importer.connector.ConnectorConfigDTO;
 import bio.cosy.feddb.local.api.importer.transformer.ConnectorTransformerDTO;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.util.*;
 
@@ -21,10 +22,15 @@ import static org.junit.jupiter.api.Assertions.*;
 class TransformerColumnToolTest {
 
     @Spy
-    ObjectMapper objectMapper = new ObjectMapper();
+    ObjectMapper objectMapper = new JsonMapper();
 
     @InjectMocks
     TransformerColumnTool tool;
+
+    private static ColumnProfile profile(String column, String... values) {
+        List<Map.Entry<String, Integer>> counts = Arrays.stream(values).<Map.Entry<String, Integer>>map(value -> Map.entry(value, 10)).toList();
+        return new ColumnProfile(column, "TEXT", 100, 0, values.length, null, null, null, null, null, null, null, counts, counts);
+    }
 
     @BeforeEach
     void setUp() {
@@ -66,10 +72,5 @@ class TransformerColumnToolTest {
     void givesNothingForAnUnknownColumnOrOneWithoutRelatedColumns() {
         assertEquals("", tool.relatedColumns("rx_x"));
         assertEquals("", tool.relatedColumns("age"));
-    }
-
-    private static ColumnProfile profile(String column, String... values) {
-        List<Map.Entry<String, Integer>> counts = Arrays.stream(values).<Map.Entry<String, Integer>>map(value -> Map.entry(value, 10)).toList();
-        return new ColumnProfile(column, "TEXT", 100, 0, values.length, null, null, null, null, null, null, null, counts, counts);
     }
 }

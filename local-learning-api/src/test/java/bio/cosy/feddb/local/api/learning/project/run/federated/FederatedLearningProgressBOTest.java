@@ -54,6 +54,10 @@ class FederatedLearningProgressBOTest {
     private ExecutionFederationEntity federation;
     private ExecutionAttemptLifecycle lifecycle;
 
+    private static RelayCertSignResponseDTO signed() {
+        return RelayCertSignResponseDTO.createResponse(new RelayCertSignRequestDTO(EXPERIMENT, CLINIC, NODE, CLIENT, CSR), "signed-cert");
+    }
+
     @SuppressWarnings("unchecked")
     private FederatedLearningProgressBO progressBO() {
         FederatedLearningProgressBO bo = new FederatedLearningProgressBO();
@@ -113,10 +117,6 @@ class FederatedLearningProgressBOTest {
 
         when(bo.controllerService.startRelaying(any())).thenReturn(Response.ok().build());
         return bo;
-    }
-
-    private static RelayCertSignResponseDTO signed() {
-        return RelayCertSignResponseDTO.createResponse(new RelayCertSignRequestDTO(EXPERIMENT, CLINIC, NODE, CLIENT, CSR), "signed-cert");
     }
 
     private void verifyStepFailed(FederatedLearningProgressBO bo) {

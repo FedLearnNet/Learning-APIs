@@ -3,6 +3,7 @@ package bio.cosy.feddb.local.api.importer.functions;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @Data
@@ -41,7 +42,7 @@ public class FunctionParameterDTO {
         this.required = required;
         this.defaultValue = defaultValue;
         this.description = description;
-        this.choices = choices;
+        this.choices = choices == null ? null : new ArrayList<>(choices);
         this.usage = usage == null ? FunctionParameterUsage.INPUT : usage;
     }
 

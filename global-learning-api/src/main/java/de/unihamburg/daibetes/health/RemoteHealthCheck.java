@@ -5,7 +5,12 @@ import org.eclipse.microprofile.health.HealthCheckResponse;
 
 public abstract class RemoteHealthCheck implements HealthCheck {
 
+    private static long elapsedMs(long start) {
+        return (System.nanoTime() - start) / 1_000_000;
+    }
+
     protected abstract String name();
+
     protected abstract String probe();
 
     @Override
@@ -25,9 +30,5 @@ public abstract class RemoteHealthCheck implements HealthCheck {
                     .withData("error", e.getClass().getSimpleName() + ": " + e.getMessage())
                     .build();
         }
-    }
-
-    private static long elapsedMs(long start) {
-        return (System.nanoTime() - start) / 1_000_000;
     }
 }

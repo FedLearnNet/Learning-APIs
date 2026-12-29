@@ -114,7 +114,9 @@ public class SchemaNodeBO extends BaseBo<LocalSchemaNodeDTO, SchemaNodeEntity, S
                         .orElseThrow(() -> new NotFoundException("No export configuration found for project")));
     }
 
-    /** Schema nodes of the ontology in all cohorts, of every data type when dataTypeId is blank; none without ontologyId. */
+    /**
+     * Schema nodes of the ontology in all cohorts, of every data type when dataTypeId is blank; none without ontologyId.
+     */
     public List<SchemaNodeEntity> findSchemaNodes(String ontologyId, String dataTypeId) {
         if (StringUtils.isBlank(ontologyId)) {
             return List.of();

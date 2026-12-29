@@ -14,12 +14,10 @@ public class OntologyDTO {
     private List<OntologyNodeDTO> nodes;
 
     public OntologyDTO(List<OntologyEdgeDTO> edges, OntologyNodeDTO nodes) {
-        this.edges = edges;
-        this.nodes = List.of(nodes);
+        this(edges, List.of(nodes));
     }
 
     public OntologyDTO(OntologyNodeDTO nodes) {
-        this.edges = List.of();
-        this.nodes = List.of(nodes);
+        this(List.of(), List.of(nodes));
     }
 }

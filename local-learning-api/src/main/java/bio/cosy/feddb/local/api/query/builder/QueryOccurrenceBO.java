@@ -2,11 +2,11 @@ package bio.cosy.feddb.local.api.query.builder;
 
 import bio.cosy.feddb.core.api.datamodler.datatype.DataTypes;
 import bio.cosy.feddb.core.api.query.QueryOperatorTypes;
+import bio.cosy.feddb.core.api.query.QueryRejectedException;
 import bio.cosy.feddb.core.api.query.item.QueryItemDTO;
 import bio.cosy.feddb.core.api.query.item.TimeAggregationMethod;
 import bio.cosy.feddb.core.api.query.item.ValueAggregationMethod;
 import bio.cosy.feddb.core.api.query.item.ValueMode;
-import bio.cosy.feddb.core.api.query.QueryRejectedException;
 import bio.cosy.feddb.local.api.schema.schemanode.SchemaNodeBO;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -17,7 +17,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-/** Finds the rows matching one condition, including deltas, time and value aggregation. */
+/**
+ * Finds the rows matching one condition, including deltas, time and value aggregation.
+ */
 @ApplicationScoped
 public class QueryOccurrenceBO {
 
@@ -32,12 +34,16 @@ public class QueryOccurrenceBO {
     @Inject
     QueryPredicateBO predicateBO;
 
-    /** Distinct patient ids of the given occurrences. */
+    /**
+     * Distinct patient ids of the given occurrences.
+     */
     public String patientsSql(String occurrencesSql) {
         return "(SELECT DISTINCT patient_id FROM " + occurrencesSql + ")";
     }
 
-    /** Rows matching the leaf; scopeSql filters raw rows, requireVisitTimestamp drops rows without one. */
+    /**
+     * Rows matching the leaf; scopeSql filters raw rows, requireVisitTimestamp drops rows without one.
+     */
     public String occurrencesSql(
             QueryItemDTO leaf, String scopeSql, boolean requireVisitTimestamp, Collection<Long> cohortIds) {
         boolean timed = requireVisitTimestamp || leaf.isTimeDependent();

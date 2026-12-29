@@ -1,8 +1,8 @@
 package bio.cosy.feddb.local.api.cohort.patient;
 
 import bio.cosy.feddb.core.base.PagedResponse;
-import bio.cosy.feddb.local.api.cohort.CohortBO;
 import bio.cosy.feddb.local.api.cohort.CohortAO;
+import bio.cosy.feddb.local.api.cohort.CohortBO;
 import bio.cosy.feddb.local.api.cohort.CohortEntity;
 import bio.cosy.feddb.local.api.cohort.patient.dataentry.PatientDataEntryAO;
 import bio.cosy.feddb.local.api.cohort.patient.dataentry.PatientDataEntryBO;

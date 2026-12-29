@@ -46,7 +46,7 @@ public class WorkflowBO extends BaseBo<WorkflowDTO, WorkflowEntity, WorkflowAO, 
         WorkflowDTO dto = mapper.entityToDto(entity);
         if (dto.getNodes() == null) {
             dto.setNodes(List.of());
-        }else{
+        } else {
             dto.setNodes(workflowNodeBO.toDetailDto(entity.getNodes()));
         }
 
@@ -82,7 +82,6 @@ public class WorkflowBO extends BaseBo<WorkflowDTO, WorkflowEntity, WorkflowAO, 
         entity.setPublishStatus(dto.getPublishStatus());
         return entity;
     }
-
 
 
     public WorkflowDTO update(WorkflowDTO dto, String keycloakId) {

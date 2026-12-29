@@ -1,7 +1,6 @@
 package de.unihamburg.daibetes.api.project.membership;
 
 import bio.cosy.feddb.core.base.BaseAuthEntity;
-import bio.cosy.feddb.core.base.BaseEntity;
 import de.unihamburg.daibetes.api.project.ProjectEntity;
 import jakarta.persistence.*;
 import lombok.Getter;

@@ -32,7 +32,9 @@ import java.util.Map;
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class RunMetaDTO {
 
-    /** Lifecycle durations in ms, keyed by metric. Populated now. */
+    /**
+     * Lifecycle durations in ms, keyed by metric. Populated now.
+     */
     private Map<RunTimingMetric, Long> timings;
 
     // --- reserved for follow-up (nullable, not populated yet) ---
@@ -49,7 +51,9 @@ public class RunMetaDTO {
         return this;
     }
 
-    /** Null-safe read of a single timing metric (ms). */
+    /**
+     * Null-safe read of a single timing metric (ms).
+     */
     public Long timing(RunTimingMetric metric) {
         return timings == null ? null : timings.get(metric);
     }

@@ -25,7 +25,7 @@ public class EmbeddingAO {
     @Transactional
     public boolean prepareVectorExtensionTransactional() {
         try {
-            em.createNativeQuery("CREATE EXTENSION IF NOT EXISTS vector;").executeUpdate();
+            em.createNativeStatement("CREATE EXTENSION IF NOT EXISTS vector;").execute();
             return true;
         } catch (Exception e) {
             log.error("Error while creating vector extension", e);
@@ -35,10 +35,10 @@ public class EmbeddingAO {
 
     public boolean hasAppEmbedding(@NotNull Long appId) {
         try {
-            Number count = (Number) em.createNativeQuery("SELECT COUNT(*)  FROM embeddings WHERE metadata->>'appId' = :appId")
+            Long count = em.createNativeQuery("SELECT COUNT(*)  FROM embeddings WHERE metadata->>'appId' = :appId", Long.class)
                     .setParameter("appId", appId.toString())
                     .getSingleResult();
-            return count != null && count.longValue() > 0;
+            return count != null && count > 0;
         } catch (Exception e) {
             log.errorf("Error while checking if app has embedding %s", e.getMessage());
             return false;
@@ -47,10 +47,10 @@ public class EmbeddingAO {
 
     public boolean hasModelEmbedding(@NotNull Long modelId) {
         try {
-            Number count = (Number) em.createNativeQuery("SELECT COUNT(*)  FROM embeddings WHERE metadata->>'modelId' = :modelId")
+            Long count = em.createNativeQuery("SELECT COUNT(*)  FROM embeddings WHERE metadata->>'modelId' = :modelId", Long.class)
                     .setParameter("modelId", modelId.toString())
                     .getSingleResult();
-            return count != null && count.longValue() > 0;
+            return count != null && count > 0;
         } catch (Exception e) {
             log.errorf("Error while checking if model has embedding %s", e.getMessage());
             return false;
@@ -59,9 +59,9 @@ public class EmbeddingAO {
 
     public void deleteModelEmbeddings(@NotNull Long modelId) {
         try {
-            em.createNativeQuery("DELETE FROM embeddings WHERE metadata->>'modelId' = :modelId")
+            em.createNativeStatement("DELETE FROM embeddings WHERE metadata->>'modelId' = :modelId")
                     .setParameter("modelId", modelId.toString())
-                    .executeUpdate();
+                    .execute();
         } catch (Exception e) {
             log.error("Error while deleting paper embeddings", e);
         }
@@ -69,33 +69,29 @@ public class EmbeddingAO {
 
     public void deleteAppEmbeddings(@NotNull Long appId) {
         try {
-            em.createNativeQuery("DELETE FROM embeddings WHERE metadata->>'appId' = :appId")
+            em.createNativeStatement("DELETE FROM embeddings WHERE metadata->>'appId' = :appId")
                     .setParameter("appId", appId.toString())
-                    .executeUpdate();
+                    .execute();
         } catch (Exception e) {
             log.error("Error while deleting paper embeddings", e);
         }
     }
 
-    @SuppressWarnings("unchecked")
     public List<EmbeddingDTO> getAllEmbeddingsModel(@NotNull Long modelId) {
-        return em.createNativeQuery("SELECT embedding_id, text, embedding, metadata FROM embeddings  WHERE metadata->>'modelId' = :modelId")
+        return em.createNativeQuery("SELECT embedding_id, text, embedding, metadata FROM embeddings  WHERE metadata->>'modelId' = :modelId", Object[].class)
                 .setParameter("modelId", modelId.toString())
                 .getResultStream()
-                .map(o -> {
-                    Object[] row = (Object[]) o;
+                .map(row -> {
                     PGvector pgv = (PGvector) row[2];
                     return new EmbeddingDTO((UUID) row[0], pgv.getValue(), (String) row[1], row[3]);
                 }).toList();
     }
 
-    @SuppressWarnings("unchecked")
     public List<EmbeddingDTO> getAllEmbeddingsApp(@NotNull Long appId) {
-        return em.createNativeQuery("SELECT embedding_id, text, embedding, metadata FROM embeddings  WHERE metadata->>'appId' = :appId")
+        return em.createNativeQuery("SELECT embedding_id, text, embedding, metadata FROM embeddings  WHERE metadata->>'appId' = :appId", Object[].class)
                 .setParameter("appId", appId.toString())
                 .getResultStream()
-                .map(o -> {
-                    Object[] row = (Object[]) o;
+                .map(row -> {
                     PGvector pgv = (PGvector) row[2];
                     return new EmbeddingDTO((UUID) row[0], pgv.getValue(), (String) row[1], row[3]);
                 }).toList();

@@ -1,26 +1,15 @@
 package bio.cosy.feddb.local.api.cohort.patient.dataentry.metadata;
 
-import bio.cosy.feddb.local.api.file.FileEntity;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.Index;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.Lob;
-import jakarta.persistence.ManyToOne;
-import jakarta.persistence.Column;
-import jakarta.persistence.Table;
+import bio.cosy.feddb.core.base.BaseEntity;
+import bio.cosy.feddb.local.api.cohort.patient.dataentry.PatientDataEntryEntity;
+import bio.cosy.feddb.local.api.schema.schemanode.SchemaNodeEntity;
+import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 import org.hibernate.envers.Audited;
 
 import java.time.Instant;
 import java.time.LocalDate;
-
-import bio.cosy.feddb.core.base.BaseEntity;
-import bio.cosy.feddb.local.api.cohort.patient.dataentry.PatientDataEntryEntity;
-import bio.cosy.feddb.local.api.schema.schemanode.SchemaNodeEntity;
 
 @Entity
 @Table(name = "meta_patient_data_entry",
@@ -30,7 +19,7 @@ import bio.cosy.feddb.local.api.schema.schemanode.SchemaNodeEntity;
 @Audited
 @Getter
 @Setter
-public class MetaPatientDataEntryEntity extends BaseEntity{
+public class MetaPatientDataEntryEntity extends BaseEntity {
     // 1:1 mapping to PatientDataEntryEntity
     @ManyToOne
     @JoinColumn(name = "patient_data_entry_id", nullable = false)
@@ -50,8 +39,8 @@ public class MetaPatientDataEntryEntity extends BaseEntity{
 
     @Column(name = "value_lob")
     private String valueBlob;
-        // Large Object, e.g. for files, images, etc.
-        // Use b64 encoding
+    // Large Object, e.g. for files, images, etc.
+    // Use b64 encoding
     @Column(name = "value_date")
     private LocalDate valueDate;
     @Column(name = "value_date_time")

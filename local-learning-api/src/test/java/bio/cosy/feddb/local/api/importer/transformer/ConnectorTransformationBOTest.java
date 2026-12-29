@@ -12,13 +12,18 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.mockito.ArgumentMatchers.anyList;
-import static org.mockito.ArgumentMatchers.isNull;
-import static org.mockito.ArgumentMatchers.same;
+import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 class ConnectorTransformationBOTest {
+
+    private static Map<String, Object> row(String patientId, String race) {
+        Map<String, Object> row = new LinkedHashMap<>();
+        row.put("patient_nbr", patientId);
+        row.put("race", race);
+        return row;
+    }
 
     @Test
     void applyPatientTransformationFiltersEachPatientGroupSeparately() {
@@ -77,12 +82,5 @@ class ConnectorTransformationBOTest {
                 List.of(row("patient-1", "Caucasian")),
                 null
         ));
-    }
-
-    private static Map<String, Object> row(String patientId, String race) {
-        Map<String, Object> row = new LinkedHashMap<>();
-        row.put("patient_nbr", patientId);
-        row.put("race", race);
-        return row;
     }
 }

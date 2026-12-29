@@ -1,7 +1,7 @@
 package de.unihamburg.daibetes.api.build.pipeline;
 
-import bio.cosy.feddb.core.api.pipeline.PipelineStatus;
 import bio.cosy.feddb.core.api.pipeline.PipelineRunMode;
+import bio.cosy.feddb.core.api.pipeline.PipelineStatus;
 import bio.cosy.feddb.core.api.pipeline.PipelineStatusUpdateDTO;
 import bio.cosy.feddb.core.api.pipeline.StepName;
 import bio.cosy.feddb.core.services.orch.clients.ContainerServiceClient;
@@ -45,53 +45,38 @@ import java.util.concurrent.Semaphore;
 public class ToolImportBuildBO {
 
     private static final String TOOL_IMPORT_BUILD_CHANNEL = "tool-import-builds";
-
+    private final Set<Long> queuedVersions = ConcurrentHashMap.newKeySet();
     @Inject
     FLNetConfig config;
-
     @Inject
     FederatedAppVersionAO versionAO;
-
     @Inject
     FederatedAppAO appAO;
-
     @Inject
     PipelineAO pipelineAO;
-
     @Inject
     PipelineBO pipelineBO;
-
     @Inject
     ToolSourceCheckBO sourceCheckBO;
-
     @Inject
     FederatedAppBO appBO;
-
     @Inject
     ToolExternalHandler toolExternalHandler;
-
     @Inject
     @RestClient
     DockerServiceClient dockerClient;
-
     @Inject
     @RestClient
     ContainerServiceClient containerClient;
-
     @Inject
     Event<PipelineRebuildDTO> buildRequests;
-
     @Inject
     @ManagedExecutorConfig(cleared = ThreadContext.TRANSACTION)
     ManagedExecutor executor;
-
     @Inject
     @Channel(TOOL_IMPORT_BUILD_CHANNEL)
     @OnOverflow(OnOverflow.Strategy.UNBOUNDED_BUFFER)
     MutinyEmitter<PipelineRebuildDTO> buildEmitter;
-
-    private final Set<Long> queuedVersions = ConcurrentHashMap.newKeySet();
-
     private Semaphore buildSlots;
 
     @PostConstruct
@@ -350,7 +335,7 @@ public class ToolImportBuildBO {
 
     @Transactional(Transactional.TxType.REQUIRES_NEW)
     public void removeFailedVersionTransactional(Long appVersionId) {
-        if(!config.toolImports().removeImageOnBuildFailure()) {
+        if (!config.toolImports().removeImageOnBuildFailure()) {
             return;
         }
         FederatedAppVersionEntity version = versionAO.findById(appVersionId, LockModeType.PESSIMISTIC_WRITE);

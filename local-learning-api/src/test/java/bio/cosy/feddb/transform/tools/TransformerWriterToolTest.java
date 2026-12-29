@@ -57,6 +57,37 @@ class TransformerWriterToolTest {
     @InjectMocks
     TransformerWriterTool tool;
 
+    private static CodeTransformerCheckResultDTO result(boolean success) {
+        CodeTransformerCheckResultDTO result = new CodeTransformerCheckResultDTO();
+        result.setIsSuccess(success);
+        result.setMessage(success ? "Test successful" : "1 of 3 results do not match the goal");
+        return result;
+    }
+
+    private static CodeTransformerCheckResultDTO result(boolean success, CodeTransformerSampleDTO... samples) {
+        CodeTransformerCheckResultDTO result = result(success);
+        result.setSamples(List.of(samples));
+        return result;
+    }
+
+    private static CodeTransformerSampleDTO sample(Object input, Object output) {
+        CodeTransformerSampleDTO sample = new CodeTransformerSampleDTO();
+        sample.setInput(input);
+        sample.setOutput(output);
+        return sample;
+    }
+
+    private static CodeTransformerDTO code(FunctionExecutionMode mode) {
+        CodeTransformerDTO code = new CodeTransformerDTO();
+        code.setId(3L);
+        code.setName(mode == FunctionExecutionMode.CELL ? "Upper case" : "Join names");
+        code.setMode(mode);
+        code.setStatus(CodeTransformerStatus.READY);
+        code.setImageName("fl-net/code/transformer-3:abc");
+        code.setReturnKeys(List.of());
+        return code;
+    }
+
     @BeforeEach
     void setUp() {
         goal.setType(DataTypes.STRING);
@@ -202,36 +233,5 @@ class TransformerWriterToolTest {
         ArgumentCaptor<CodeTransformerCheckDTO> request = ArgumentCaptor.forClass(CodeTransformerCheckDTO.class);
         verify(requestBO).check(request.capture(), anyString());
         return request.getValue();
-    }
-
-    private static CodeTransformerCheckResultDTO result(boolean success) {
-        CodeTransformerCheckResultDTO result = new CodeTransformerCheckResultDTO();
-        result.setIsSuccess(success);
-        result.setMessage(success ? "Test successful" : "1 of 3 results do not match the goal");
-        return result;
-    }
-
-    private static CodeTransformerCheckResultDTO result(boolean success, CodeTransformerSampleDTO... samples) {
-        CodeTransformerCheckResultDTO result = result(success);
-        result.setSamples(List.of(samples));
-        return result;
-    }
-
-    private static CodeTransformerSampleDTO sample(Object input, Object output) {
-        CodeTransformerSampleDTO sample = new CodeTransformerSampleDTO();
-        sample.setInput(input);
-        sample.setOutput(output);
-        return sample;
-    }
-
-    private static CodeTransformerDTO code(FunctionExecutionMode mode) {
-        CodeTransformerDTO code = new CodeTransformerDTO();
-        code.setId(3L);
-        code.setName(mode == FunctionExecutionMode.CELL ? "Upper case" : "Join names");
-        code.setMode(mode);
-        code.setStatus(CodeTransformerStatus.READY);
-        code.setImageName("fl-net/code/transformer-3:abc");
-        code.setReturnKeys(List.of());
-        return code;
     }
 }

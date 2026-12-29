@@ -17,17 +17,6 @@ public final class RandomSearch extends SearchStrategy {
 
     private static final long SEED = 42L;
 
-    @Override
-    protected List<Map<String, Object>> parameterSets(HyperParamSearchDTO search) {
-        SortedMap<String, ParamDomainDTO> space = sorted(search);
-        RandomGenerator random = RandomGeneratorFactory.of(ALGORITHM).create(SEED);
-        OptionalLong combinations = search.combinations();
-        if (combinations.isPresent()) {
-            return withoutReplacement(space, search.getIterations(), combinations.getAsLong(), random);
-        }
-        return withReplacement(space, search.getIterations(), random);
-    }
-
     private static List<Map<String, Object>> withoutReplacement(SortedMap<String, ParamDomainDTO> space,
                                                                 int iterations, long size, RandomGenerator random) {
         int count = (int) Math.min(iterations, size);
@@ -52,5 +41,16 @@ public final class RandomSearch extends SearchStrategy {
             draws.add(draw);
         }
         return draws;
+    }
+
+    @Override
+    protected List<Map<String, Object>> parameterSets(HyperParamSearchDTO search) {
+        SortedMap<String, ParamDomainDTO> space = sorted(search);
+        RandomGenerator random = RandomGeneratorFactory.of(ALGORITHM).create(SEED);
+        OptionalLong combinations = search.combinations();
+        if (combinations.isPresent()) {
+            return withoutReplacement(space, search.getIterations(), combinations.getAsLong(), random);
+        }
+        return withReplacement(space, search.getIterations(), random);
     }
 }

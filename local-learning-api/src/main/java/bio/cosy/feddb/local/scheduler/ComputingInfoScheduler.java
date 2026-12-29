@@ -11,7 +11,7 @@ public class ComputingInfoScheduler {
 
     @Inject
     ComputingInfoBO computingInfo;
-    
+
     @Inject
     ClientManager clientManager;
 

@@ -3,6 +3,7 @@ package bio.cosy.feddb.local.api.harmonization;
 import bio.cosy.feddb.local.agent.etl.transform.helper.TransformerCombiner;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import jakarta.transaction.Transactional;
 import jakarta.ws.rs.NotFoundException;
 
 import java.util.List;
@@ -50,7 +51,8 @@ public class HarmonizationBO {
         return mapper.entityToDto(entity);
     }
 
-    public void setOutputFile(Long id, Long fileId, String keycloakId) {
+    @Transactional
+    public void setOutputFileTransactional(Long id, Long fileId, String keycloakId) {
         find(id, keycloakId).setOutputFileId(fileId);
     }
 

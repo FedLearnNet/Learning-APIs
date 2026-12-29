@@ -1,8 +1,8 @@
 package bio.cosy.feddb.local.api.cohort;
 
 import bio.cosy.feddb.core.base.BaseAuthEntity;
-import bio.cosy.feddb.local.api.cohort.member.CohortMemberEntity;
 import bio.cosy.feddb.local.api.cohort.inclusion.CohortCriterionEntity;
+import bio.cosy.feddb.local.api.cohort.member.CohortMemberEntity;
 import bio.cosy.feddb.local.api.cohort.patient.PatientEntity;
 import bio.cosy.feddb.local.api.cohort.permission.PermissionEntity;
 import bio.cosy.feddb.local.api.cohort.queryability.CohortQueryAbilityEntity;
@@ -87,7 +87,7 @@ public class CohortEntity extends BaseAuthEntity {
     @OnDelete(action = OnDeleteAction.SET_NULL)
     @NotAudited
     private Set<ConnectorFilesEntity> connectorFiles;
-    
+
     @OneToMany(mappedBy = "cohort", cascade = CascadeType.ALL)
     @OnDelete(action = OnDeleteAction.CASCADE)
     private Set<CohortMemberEntity> members;

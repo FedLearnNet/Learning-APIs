@@ -2,7 +2,6 @@ package bio.cosy.feddb.core.agent.pojo;
 
 import bio.cosy.feddb.core.agent.judge.LLMJudgeVerdictDTO;
 import lombok.Data;
-import lombok.EqualsAndHashCode;
 
 import java.util.ArrayList;
 import java.util.List;

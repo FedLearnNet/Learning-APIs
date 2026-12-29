@@ -22,17 +22,14 @@ import java.util.function.Consumer;
 @ApplicationScoped
 public class TransformerAgentStarter {
 
+    private final Map<String, TransformerRun> runs = new ConcurrentHashMap<>();
     @Inject
     TransformerLoop transformerLoop;
-
     @Inject
     @VirtualThreads
     ExecutorService executor;
-
     @Inject
     TransformerCombiner combiner;
-
-    private final Map<String, TransformerRun> runs = new ConcurrentHashMap<>();
 
     public void start(String sessionId, ConnectorDTO connector, String keycloakId, Consumer<TransformerAssistantMessageDTO> send) {
         start(sessionId, send, run -> transformerLoop.run(connector, keycloakId, run::emit, run::instructions, run));

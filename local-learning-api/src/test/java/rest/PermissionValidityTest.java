@@ -18,22 +18,20 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * Tests the validFrom / validUntil date-window enforcement in PermissionAO.isAllowedToQuery().
  * Cohort id=1 is guaranteed to exist in the test seed data (cohort.sql).
+ *
  * @TestTransaction rolls back every insert after each test completes.
  */
 @QuarkusTest
 public class PermissionValidityTest {
 
-    @Inject
-    PermissionAO permissionAO;
-
-    @Inject
-    PermissionBO permissionBO;
-
-    @Inject
-    CohortAO cohortAO;
-
     private static final Long COHORT_ID = 1L;
     private static final String USER_ID = "testuser";
+    @Inject
+    PermissionAO permissionAO;
+    @Inject
+    PermissionBO permissionBO;
+    @Inject
+    CohortAO cohortAO;
 
     // -------------------------------------------------------------------------
     // Helper

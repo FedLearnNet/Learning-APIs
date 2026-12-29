@@ -17,17 +17,11 @@ public class PagedResponse<T> {
     private long totalCount;
 
     public PagedResponse(List<T> results, int page, int pageSize) {
-        this.results = results;
-        this.page = page;
-        this.pageSize = pageSize;
-        this.totalCount = results.size();
+        this(results, page, pageSize, results.size());
     }
 
     public PagedResponse(int page, int pageSize) {
-        this.results = new ArrayList<>();
-        this.page = page;
-        this.pageSize = pageSize;
-        this.totalCount = 0;
+        this(new ArrayList<>(), page, pageSize, 0);
     }
 
 }

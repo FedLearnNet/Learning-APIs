@@ -1,23 +1,22 @@
 package bio.cosy.feddb.local.api.workflow.node;
 
 
+import bio.cosy.feddb.core.helper.JacksonHelper;
 import bio.cosy.feddb.core.api.workflow.node.WorkflowNodeDTO;
 import bio.cosy.feddb.core.api.workflow.node.WorkflowNodeDetailDTO;
 import bio.cosy.feddb.core.api.workflow.node.WorkflowPositionDTO;
 import bio.cosy.feddb.core.base.BaseMapper;
 import bio.cosy.feddb.local.helper.QuarkusMappingConfig;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.mapstruct.*;
 import org.mapstruct.factory.Mappers;
-
-import java.io.IOException;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 
 @Mapper(config = QuarkusMappingConfig.class)
 public interface WorkflowNodeMapper extends BaseMapper<WorkflowNodeDTO, WorkflowNodeEntity> {
 
     HyperParamMapper hyperParamMapper = Mappers.getMapper(HyperParamMapper.class);
-    ObjectMapper objectMapper = new ObjectMapper();
+    ObjectMapper objectMapper = JacksonHelper.newJsonMapper();
 
     @Mappings({
             @Mapping(target = "workflow.id", source = "workflowId"),
@@ -64,7 +63,7 @@ public interface WorkflowNodeMapper extends BaseMapper<WorkflowNodeDTO, Workflow
         }
         try {
             return objectMapper.readValue(jsonString, WorkflowPositionDTO.class);
-        } catch (IOException e) {
+        } catch (JacksonException e) {
             return new WorkflowPositionDTO(0, 0);
         }
     }
@@ -76,7 +75,7 @@ public interface WorkflowNodeMapper extends BaseMapper<WorkflowNodeDTO, Workflow
         }
         try {
             return objectMapper.writeValueAsString(position);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             return "";
         }
     }

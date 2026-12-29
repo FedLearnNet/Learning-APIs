@@ -6,7 +6,9 @@ import lombok.AllArgsConstructor;
 
 import java.util.Optional;
 
-/** The cohort of a dataset, subscribed to its schema. */
+/**
+ * The cohort of a dataset, subscribed to its schema.
+ */
 @AllArgsConstructor
 public class AcetlSubscription implements FLNetClientConfig.AutoSubscribeGroupConfig {
 

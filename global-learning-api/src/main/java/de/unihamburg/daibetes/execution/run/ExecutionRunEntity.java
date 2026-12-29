@@ -52,7 +52,9 @@ public class ExecutionRunEntity extends BaseExecutionRunEntity<ExecutionRunStepE
     @OrderBy("id ASC")
     private List<ExecutionParticipantEntity> participants = new ArrayList<>();
 
-    /** The project the run trains for, through its experiment. */
+    /**
+     * The project the run trains for, through its experiment.
+     */
     public Optional<ProjectEntity> project() {
         return Optional.ofNullable(experiment).map(ExecutionExperimentEntity::getProject);
     }
@@ -67,7 +69,9 @@ public class ExecutionRunEntity extends BaseExecutionRunEntity<ExecutionRunStepE
         return participants.stream().filter(participant -> participantId.equals(participant.getParticipantId())).findFirst();
     }
 
-    /** How far all participants got with the current step together. */
+    /**
+     * How far all participants got with the current step together.
+     */
     public ProjectStatus participantStatus() {
         if (participants.isEmpty()) {
             return ProjectStatus.ERROR;

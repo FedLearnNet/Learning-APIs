@@ -15,13 +15,10 @@ public class ReasoningDTO {
     private Date timestamp;
 
     public ReasoningDTO(String message) {
-        this.message = message;
-        this.timestamp = new Date();
+        this(null, message, new Date());
     }
 
     public ReasoningDTO(PlanStep step) {
-        this.message = step.getReason();
-        this.planStep = step;
-        this.timestamp = new Date();
+        this(step, step.getReason(), new Date());
     }
 }

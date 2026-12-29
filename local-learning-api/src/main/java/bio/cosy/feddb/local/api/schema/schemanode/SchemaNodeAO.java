@@ -44,11 +44,11 @@ public class SchemaNodeAO implements PanacheRepository<SchemaNodeEntity> {
 
     public Optional<SchemaNodeEntity> findByIdWithParent(Long id) {
         return find("""
-            SELECT s
-            FROM SchemaNodeEntity s
-            LEFT JOIN FETCH s.parent
-            WHERE s.id = ?1
-        """, id)
+                    SELECT s
+                    FROM SchemaNodeEntity s
+                    LEFT JOIN FETCH s.parent
+                    WHERE s.id = ?1
+                """, id)
                 .firstResultOptional();
     }
 

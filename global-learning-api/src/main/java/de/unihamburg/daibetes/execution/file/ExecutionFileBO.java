@@ -21,6 +21,10 @@ public class ExecutionFileBO extends BaseExecutionFileBO<ExecutionFileDTO, Execu
     @Inject
     ExecutionRunDetailMapper resultMapper;
 
+    public ExecutionFileBO() {
+        super(ExecutionFileEntity::new);
+    }
+
     @Override
     @Transactional
     public void keepOutputs(ExecutionAttemptEntity attempt, AppRunUploadData upload) {
@@ -29,10 +33,6 @@ public class ExecutionFileBO extends BaseExecutionFileBO<ExecutionFileDTO, Execu
         fields.putAll(upload.getFieldsNullsafe());
         attempt.setResult(resultMapper.mapFieldsToJson(fields));
         events.attemptUpdated(attempt.getId());
-    }
-
-    public ExecutionFileBO() {
-        super(ExecutionFileEntity::new);
     }
 
     @Override

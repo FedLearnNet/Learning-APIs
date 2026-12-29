@@ -1,17 +1,16 @@
 package de.unihamburg.daibetes.agent.anlysis;
 
+import bio.cosy.feddb.core.helper.JacksonHelper;
 import bio.cosy.feddb.core.api.model.chat.ToolDTO;
 import bio.cosy.feddb.core.api.model.workflow.chat.ModelWorkflowChatMessageDTO;
 import bio.cosy.feddb.core.api.model.workflow.chat.PlanStep;
 import bio.cosy.feddb.core.api.model.workflow.chat.ReasoningDTO;
 import bio.cosy.feddb.core.api.store.StoreDTO;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import de.unihamburg.daibetes.agent.anlysis.bots.*;
 import de.unihamburg.daibetes.agent.anlysis.tools.*;
 import de.unihamburg.daibetes.api.analysis.DataAnalysisBO;
 import de.unihamburg.daibetes.api.analysis.chat.hitl.HumanInTheLoopRequestBO;
 import de.unihamburg.daibetes.api.analysis.chat.hitl.HumanInTheLoopRequestDTO;
-import de.unihamburg.daibetes.services.research.ResearchService;
 import dev.langchain4j.data.message.ChatMessage;
 import dev.langchain4j.data.message.UserMessage;
 import dev.langchain4j.store.memory.chat.ChatMemoryStore;
@@ -20,6 +19,7 @@ import io.smallrye.mutiny.subscription.MultiEmitter;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import org.apache.commons.lang3.StringUtils;
+import tools.jackson.databind.ObjectMapper;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -28,48 +28,33 @@ import java.util.Optional;
 @ApplicationScoped
 public class PlanningAgent {
     private static final int MAX_STEPS = 6;
-
+    private final ObjectMapper om = JacksonHelper.newJsonMapper();
     @Inject
     DecisionPlannerBot planner;
-
     @Inject
     ChatMemoryStore chatMemoryStore;
-
     @Inject
     ModelWorkflowFilesTools filesTools;
-
     @Inject
     FinalizeBot finalizeBot;
-
     @Inject
     DataAnalysisTools dataAnalysisTools;
-
     @Inject
     DataAnalysisBot dataAnalysisBot;
-
     @Inject
     ResearchBot researchBot;
-
-
     @Inject
     ResultAnalyzerTools resultAnalyzerTools;
-
     @Inject
     PlanNextStepBot planNextStepBot;
-
     @Inject
     PlanNextStepTools planNextStepTools;
-
     @Inject
     StoreBot storeBot;
-
     @Inject
     DataAnalysisBO dataAnalysisBO;
-
     @Inject
     HumanInTheLoopRequestBO humanInTheLoopRequestBO;
-
-    private final ObjectMapper om = new ObjectMapper();
 
     public AgentResult planAnswer(Long workflowId,
                                   String keycloakId,

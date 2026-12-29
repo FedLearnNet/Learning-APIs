@@ -1,8 +1,8 @@
 package bio.cosy.feddb.core.api.datamodler.ontology;
 
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import bio.cosy.feddb.core.api.datamodler.BaseNodeDTO;
 import bio.cosy.feddb.core.api.datamodler.Neo4jNode;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
@@ -24,30 +24,33 @@ public class OntologyNodeDTO extends BaseNodeDTO {
     private Set<String> auis;
     private String lat;
 
+    public static String nodeLabel() {
+        return OntologyNodeDTO.label(OntologyNodeDTO.class);
+    }
 
     public void addName(String name) {
-        if(this.names == null) {
+        if (this.names == null) {
             this.names = new HashSet<>();
         }
         this.names.add(name);
     }
 
     public void addCode(String code) {
-        if(this.codes == null) {
+        if (this.codes == null) {
             this.codes = new HashSet<>();
         }
         this.codes.add(code);
     }
 
     public void addSab(String sab) {
-        if(this.sabs == null) {
+        if (this.sabs == null) {
             this.sabs = new HashSet<>();
         }
         this.sabs.add(sab);
     }
 
     public void addAui(String aui) {
-        if(this.auis == null) {
+        if (this.auis == null) {
             this.auis = new HashSet<>();
         }
         this.auis.add(aui);
@@ -61,9 +64,5 @@ public class OntologyNodeDTO extends BaseNodeDTO {
                 ", codes='" + codes + '\'' +
                 ", sabs='" + sabs + '\'' +
                 '}';
-    }
-
-    public static String nodeLabel() {
-        return OntologyNodeDTO.label(OntologyNodeDTO.class);
     }
 }

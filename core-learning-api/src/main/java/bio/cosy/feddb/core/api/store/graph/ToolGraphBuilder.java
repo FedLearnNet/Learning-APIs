@@ -93,6 +93,7 @@ public abstract class ToolGraphBuilder {
         if (cfg.getVariableName() != null && !cfg.getVariableName().isBlank()) return cfg.getVariableName();
         return cfg.getName();
     }
+
     /**
      * Kernregel: OutputType muss InputType bedienen können.
      * Standard: gleich.

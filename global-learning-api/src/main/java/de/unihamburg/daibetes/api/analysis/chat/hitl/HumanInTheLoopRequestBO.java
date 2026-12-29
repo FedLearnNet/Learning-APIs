@@ -41,6 +41,5 @@ public class HumanInTheLoopRequestBO extends BaseBo<HumanInTheLoopRequestDTO, Hu
         entity.setMessage(messageEntity);
         entity.setState(state);
         ao.persist(entity);
-        mapper.entityToDto(entity);
     }
 }

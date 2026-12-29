@@ -1,6 +1,5 @@
 package bio.cosy.feddb.core.api.file.analytics;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import org.apache.commons.statistics.descriptive.DoubleStatistics;
 import org.apache.commons.statistics.descriptive.Quantile;
 import org.apache.commons.statistics.descriptive.Statistic;
@@ -8,25 +7,12 @@ import org.apache.datasketches.cpc.CpcSketch;
 import org.apache.datasketches.frequencies.ErrorType;
 import org.apache.datasketches.frequencies.FrequentItemsSketch;
 import org.apache.datasketches.kll.KllDoublesSketch;
+import tools.jackson.databind.JsonNode;
 
 import java.text.ParsePosition;
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.LocalTime;
-import java.time.OffsetDateTime;
-import java.time.ZonedDateTime;
+import java.time.*;
 import java.time.format.DateTimeFormatter;
-import java.util.AbstractMap;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 
 /**
  * Accumulates column statistics one value at a time.
@@ -40,16 +26,30 @@ import java.util.Set;
  */
 public final class RowProfiler {
 
-    /** Number of rendered rows kept as a sample of the input. */
+    /**
+     * Number of rendered rows kept as a sample of the input.
+     */
     private static final int MAX_SAMPLES = 3;
-
+    private static final Set<String> MISSING_TOKENS = Set.of("", "na", "n/a", "nan", "null", "none");
+    /**
+     * Longest token in {@link #MISSING_TOKENS}; anything longer skips the lowercase/lookup work.
+     */
+    private static final int MAX_MISSING_TOKEN_LENGTH = 4;
+    private static final DateTimeFormatter[] DATE_TIME_FORMATS = new DateTimeFormatter[]{
+            DateTimeFormatter.ISO_LOCAL_DATE_TIME,
+            DateTimeFormatter.ISO_LOCAL_DATE,
+            DateTimeFormatter.ISO_LOCAL_TIME,
+            DateTimeFormatter.ISO_OFFSET_DATE_TIME,
+            DateTimeFormatter.ISO_ZONED_DATE_TIME,
+            DateTimeFormatter.ISO_INSTANT
+    };
     private final List<String> columns;
     private final ColAgg[] aggregators;
     private final List<String> samples = new ArrayList<>(MAX_SAMPLES);
-
-    /** Shards report nothing: their coordinator owns the row count and speaks for the whole table. */
+    /**
+     * Shards report nothing: their coordinator owns the row count and speaks for the whole table.
+     */
     private final RowProgress progress;
-
     private long rowCount;
     private LinkedHashMap<String, String> pendingSample;
 
@@ -89,127 +89,14 @@ public final class RowProfiler {
         return new RowProfiler(columns, null);
     }
 
-    public List<String> columns() {
-        return columns;
-    }
-
-    public long rowCount() {
-        return rowCount;
-    }
-
-    /** Feeds one raw cell. {@code columnIndex} outside the declared columns is ignored. */
-    public void accept(int columnIndex, String value) {
-        if (columnIndex < 0 || columnIndex >= aggregators.length) {
-            return;
-        }
-        aggregators[columnIndex].accept(value);
-        if (pendingSample != null) {
-            pendingSample.put(columns.get(columnIndex), value);
-        }
-    }
-
-    /** Feeds one already-typed cell, skipping the round trip through {@code String} where possible. */
-    public void acceptObject(int columnIndex, Object value) {
-        if (columnIndex < 0 || columnIndex >= aggregators.length) {
-            return;
-        }
-        aggregators[columnIndex].acceptObject(value);
-        if (pendingSample != null) {
-            pendingSample.put(columns.get(columnIndex), value == null ? null : String.valueOf(value));
-        }
-    }
-
-    public void acceptJson(int columnIndex, JsonNode value) {
-        if (columnIndex < 0 || columnIndex >= aggregators.length) {
-            return;
-        }
-        aggregators[columnIndex].acceptJson(value);
-        if (pendingSample != null) {
-            pendingSample.put(columns.get(columnIndex), jsonValueAsString(value));
-        }
-    }
-
-    /** Convenience for callers that already hold the row as a map. */
-    public void acceptRow(Map<String, Object> row) {
-        if (samples.size() < MAX_SAMPLES) {
-            samples.add(String.valueOf(row));
-        }
-        for (int index = 0; index < aggregators.length; index++) {
-            aggregators[index].acceptObject(row == null ? null : row.get(columns.get(index)));
-        }
-        completeRow();
-    }
-
-    /** Opens a row for the indexed {@code accept} calls; pairs with {@link #endRow()}. */
-    public void startRow() {
-        if (progress != null && samples.size() < MAX_SAMPLES) {
-            pendingSample = new LinkedHashMap<>();
-        }
-    }
-
-    /**
-     * Feeds a whole row of cells in column order. A row shorter than the column list counts as
-     * missing for the columns it does not reach, which is how a ragged row is read everywhere else.
-     */
-    public void accept(Object[] values) {
-        startRow();
-        for (int index = 0; index < aggregators.length; index++) {
-            acceptObject(index, values != null && index < values.length ? values[index] : null);
-        }
-        endRow();
-    }
-
-    /** Closes the row opened by {@link #startRow()}. */
-    public void endRow() {
-        if (pendingSample != null) {
-            samples.add(pendingSample.toString());
-            pendingSample = null;
-        }
-        completeRow();
-    }
-
-    private void completeRow() {
-        rowCount++;
-        if (progress != null) {
-            progress.rowDone(rowCount);
-        }
-    }
-
-    /** The finished profiles, for a coordinator reassembling a table from its shards. */
-    List<ColumnProfile> profiles(long totalRows) {
-        List<ColumnProfile> profiles = new ArrayList<>(aggregators.length);
-        for (ColAgg aggregator : aggregators) {
-            profiles.add(aggregator.toProfile(totalRows));
-        }
-        return profiles;
-    }
-
-    /** Builds the profiles. The instance must not be fed any further afterwards. */
-    public FileProfile finish() {
-        List<ColumnProfile> profiles = new ArrayList<>(aggregators.length);
-        for (ColAgg aggregator : aggregators) {
-            profiles.add(aggregator.toProfile(rowCount));
-        }
-        return new FileProfile("", rowCount, profiles, List.copyOf(samples));
-    }
-
-    // ---------- Value rendering ----------
-
     static String jsonValueAsString(JsonNode v) {
         if (v == null || v.isNull()) return null;
-        if (v.isTextual()) return v.asText();
+        if (v.isString()) return v.asString();
         if (v.isNumber()) return v.numberValue().toString();
         if (v.isBoolean()) return String.valueOf(v.asBoolean());
         // arrays/objects -> compact JSON
         return v.toString();
     }
-
-    // ---------- Missing/Parsing Helpers ----------
-
-    private static final Set<String> MISSING_TOKENS = Set.of("", "na", "n/a", "nan", "null", "none");
-
-    /** Longest token in {@link #MISSING_TOKENS}; anything longer skips the lowercase/lookup work. */
-    private static final int MAX_MISSING_TOKEN_LENGTH = 4;
 
     public static boolean isMissing(String s) {
         if (s == null) return true;
@@ -295,7 +182,9 @@ public final class RowProfiler {
         return c >= '0' && c <= '9';
     }
 
-    /** {@code NaN} / {@code Infinity} are valid doubles but not covered by {@link #isDecimalNumber}. */
+    /**
+     * {@code NaN} / {@code Infinity} are valid doubles but not covered by {@link #isDecimalNumber}.
+     */
     private static Double parseNonFiniteLiteral(String v) {
         char c0 = v.charAt(0);
         boolean signed = c0 == '+' || c0 == '-';
@@ -304,15 +193,6 @@ public final class RowProfiler {
         if (body.equals("Infinity")) return c0 == '-' ? Double.NEGATIVE_INFINITY : Double.POSITIVE_INFINITY;
         return null;
     }
-
-    private static final DateTimeFormatter[] DATE_TIME_FORMATS = new DateTimeFormatter[]{
-            DateTimeFormatter.ISO_LOCAL_DATE_TIME,
-            DateTimeFormatter.ISO_LOCAL_DATE,
-            DateTimeFormatter.ISO_LOCAL_TIME,
-            DateTimeFormatter.ISO_OFFSET_DATE_TIME,
-            DateTimeFormatter.ISO_ZONED_DATE_TIME,
-            DateTimeFormatter.ISO_INSTANT
-    };
 
     /**
      * Cheap shape check so that ordinary free text never reaches the parsers.
@@ -341,6 +221,8 @@ public final class RowProfiler {
         }
         return separator;
     }
+
+    // ---------- Value rendering ----------
 
     private static boolean isDateTimeToken(String s) {
         if (s == null) return false;
@@ -379,6 +261,8 @@ public final class RowProfiler {
         }
         return false;
     }
+
+    // ---------- Missing/Parsing Helpers ----------
 
     /**
      * Recognises the ISO forms that make up practically every timestamp column, with the same
@@ -509,6 +393,124 @@ public final class RowProfiler {
         return v == null || !Double.isFinite(v) ? null : v;
     }
 
+    public List<String> columns() {
+        return columns;
+    }
+
+    public long rowCount() {
+        return rowCount;
+    }
+
+    /**
+     * Feeds one raw cell. {@code columnIndex} outside the declared columns is ignored.
+     */
+    public void accept(int columnIndex, String value) {
+        if (columnIndex < 0 || columnIndex >= aggregators.length) {
+            return;
+        }
+        aggregators[columnIndex].accept(value);
+        if (pendingSample != null) {
+            pendingSample.put(columns.get(columnIndex), value);
+        }
+    }
+
+    /**
+     * Feeds one already-typed cell, skipping the round trip through {@code String} where possible.
+     */
+    public void acceptObject(int columnIndex, Object value) {
+        if (columnIndex < 0 || columnIndex >= aggregators.length) {
+            return;
+        }
+        aggregators[columnIndex].acceptObject(value);
+        if (pendingSample != null) {
+            pendingSample.put(columns.get(columnIndex), value == null ? null : String.valueOf(value));
+        }
+    }
+
+    public void acceptJson(int columnIndex, JsonNode value) {
+        if (columnIndex < 0 || columnIndex >= aggregators.length) {
+            return;
+        }
+        aggregators[columnIndex].acceptJson(value);
+        if (pendingSample != null) {
+            pendingSample.put(columns.get(columnIndex), jsonValueAsString(value));
+        }
+    }
+
+    /**
+     * Convenience for callers that already hold the row as a map.
+     */
+    public void acceptRow(Map<String, Object> row) {
+        if (samples.size() < MAX_SAMPLES) {
+            samples.add(String.valueOf(row));
+        }
+        for (int index = 0; index < aggregators.length; index++) {
+            aggregators[index].acceptObject(row == null ? null : row.get(columns.get(index)));
+        }
+        completeRow();
+    }
+
+    /**
+     * Opens a row for the indexed {@code accept} calls; pairs with {@link #endRow()}.
+     */
+    public void startRow() {
+        if (progress != null && samples.size() < MAX_SAMPLES) {
+            pendingSample = new LinkedHashMap<>();
+        }
+    }
+
+    /**
+     * Feeds a whole row of cells in column order. A row shorter than the column list counts as
+     * missing for the columns it does not reach, which is how a ragged row is read everywhere else.
+     */
+    public void accept(Object[] values) {
+        startRow();
+        for (int index = 0; index < aggregators.length; index++) {
+            acceptObject(index, values != null && index < values.length ? values[index] : null);
+        }
+        endRow();
+    }
+
+    /**
+     * Closes the row opened by {@link #startRow()}.
+     */
+    public void endRow() {
+        if (pendingSample != null) {
+            samples.add(pendingSample.toString());
+            pendingSample = null;
+        }
+        completeRow();
+    }
+
+    private void completeRow() {
+        rowCount++;
+        if (progress != null) {
+            progress.rowDone(rowCount);
+        }
+    }
+
+    /**
+     * The finished profiles, for a coordinator reassembling a table from its shards.
+     */
+    List<ColumnProfile> profiles(long totalRows) {
+        List<ColumnProfile> profiles = new ArrayList<>(aggregators.length);
+        for (ColAgg aggregator : aggregators) {
+            profiles.add(aggregator.toProfile(totalRows));
+        }
+        return profiles;
+    }
+
+    /**
+     * Builds the profiles. The instance must not be fed any further afterwards.
+     */
+    public FileProfile finish() {
+        List<ColumnProfile> profiles = new ArrayList<>(aggregators.length);
+        for (ColAgg aggregator : aggregators) {
+            profiles.add(aggregator.toProfile(rowCount));
+        }
+        return new FileProfile("", rowCount, profiles, List.copyOf(samples));
+    }
+
     // ---------- Aggregator ----------
 
     /**
@@ -531,31 +533,41 @@ public final class RowProfiler {
         private static final int MAX_EXACT_VALUES =
                 Integer.getInteger("feddb.analytics.max-exact-values", 50_000);
 
-        /** Distinct texts kept of the ones counted as missing; their spellings vary only in case and spaces. */
+        /**
+         * Distinct texts kept of the ones counted as missing; their spellings vary only in case and spaces.
+         */
         private static final int MAX_MISSING_VALUES = 20;
 
-        /** Frequent-items map size; must be a power of two. */
+        /**
+         * Frequent-items map size; must be a power of two.
+         */
         private static final int TOP_ITEMS_MAP_SIZE = 4096;
 
-        /** log2 of the distinct-count sketch size; 12 keeps the error near 1.6% for a few KB. */
+        /**
+         * log2 of the distinct-count sketch size; 12 keeps the error near 1.6% for a few KB.
+         */
         private static final int DISTINCT_SKETCH_LG_K = 12;
 
         final String name;
-
+        /**
+         * The texts counted as missing, like 'NULL' or ' none ', so a mapping can see and replace them.
+         */
+        final Map<String, Integer> missingFreq = new HashMap<>();
+        final CpcSketch distinctSketch = new CpcSketch(DISTINCT_SKETCH_LG_K);
+        final KllDoublesSketch quantileSketch = KllDoublesSketch.newHeapInstance();
+        final DoubleStatistics numStats = DoubleStatistics.builder(
+                Statistic.MIN, Statistic.MAX, Statistic.MEAN, Statistic.VARIANCE).build();
         long missing = 0;
         long nonMissing = 0;
-        /** The texts counted as missing, like 'NULL' or ' none ', so a mapping can see and replace them. */
-        final Map<String, Integer> missingFreq = new HashMap<>();
-
         long numericCount = 0;
         long booleanCount = 0;
         long datetimeCount = 0;
         long intishCount = 0;
-
         int trueCount = 0;
         int falseCount = 0;
-
-        /** Exact tracking, released once the column exceeds {@link #MAX_EXACT_VALUES}. */
+        /**
+         * Exact tracking, released once the column exceeds {@link #MAX_EXACT_VALUES}.
+         */
         Map<String, Integer> freq = new HashMap<>();
         Set<String> unique = new HashSet<>();
         List<Double> numValues = new ArrayList<>();
@@ -566,24 +578,20 @@ public final class RowProfiler {
          * for every row in the file.
          */
         boolean exactNumValues = true;
-
-        final CpcSketch distinctSketch = new CpcSketch(DISTINCT_SKETCH_LG_K);
         /**
          * Only fed once exact tracking is dropped; until then {@link #freq} is authoritative and is
          * replayed into the sketch at that point. Feeding both would have cost a sketch update per
          * row for columns that never need the sketch at all.
          */
         FrequentItemsSketch<String> topItems;
-        final KllDoublesSketch quantileSketch = KllDoublesSketch.newHeapInstance();
-
-        final DoubleStatistics numStats = DoubleStatistics.builder(
-                Statistic.MIN, Statistic.MAX, Statistic.MEAN, Statistic.VARIANCE).build();
 
         ColAgg(String name) {
             this.name = name;
         }
 
-        /** Records a present value in both the exact collections (while affordable) and the sketches. */
+        /**
+         * Records a present value in both the exact collections (while affordable) and the sketches.
+         */
         private void trackValue(String raw) {
             if (!exactValues) {
                 distinctSketch.update(raw);
@@ -667,8 +675,8 @@ public final class RowProfiler {
             }
 
             // Treat empty string as missing to match CSV behavior
-            if (node.isTextual() && isMissing(node.asText())) {
-                countMissing(node.asText());
+            if (node.isString() && isMissing(node.asString())) {
+                countMissing(node.asString());
                 return;
             }
 
@@ -690,7 +698,7 @@ public final class RowProfiler {
                 return;
             }
 
-            if (node.isTextual() && isDateTimeToken(node.asText())) {
+            if (node.isString() && isDateTimeToken(node.asString())) {
                 datetimeCount++;
             }
         }

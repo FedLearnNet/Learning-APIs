@@ -87,7 +87,9 @@ public class NumericRangeGroupFunction extends AbstractManagedCellFunction {
         return "[" + format(lower) + "-" + format(upper) + ")";
     }
 
-    /** Renders band boundaries without a trailing {@code .0} so labels match the schema options. */
+    /**
+     * Renders band boundaries without a trailing {@code .0} so labels match the schema options.
+     */
     private String format(double value) {
         BigDecimal decimal = BigDecimal.valueOf(value).stripTrailingZeros();
         return decimal.scale() <= 0 ? decimal.toBigInteger().toString() : decimal.toPlainString();

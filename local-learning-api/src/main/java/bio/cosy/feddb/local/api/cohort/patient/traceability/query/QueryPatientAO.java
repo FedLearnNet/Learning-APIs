@@ -26,10 +26,10 @@ public class QueryPatientAO implements PanacheRepository<QueryPatientEntity> {
             return 0;
         }
         return getEntityManager()
-                .createNativeQuery(INSERT_MATCHED_PATIENTS_SQL.formatted(patientMatchSql))
+                .createNativeStatement(INSERT_MATCHED_PATIENTS_SQL.formatted(patientMatchSql))
                 .setParameter("queryId", queryId)
                 .setParameter("cohortIds", cohortIds)
-                .executeUpdate();
+                .execute();
     }
 
     public List<QueryPatientEntity> list(

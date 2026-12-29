@@ -6,11 +6,7 @@ import bio.cosy.feddb.local.api.importer.functions.FunctionParameterUsage;
 import bio.cosy.feddb.local.api.importer.functions.managed.AbstractManagedPatientFunction;
 import bio.cosy.feddb.local.api.importer.functions.managed.PatientFunctionExecutionContext;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
+import java.util.*;
 
 /**
  * Base class for patient-mode built-ins that condense many source rows into one
@@ -39,7 +35,9 @@ public abstract class AbstractPatientDerivedValueFunction extends AbstractManage
 
     protected static final String VALUE_KEY = "value";
 
-    /** Row-placement and grouping parameters shared by every derived-value function. */
+    /**
+     * Row-placement and grouping parameters shared by every derived-value function.
+     */
     protected static List<FunctionParameterDTO> placementParameters() {
         return List.of(
                 new FunctionParameterDTO(
@@ -111,7 +109,9 @@ public abstract class AbstractPatientDerivedValueFunction extends AbstractManage
         return results;
     }
 
-    /** First row carrying a non-blank {@code anchor}, falling back to the first row. */
+    /**
+     * First row carrying a non-blank {@code anchor}, falling back to the first row.
+     */
     private int anchorIndex(List<Map<String, Object>> rows) {
         for (int index = 0; index < rows.size(); index++) {
             if (!BuiltInFunctionSupport.isBlank(rows.get(index).get("anchor"))) {
@@ -121,7 +121,9 @@ public abstract class AbstractPatientDerivedValueFunction extends AbstractManage
         return rows.isEmpty() ? -1 : 0;
     }
 
-    /** Group key of a source row, or {@code null} when the row carries none. */
+    /**
+     * Group key of a source row, or {@code null} when the row carries none.
+     */
     protected String sourceGroup(Map<String, Object> row) {
         Object group = row.get("group");
         return BuiltInFunctionSupport.isBlank(group)

@@ -1,8 +1,8 @@
 package de.unihamburg.daibetes.api.model.version;
 
+import bio.cosy.feddb.core.api.model.ModelSubDTO;
 import bio.cosy.feddb.core.api.model.ModelVersionDTO;
 import bio.cosy.feddb.core.base.BaseMapper;
-import bio.cosy.feddb.core.api.model.ModelSubDTO;
 import de.unihamburg.daibetes.api.model.sub.ModelSubEntity;
 import de.unihamburg.daibetes.api.model.sub.ModelSubMapper;
 import de.unihamburg.daibetes.execution.experiment.ExecutionExperimentEntity;

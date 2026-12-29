@@ -1,11 +1,11 @@
 config:
-  hyperparams: [ ]
-  input: [ ]
-  output: [ ]
+    hyperparams: [ ]
+    input: [ ]
+    output: [ ]
 info:
-  communicationEngine: {app.communicationEngine ?: 'FL_NET'}
-  name: {app.name}
-  shortDescription: {app.shortDescription}
-  slug: {app.slug}
-  sourceUrl: {app.sourceUrl}
-  type: {app.type}
+    communicationEngine: {app.communicationEngine ?: 'FL_NET'}
+    name: {app.name}
+    shortDescription: {app.shortDescription}
+    slug: {app.slug}
+    sourceUrl: {app.sourceUrl}
+    type: {app.type}

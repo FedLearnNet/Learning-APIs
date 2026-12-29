@@ -3,7 +3,6 @@ package de.unihamburg.daibetes.agent.anlysis;
 import bio.cosy.feddb.core.api.model.workflow.chat.HumanInTheLoopDTO;
 import bio.cosy.feddb.core.api.store.StoreDTO;
 import de.unihamburg.daibetes.agent.anlysis.tools.PlanNextStepDecision;
-import de.unihamburg.daibetes.services.research.semanticscholar.SemanticScholarPaperDTO;
 import lombok.Data;
 
 import java.util.ArrayList;

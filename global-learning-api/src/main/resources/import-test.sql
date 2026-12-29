@@ -59,13 +59,25 @@ VALUES (1, NOW(), NOW(), 0, 'admin', 'Test Workflow 1', 'Test workflow for admin
 
 -- Create embeddings table for pgvector (LangChain4j)
 -- This is normally created by LangChain4j but we define it here to avoid errors in tests
-CREATE EXTENSION IF NOT EXISTS vector;
-CREATE TABLE IF NOT EXISTS embeddings (
-    embedding_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+CREATE
+EXTENSION IF NOT EXISTS vector;
+CREATE TABLE IF NOT EXISTS embeddings
+(
+    embedding_id
+    UUID
+    PRIMARY
+    KEY
+    DEFAULT
+    gen_random_uuid
+(
+),
     text TEXT,
-    embedding vector(1024),
+    embedding vector
+(
+    1024
+),
     metadata JSONB
-);
+    );
 
 ALTER TABLE queries
     ALTER COLUMN id RESTART WITH 2;

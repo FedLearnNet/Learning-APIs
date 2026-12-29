@@ -1,9 +1,8 @@
-from pathlib import Path
-
 import pandas as pd
+from pathlib import Path
+from pyfedappwrap.types.export.base_exporter import BaseExporterAPP
 
 from config import MyAppConfig, MyAppOutputConfig
-from pyfedappwrap.types.export.base_exporter import BaseExporterAPP
 
 
 class MyTest(BaseExporterAPP[MyAppConfig, MyAppOutputConfig]):

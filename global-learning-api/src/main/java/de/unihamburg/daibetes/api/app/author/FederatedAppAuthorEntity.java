@@ -1,8 +1,7 @@
 package de.unihamburg.daibetes.api.app.author;
 
-import de.unihamburg.daibetes.api.app.FederatedAppEntity;
 import bio.cosy.feddb.core.base.BaseAuthEntity;
-import bio.cosy.feddb.core.base.BaseEntity;
+import de.unihamburg.daibetes.api.app.FederatedAppEntity;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;

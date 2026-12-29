@@ -1,8 +1,8 @@
 package bio.cosy.feddb.local.api.cohort.patient.dataentry;
 
 import bio.cosy.feddb.core.api.project.SelectedDataIdsDTO;
-import bio.cosy.feddb.local.api.helper.IdChunks;
 import bio.cosy.feddb.local.api.cohort.patient.PatientEntity;
+import bio.cosy.feddb.local.api.helper.IdChunks;
 import bio.cosy.feddb.local.api.schema.schemanode.SchemaNodeEntity;
 import io.quarkus.hibernate.orm.panache.PanacheRepository;
 import io.quarkus.logging.Log;
@@ -18,8 +18,19 @@ import java.util.*;
 @ApplicationScoped
 public class PatientDataEntryAO implements PanacheRepository<PatientDataEntryEntity> {
 
-    /** PostgreSQL rejects a prepared statement with more than 65535 bind parameters. */
+    /**
+     * PostgreSQL rejects a prepared statement with more than 65535 bind parameters.
+     */
     private static final int MAX_QUERY_PARAMETERS = 65535;
+
+    private static int idChunkSize(int reservedParameters) {
+        int available = MAX_QUERY_PARAMETERS - reservedParameters;
+        if (available < 1) {
+            throw new IllegalArgumentException(
+                    "Too many selected data ids for a single query: " + reservedParameters + " parameters");
+        }
+        return Math.min(IdChunks.MAX_IN_CLAUSE_IDS, available);
+    }
 
     public void deleteAllByCohortAndPatient(Long cohortId, Long internalPatientId) {
         delete("patient.cohort.id = ?1 and patient.id = ?2", cohortId, internalPatientId);
@@ -62,15 +73,15 @@ public class PatientDataEntryAO implements PanacheRepository<PatientDataEntryEnt
         }
 
         return IdChunks.collect(internalPatientIds, chunk -> find("""
-                        SELECT de
-                        FROM PatientDataEntryEntity de
-                        JOIN FETCH de.patient p
-                        JOIN FETCH de.schemaNode sn
-                        LEFT JOIN FETCH sn.dataType
-                        WHERE p.cohort.id = ?1
-                          AND p.id IN ?2
-                        ORDER BY p.id, de.id
-                        """, cohortId, chunk)
+                SELECT de
+                FROM PatientDataEntryEntity de
+                JOIN FETCH de.patient p
+                JOIN FETCH de.schemaNode sn
+                LEFT JOIN FETCH sn.dataType
+                WHERE p.cohort.id = ?1
+                  AND p.id IN ?2
+                ORDER BY p.id, de.id
+                """, cohortId, chunk)
                 .list());
     }
 
@@ -81,9 +92,9 @@ public class PatientDataEntryAO implements PanacheRepository<PatientDataEntryEnt
             Instant visitTimestamp) {
 
         StringBuilder query = new StringBuilder("""
-            patient = ?1
-            and schemaNode = ?2
-        """);
+                    patient = ?1
+                    and schemaNode = ?2
+                """);
 
         List<Object> params = new ArrayList<>();
         params.add(patient);
@@ -107,7 +118,6 @@ public class PatientDataEntryAO implements PanacheRepository<PatientDataEntryEnt
 
         delete(query.toString(), params.toArray());
     }
-
 
     public PatientDataEntryEntity mergeDataEntries(PatientDataEntryEntity entry) {
         Long id = entry.getId();
@@ -177,15 +187,6 @@ public class PatientDataEntryAO implements PanacheRepository<PatientDataEntryEnt
             params.put("ids", chunk);
             return find(query, params).list();
         });
-    }
-
-    private static int idChunkSize(int reservedParameters) {
-        int available = MAX_QUERY_PARAMETERS - reservedParameters;
-        if (available < 1) {
-            throw new IllegalArgumentException(
-                    "Too many selected data ids for a single query: " + reservedParameters + " parameters");
-        }
-        return Math.min(IdChunks.MAX_IN_CLAUSE_IDS, available);
     }
 
 }

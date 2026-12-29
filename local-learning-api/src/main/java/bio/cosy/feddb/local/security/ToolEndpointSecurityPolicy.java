@@ -22,12 +22,12 @@ public class ToolEndpointSecurityPolicy extends BaseToolEndpointSecurityPolicy {
             websocket(Scope.LEARNING_RUN, "/execution/learning/([^/]+)/app")
     );
 
+    static Optional<RequestGrant> match(String method, String path, String upgrade) {
+        return BaseToolEndpointSecurityPolicy.match(RULES, method, path, upgrade);
+    }
+
     @Override
     protected List<Rule> rules() {
         return RULES;
-    }
-
-    static Optional<RequestGrant> match(String method, String path, String upgrade) {
-        return BaseToolEndpointSecurityPolicy.match(RULES, method, path, upgrade);
     }
 }

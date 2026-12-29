@@ -1,12 +1,12 @@
 package rest;
 
+import bio.cosy.feddb.core.api.file.FileParsingType;
 import bio.cosy.feddb.local.api.cohort.AutoSubscriberBO;
 import bio.cosy.feddb.local.api.cohort.CohortAO;
 import bio.cosy.feddb.local.api.file.FileBO;
 import bio.cosy.feddb.local.api.file.FileEntity;
 import bio.cosy.feddb.local.api.importer.connector.ConnectorBO;
 import bio.cosy.feddb.local.api.importer.connector.ConnectorDTO;
-import bio.cosy.feddb.core.api.file.FileParsingType;
 import bio.cosy.feddb.local.api.importer.connector.input.FileUploadSettingsDTO;
 import bio.cosy.feddb.local.api.importer.mapping.ConnectorMappingDTO;
 import bio.cosy.feddb.local.api.importer.run.ConnectorRunBO;
@@ -23,11 +23,7 @@ import rest.helper.AutoSubscribeTestHelper;
 import java.io.File;
 import java.io.FileWriter;
 import java.time.Duration;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.*;

@@ -32,6 +32,16 @@ public class PatientDataExportFilterTest {
     @Inject
     PatientDataEntryAO patientDataEntryAO;
 
+    private static PatientDataExportConfigDTO config(PatientExportFilterDTO filter) {
+        PatientDataExportConfigDTO config = new PatientDataExportConfigDTO();
+        config.setPatientFilter(filter);
+        return config;
+    }
+
+    private static Set<Long> patientIdsOf(List<PatientDataEntryExportDTO> exported) {
+        return exported.stream().map(PatientDataEntryExportDTO::getPatientId).collect(java.util.stream.Collectors.toSet());
+    }
+
     /**
      * PostgreSQL rejects a statement with more than 65535 bind parameters, which is what a
      * cohort-wide export used to send in a single {@code IN} clause.
@@ -97,15 +107,5 @@ public class PatientDataExportFilterTest {
         List<PatientDataEntryExportDTO> exported = exportBO.getDataForCohort(COHORT_ID, config(filter));
 
         Assertions.assertEquals(Set.of(1L), patientIdsOf(exported));
-    }
-
-    private static PatientDataExportConfigDTO config(PatientExportFilterDTO filter) {
-        PatientDataExportConfigDTO config = new PatientDataExportConfigDTO();
-        config.setPatientFilter(filter);
-        return config;
-    }
-
-    private static Set<Long> patientIdsOf(List<PatientDataEntryExportDTO> exported) {
-        return exported.stream().map(PatientDataEntryExportDTO::getPatientId).collect(java.util.stream.Collectors.toSet());
     }
 }

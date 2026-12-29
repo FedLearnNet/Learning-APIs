@@ -22,6 +22,40 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class FunctionRunnerBOTest {
 
+    private static FunctionRunnerBO createRunnerBO() {
+        return createRunnerBO(new DateTimeToDateFunction(), new SnomedGenderMapperFunction());
+    }
+
+    private static FunctionRunnerBO createRunnerBO(DateTimeToDateFunction dateTimeToDateFunction,
+                                                   SnomedGenderMapperFunction snomedGenderMapperFunction) {
+        FunctionRunnerBO bo = new FunctionRunnerBO();
+        try {
+            Field registryField = FunctionRunnerBO.class.getDeclaredField("registry");
+            registryField.setAccessible(true);
+            registryField.set(bo, new FunctionRegistry(new TestInstance(List.of())) {
+                @Override
+                public Optional<AbstractManagedFunction> get(String module, String methodName) {
+                    if ("builtin".equals(module) && "datetime_to_date".equals(methodName)) {
+                        return Optional.of(dateTimeToDateFunction);
+                    }
+                    if ("builtin".equals(module) && "snomed_gender_mapper".equals(methodName)) {
+                        return Optional.of(snomedGenderMapperFunction);
+                    }
+                    return Optional.empty();
+                }
+            });
+        } catch (ReflectiveOperationException e) {
+            throw new RuntimeException(e);
+        }
+        return bo;
+    }
+
+    private static Map<String, Object> row(String key, Object value) {
+        Map<String, Object> map = new LinkedHashMap<>();
+        map.put(key, value);
+        return map;
+    }
+
     @Test
     void existsReturnsTrueForRegisteredFunction() {
         FunctionRunnerBO functionRunnerBO = createRunnerBO();
@@ -65,40 +99,6 @@ class FunctionRunnerBOTest {
         );
 
         assertEquals("2024-05-17", result.get(0).get("value"));
-    }
-
-    private static FunctionRunnerBO createRunnerBO() {
-        return createRunnerBO(new DateTimeToDateFunction(), new SnomedGenderMapperFunction());
-    }
-
-    private static FunctionRunnerBO createRunnerBO(DateTimeToDateFunction dateTimeToDateFunction,
-                                                   SnomedGenderMapperFunction snomedGenderMapperFunction) {
-        FunctionRunnerBO bo = new FunctionRunnerBO();
-        try {
-            Field registryField = FunctionRunnerBO.class.getDeclaredField("registry");
-            registryField.setAccessible(true);
-            registryField.set(bo, new FunctionRegistry(new TestInstance(List.of())) {
-                @Override
-                public Optional<AbstractManagedFunction> get(String module, String methodName) {
-                    if ("builtin".equals(module) && "datetime_to_date".equals(methodName)) {
-                        return Optional.of(dateTimeToDateFunction);
-                    }
-                    if ("builtin".equals(module) && "snomed_gender_mapper".equals(methodName)) {
-                        return Optional.of(snomedGenderMapperFunction);
-                    }
-                    return Optional.empty();
-                }
-            });
-        } catch (ReflectiveOperationException e) {
-            throw new RuntimeException(e);
-        }
-        return bo;
-    }
-
-    private static Map<String, Object> row(String key, Object value) {
-        Map<String, Object> map = new LinkedHashMap<>();
-        map.put(key, value);
-        return map;
     }
 
     private static final class TestInstance implements Instance<AbstractManagedFunction> {

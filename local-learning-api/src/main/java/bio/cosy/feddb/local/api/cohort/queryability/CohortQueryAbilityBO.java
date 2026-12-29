@@ -1,7 +1,7 @@
 package bio.cosy.feddb.local.api.cohort.queryability;
 
-import bio.cosy.feddb.core.api.query.item.QueryItemDTO;
 import bio.cosy.feddb.core.api.query.QueryOperatorTypes;
+import bio.cosy.feddb.core.api.query.item.QueryItemDTO;
 import bio.cosy.feddb.core.base.BaseBo;
 import bio.cosy.feddb.local.api.schema.schemanode.SchemaNodeBO;
 import bio.cosy.feddb.local.api.schema.schemanode.SchemaNodeEntity;

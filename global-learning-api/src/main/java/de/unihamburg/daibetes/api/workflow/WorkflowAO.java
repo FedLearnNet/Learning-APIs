@@ -26,9 +26,9 @@ public class WorkflowAO implements PanacheRepository<WorkflowEntity> {
     public Optional<WorkflowEntity> findEmptyByUserId(String keycloakId) {
         return find(
                 "keycloakId = ?1 " +
-                "and (inputs is null or function('json_array_length', inputs) = 0) " +
-                "and nodes is empty " +
-                "and connections is empty",
+                        "and (inputs is null or function('json_array_length', inputs) = 0) " +
+                        "and nodes is empty " +
+                        "and connections is empty",
                 keycloakId
         ).firstResultOptional();
     }

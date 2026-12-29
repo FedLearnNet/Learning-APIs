@@ -2,7 +2,6 @@ package bio.cosy.feddb.local.api.cohort.permission;
 
 import bio.cosy.feddb.core.base.BaseDTO;
 import jakarta.validation.constraints.NotNull;
-
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 

@@ -3,7 +3,6 @@ package de.unihamburg.daibetes.api.app.config;
 import bio.cosy.feddb.core.api.app.FederatedAppType;
 import bio.cosy.feddb.core.api.app.config.ToolConfigsDTO;
 import bio.cosy.feddb.core.base.BaseDTO;
-import de.unihamburg.daibetes.api.app.FederatedAppAO;
 import de.unihamburg.daibetes.api.app.config.hyperparam.FederatedAppHyperParamConfigBO;
 import de.unihamburg.daibetes.api.app.config.hyperparam.FederatedAppHyperParamConfigEntity;
 import de.unihamburg.daibetes.api.app.config.input.FederatedAppInputConfigBO;
@@ -17,7 +16,6 @@ import jakarta.inject.Inject;
 import jakarta.ws.rs.BadRequestException;
 
 import java.util.HashSet;
-import java.util.Optional;
 import java.util.Set;
 
 

@@ -7,7 +7,6 @@ import bio.cosy.feddb.core.base.BaseBo;
 import de.unihamburg.daibetes.api.app.FederatedAppBO;
 import de.unihamburg.daibetes.api.project.ProjectBO;
 import de.unihamburg.daibetes.api.workflow.connection.WorkflowConnectionBO;
-import de.unihamburg.daibetes.api.workflow.export.WorkflowExportDTO;
 import de.unihamburg.daibetes.api.workflow.node.WorkflowNodeBO;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -82,7 +81,7 @@ public class WorkflowBO extends BaseBo<WorkflowDTO, WorkflowEntity, WorkflowAO, 
         return entityToDto(entity);
     }
 
-    public WorkflowDTO createNextEmpty( String keycloakId) {
+    public WorkflowDTO createNextEmpty(String keycloakId) {
         Optional<WorkflowEntity> emptyEntity = ao.findEmptyByUserId(keycloakId);
         if (emptyEntity.isPresent()) {
             return entityToDto(emptyEntity.get());
@@ -91,7 +90,6 @@ public class WorkflowBO extends BaseBo<WorkflowDTO, WorkflowEntity, WorkflowAO, 
         ao.persist(entity);
         return entityToDto(entity);
     }
-
 
 
     public WorkflowDTO update(WorkflowDTO dto, String keycloakId) {

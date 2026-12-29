@@ -1,10 +1,8 @@
 from __future__ import annotations
 
-from typing import Any, Optional
-
 import numpy as np
-
 from pyfedappwrap.engine.federated import AppAggregator, FLNetMessageMetaDTO
+from typing import Any, Optional
 
 
 class MAggregator(AppAggregator):

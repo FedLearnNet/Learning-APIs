@@ -11,12 +11,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
 import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.Iterator;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
+import java.util.*;
 import java.util.stream.Stream;
 
 /**
@@ -38,6 +33,12 @@ public class TableDataMergeBO {
         this.config = config;
     }
 
+    private static Map<String, List<String>> columnsByTable(Map<String, TableData> tables) {
+        Map<String, List<String>> columns = new LinkedHashMap<>();
+        tables.forEach((name, table) -> columns.put(name, table == null ? List.of() : table.getColumns()));
+        return columns;
+    }
+
     public TableData mergePreview(
             Map<String, TableData> tables,
             SheetMergeResultDTO mergeConfig,
@@ -55,7 +56,9 @@ public class TableDataMergeBO {
         return merge(tables, mergeConfig, true);
     }
 
-    /** Folds the rows sharing a UID into one row, for a preview that shows a patient per line. */
+    /**
+     * Folds the rows sharing a UID into one row, for a preview that shows a patient per line.
+     */
     public TableData collapse(TableData merged, String uidColumn, Integer maxRows) {
         if (merged == null || merged.longSize() == 0) {
             return merged == null ? TableData.empty() : merged;
@@ -121,12 +124,6 @@ public class TableDataMergeBO {
                 }
             }
         }
-    }
-
-    private static Map<String, List<String>> columnsByTable(Map<String, TableData> tables) {
-        Map<String, List<String>> columns = new LinkedHashMap<>();
-        tables.forEach((name, table) -> columns.put(name, table == null ? List.of() : table.getColumns()));
-        return columns;
     }
 
     private void collapseRow(

@@ -18,11 +18,10 @@ import java.util.stream.Collectors;
 @ApplicationScoped
 public class WorkflowNodeBO extends BaseBo<WorkflowNodeDTO, WorkflowNodeEntity, WorkflowNodeAO, WorkflowNodeMapper> {
 
+    private final BaseWorkflowEngine workflowEngine = new BaseWorkflowEngine();
     @Inject
     @RestClient
     GlobalAPIStoreService globalApi;
-
-    private final BaseWorkflowEngine workflowEngine = new BaseWorkflowEngine();
 
     public WorkflowNodeDetailDTO getDetailById(Long id) {
         WorkflowNodeEntity entity = ao.findById(id);

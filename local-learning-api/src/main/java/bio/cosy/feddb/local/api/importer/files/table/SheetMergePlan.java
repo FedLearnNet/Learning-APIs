@@ -3,13 +3,7 @@ package bio.cosy.feddb.local.api.importer.files.table;
 import bio.cosy.feddb.local.api.importer.extract.SheetMergeResultDTO;
 import io.quarkus.logging.Log;
 
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
+import java.util.*;
 import java.util.function.IntFunction;
 
 /**
@@ -24,12 +18,16 @@ import java.util.function.IntFunction;
  */
 public final class SheetMergePlan {
 
-    /** Name of the merged table, and of its UID column where the configuration does not name one. */
+    /**
+     * Name of the merged table, and of its UID column where the configuration does not name one.
+     */
     public static final String MERGED_TABLE_NAME = "Merged";
     public static final String DEFAULT_UID_COLUMN = "UID";
 
     private final String uidColumn;
-    /** Resolved UID column per normalized table name; a table without a usable one is absent. */
+    /**
+     * Resolved UID column per normalized table name; a table without a usable one is absent.
+     */
     private final Map<String, String> uidByTable;
     private final Set<String> duplicateColumns;
     private final List<String> columns;
@@ -46,14 +44,18 @@ public final class SheetMergePlan {
         this.columns = columns;
     }
 
-    /** Whether the configuration asks for a merge at all. */
+    /**
+     * Whether the configuration asks for a merge at all.
+     */
     public static boolean requested(SheetMergeResultDTO config) {
         return config != null
                 && config.getSheetUidMapping() != null
                 && !config.getSheetUidMapping().isEmpty();
     }
 
-    /** The column the merged table keys on. */
+    /**
+     * The column the merged table keys on.
+     */
     public static String commonUidColumn(SheetMergeResultDTO config) {
         String configured = config == null ? null : ColumnNames.column(config.getCommonUidColumnName());
         return configured == null || configured.isBlank() ? DEFAULT_UID_COLUMN : configured;
@@ -92,37 +94,6 @@ public final class SheetMergePlan {
         });
         merged.addAll(rest);
         return new SheetMergePlan(commonUidColumn(config), uidByTable, duplicates, merged);
-    }
-
-    /** The merged table's column order, its UID column first. */
-    public List<String> columns() {
-        return columns;
-    }
-
-    public String uidColumn() {
-        return uidColumn;
-    }
-
-    /**
-     * A builder for {@code table}'s rows, or {@code null} when the table has no usable UID column and
-     * is therefore not part of the merge.
-     */
-    public RowBuilder rowBuilder(String table, List<String> sourceColumns) {
-        String uid = uidByTable.get(ColumnNames.table(table));
-        if (uid == null || sourceColumns == null) {
-            return null;
-        }
-        int uidIndex = sourceColumns.indexOf(uid);
-        if (uidIndex < 0) {
-            return null;
-        }
-        String[] targets = new String[sourceColumns.size()];
-        for (int index = 0; index < targets.length; index++) {
-            String column = sourceColumns.get(index);
-            targets[index] = index == uidIndex ? null
-                    : duplicateColumns.contains(column) ? ColumnNames.qualify(table, column) : column;
-        }
-        return new RowBuilder(uidColumn, uidIndex, targets);
     }
 
     private static Map<String, String> configuredUids(SheetMergeResultDTO config) {
@@ -179,6 +150,39 @@ public final class SheetMergePlan {
     }
 
     /**
+     * The merged table's column order, its UID column first.
+     */
+    public List<String> columns() {
+        return columns;
+    }
+
+    public String uidColumn() {
+        return uidColumn;
+    }
+
+    /**
+     * A builder for {@code table}'s rows, or {@code null} when the table has no usable UID column and
+     * is therefore not part of the merge.
+     */
+    public RowBuilder rowBuilder(String table, List<String> sourceColumns) {
+        String uid = uidByTable.get(ColumnNames.table(table));
+        if (uid == null || sourceColumns == null) {
+            return null;
+        }
+        int uidIndex = sourceColumns.indexOf(uid);
+        if (uidIndex < 0) {
+            return null;
+        }
+        String[] targets = new String[sourceColumns.size()];
+        for (int index = 0; index < targets.length; index++) {
+            String column = sourceColumns.get(index);
+            targets[index] = index == uidIndex ? null
+                    : duplicateColumns.contains(column) ? ColumnNames.qualify(table, column) : column;
+        }
+        return new RowBuilder(uidColumn, uidIndex, targets);
+    }
+
+    /**
      * Turns one source row into a merged row. The column positions are worked out once per table
      * rather than per row, which is what a merge of tens of millions of rows notices.
      */
@@ -186,7 +190,9 @@ public final class SheetMergePlan {
 
         private final String uidColumn;
         private final int uidIndex;
-        /** Merged name per source column position; {@code null} at the UID column, which is renamed. */
+        /**
+         * Merged name per source column position; {@code null} at the UID column, which is renamed.
+         */
         private final String[] targets;
 
         private RowBuilder(String uidColumn, int uidIndex, String[] targets) {
@@ -195,7 +201,9 @@ public final class SheetMergePlan {
             this.targets = targets;
         }
 
-        /** The merged row, or {@code null} for a row without a UID, which cannot be merged. */
+        /**
+         * The merged row, or {@code null} for a row without a UID, which cannot be merged.
+         */
         public Map<String, Object> build(IntFunction<Object> valueAt) {
             Object uid = valueAt.apply(uidIndex);
             if (uid == null || uid.toString().isBlank()) {

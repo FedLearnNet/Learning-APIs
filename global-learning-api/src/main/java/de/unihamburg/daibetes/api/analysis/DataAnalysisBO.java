@@ -33,6 +33,22 @@ public class DataAnalysisBO extends BaseBo<ModelWorkflowDTO, DataAnalysisEntity,
     @Inject
     DataAnalysisRunResultBO runResultBO;
 
+    private static DataAnalysisDetailDTO withTimeline(DataAnalysisDetailDTO detail, Stream<DataAnalysisChatWrapperDTO> runs) {
+        List<DataAnalysisChatWrapperDTO> messages = new ArrayList<>(detail.getMessages() != null ? detail.getMessages() : List.of());
+        runs.forEach(messages::add);
+        messages.sort(Comparator.comparing((DataAnalysisChatWrapperDTO wrapper) -> wrapper.getMessage().getCreatedAt(),
+                Comparator.nullsLast(Comparator.naturalOrder())));
+        detail.setMessages(messages);
+        return detail;
+    }
+
+    private static <T extends BaseDTO> DataAnalysisChatWrapperDTO wrap(T message, ModelWorkflowChatMessageType type) {
+        DataAnalysisChatWrapperDTO<T> wrapper = new DataAnalysisChatWrapperDTO<>();
+        wrapper.setMessage(message);
+        wrapper.setType(type);
+        return wrapper;
+    }
+
     public List<ModelWorkflowDTO> list(String keycloakId) {
         return mapper.entitiesToDtos(ao.getAll(keycloakId));
     }
@@ -59,22 +75,6 @@ public class DataAnalysisBO extends BaseBo<ModelWorkflowDTO, DataAnalysisEntity,
                                 ? ModelWorkflowChatMessageType.WORKFLOW_PREDICTION
                                 : ModelWorkflowChatMessageType.PREDICTION))))
                 .orElseThrow(() -> new NotAllowedException("Workflow not found"));
-    }
-
-    private static DataAnalysisDetailDTO withTimeline(DataAnalysisDetailDTO detail, Stream<DataAnalysisChatWrapperDTO> runs) {
-        List<DataAnalysisChatWrapperDTO> messages = new ArrayList<>(detail.getMessages() != null ? detail.getMessages() : List.of());
-        runs.forEach(messages::add);
-        messages.sort(Comparator.comparing((DataAnalysisChatWrapperDTO wrapper) -> wrapper.getMessage().getCreatedAt(),
-                Comparator.nullsLast(Comparator.naturalOrder())));
-        detail.setMessages(messages);
-        return detail;
-    }
-
-    private static <T extends BaseDTO> DataAnalysisChatWrapperDTO wrap(T message, ModelWorkflowChatMessageType type) {
-        DataAnalysisChatWrapperDTO<T> wrapper = new DataAnalysisChatWrapperDTO<>();
-        wrapper.setMessage(message);
-        wrapper.setType(type);
-        return wrapper;
     }
 
     public DataAnalysisEntity findEntityById(Long id, String keycloakId) {

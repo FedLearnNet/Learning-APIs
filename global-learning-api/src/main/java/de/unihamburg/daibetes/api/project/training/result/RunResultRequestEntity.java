@@ -1,13 +1,13 @@
 package de.unihamburg.daibetes.api.project.training.result;
 
-import bio.cosy.feddb.core.base.BaseEntity;
-import de.unihamburg.daibetes.execution.experiment.ExecutionExperimentEntity;
-import de.unihamburg.daibetes.api.project.training.result.response.RunResultResponseEntity;
 import bio.cosy.feddb.core.api.socket.RunResultRequestType;
+import bio.cosy.feddb.core.base.BaseEntity;
+import de.unihamburg.daibetes.api.project.training.result.response.RunResultResponseEntity;
+import de.unihamburg.daibetes.execution.experiment.ExecutionExperimentEntity;
 import jakarta.persistence.*;
-import org.hibernate.annotations.ColumnDefault;
 import lombok.Getter;
 import lombok.Setter;
+import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.OnDelete;
 import org.hibernate.annotations.OnDeleteAction;
 

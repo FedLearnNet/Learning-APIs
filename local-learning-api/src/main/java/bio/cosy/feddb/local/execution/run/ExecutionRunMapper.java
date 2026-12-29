@@ -55,6 +55,10 @@ public interface ExecutionRunMapper {
     })
     ExecutionAttemptDTO mapAttemptEntityToDTO(ExecutionAttemptEntity attempt, @Context boolean withMessages);
 
+    default ExecutionMessageMetricDTO scoreMetricOf(ExecutionMessageEntity message) {
+        return message != null && message.getPayload() instanceof ExecutionMessageMetricDTO metric ? metric : null;
+    }
+
     List<ExecutionFileDTO> mapFileEntitiesToDTOs(List<ExecutionFileEntity> files);
 
     // Attempts in trial order with their step.

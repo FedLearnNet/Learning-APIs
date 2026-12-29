@@ -41,9 +41,9 @@ public class UmlsServiceImpl implements UmlsService {
             umlsImportBO.startImport(createAlsoEmbedding);
             return Uni.createFrom().item(Response.ok().build());
         } catch (BadRequestException e) {
-            return Uni.createFrom().item(Response.status(Response.Status.BAD_REQUEST).entity(e.getMessage()).build());
+            return Uni.createFrom().item(Response.status(Response.Status.BAD_REQUEST).entity("UMLS import files not found").build());
         } catch (InternalServerErrorException e) {
-            return Uni.createFrom().item(Response.status(Response.Status.BAD_REQUEST).entity(e.getMessage()).build());
+            return Uni.createFrom().item(Response.status(Response.Status.BAD_REQUEST).entity("UMLS import not configured").build());
         }
     }
 

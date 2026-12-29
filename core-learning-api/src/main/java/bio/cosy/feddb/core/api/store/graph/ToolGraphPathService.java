@@ -218,12 +218,15 @@ public class ToolGraphPathService {
             this.to = to;
         }
 
-        @Override public boolean equals(Object o) {
+        @Override
+        public boolean equals(Object o) {
             if (this == o) return true;
             if (!(o instanceof EdgeKey k)) return false;
             return Objects.equals(from, k.from) && Objects.equals(to, k.to);
         }
-        @Override public int hashCode() {
+
+        @Override
+        public int hashCode() {
             return Objects.hash(from, to);
         }
     }
@@ -241,7 +244,8 @@ public class ToolGraphPathService {
                     .collect(Collectors.joining("|"));
         }
 
-        @Override public int compareTo(PathCandidate o) {
+        @Override
+        public int compareTo(PathCandidate o) {
             int c = Integer.compare(this.hops, o.hops);
             if (c != 0) return c;
             return this.sig.compareTo(o.sig); // stable tie-break

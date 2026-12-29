@@ -28,14 +28,11 @@ public class DataModelerForwardServiceImpl implements DataModelerForwardService 
     // Absolute path of plain segments; no dot segments, no encoded dot, slash or backslash
     private static final Pattern FORWARDED_PATH =
             Pattern.compile("(?!.*%(?i:2e|2f|5c))(/(?!\\.{1,2}(?:/|$))[A-Za-z0-9\\-._~!$&'()*+,;=:@%]*)*");
-
+    private final Client client = ClientBuilder.newClient();
     @ConfigProperty(name = "quarkus.rest-client.data-modeler-service.url")
     String dataModelerUrl;
-
     @Inject
     SecurityIdentity identity;
-
-    private final Client client = ClientBuilder.newClient();
 
     @PreDestroy
     void close() {

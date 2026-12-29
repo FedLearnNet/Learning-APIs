@@ -1,15 +1,7 @@
 package unit;
 
 import bio.cosy.feddb.core.api.query.QueryOperatorTypes;
-import bio.cosy.feddb.core.api.query.item.ConnectingOperator;
-import bio.cosy.feddb.core.api.query.item.IntervalUnit;
-import bio.cosy.feddb.core.api.query.item.QueryItemDTO;
-import bio.cosy.feddb.core.api.query.item.QueryItemHelper;
-import bio.cosy.feddb.core.api.query.item.TemporalRelationDTO;
-import bio.cosy.feddb.core.api.query.item.TemporalRelationship;
-import bio.cosy.feddb.core.api.query.item.TimeAggregationMethod;
-import bio.cosy.feddb.core.api.query.item.TimeFilterDTO;
-import bio.cosy.feddb.core.api.query.item.ValueMode;
+import bio.cosy.feddb.core.api.query.item.*;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 

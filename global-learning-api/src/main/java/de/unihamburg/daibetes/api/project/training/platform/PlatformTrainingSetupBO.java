@@ -52,7 +52,9 @@ public class PlatformTrainingSetupBO {
     @Inject
     ExecutionFileBO executionFileBO;
 
-    /** An experiment of the project with a TRAINING run whose steps are the workflow's nodes. */
+    /**
+     * An experiment of the project with a TRAINING run whose steps are the workflow's nodes.
+     */
     public ExecutionRunEntity createRun(Long projectId, String name, String description, boolean test, String keycloakId) {
         ProjectEntity project = projectAO.findByIdOptional(projectId)
                 .orElseThrow(() -> new NotFoundException("Project " + projectId + " not found"));
@@ -71,14 +73,18 @@ public class PlatformTrainingSetupBO {
         return run;
     }
 
-    /** Input files of the attempt's tool, each named by its input; every one is the project's data or handed over. */
+    /**
+     * Input files of the attempt's tool, each named by its input; every one is the project's data or handed over.
+     */
     public LinkedHashMap<String, String> inputFilePathsOf(ExecutionAttemptEntity attempt) {
         LinkedHashMap<String, String> paths = new LinkedHashMap<>();
         nodeOf(attempt).ifPresent(node -> node.getAppInputConfig().forEach(input -> paths.put(input.getVariableName(), input.getFileName())));
         return paths;
     }
 
-    /** Puts the project's data into the volume of a step that reads it: the first one or one the workflow feeds. */
+    /**
+     * Puts the project's data into the volume of a step that reads it: the first one or one the workflow feeds.
+     */
     public void stageInputs(ExecutionAttemptEntity attempt) {
         ExecutionRunStepEntity step = attempt.getStep();
         FileEntity data = step.getRun().project().map(ProjectEntity::getFile).orElse(null);

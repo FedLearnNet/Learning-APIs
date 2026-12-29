@@ -5,17 +5,18 @@ import bio.cosy.feddb.local.api.importer.files.ConnectorFileUploadInfoDTO;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.ws.rs.BadRequestException;
 
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Stream;
 
-/** Applies the column renames and deletions selected during file upload. */
+/**
+ * Applies the column renames and deletions selected during file upload.
+ */
 @ApplicationScoped
 public class TableDataUploadInfoBO {
+
+    private static String tableKey(String tableName) {
+        return ColumnNames.table(ColumnNames.tableOfFile(tableName));
+    }
 
     public ParsedTables apply(ParsedTables parsedTables, Map<String, UploadInfoDTO> uploadInfo) {
         if (parsedTables == null || uploadInfo == null || uploadInfo.isEmpty()) {
@@ -148,10 +149,6 @@ public class TableDataUploadInfoBO {
                 .orElseGet(() -> uploadInfo.size() == 1 && !uploadInfo.containsKey(SheetMergePlan.MERGED_TABLE_NAME)
                         ? firstUploadInfo(uploadInfo)
                         : null);
-    }
-
-    private static String tableKey(String tableName) {
-        return ColumnNames.table(ColumnNames.tableOfFile(tableName));
     }
 
     private UploadInfoDTO firstUploadInfo(Map<String, UploadInfoDTO> uploadInfo) {

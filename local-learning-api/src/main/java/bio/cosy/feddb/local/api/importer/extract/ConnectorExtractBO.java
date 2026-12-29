@@ -10,6 +10,7 @@ import bio.cosy.feddb.local.api.importer.connector.ConnectorDTO;
 import bio.cosy.feddb.local.api.importer.connector.input.AppBasedUploadSettingsDTO;
 import bio.cosy.feddb.local.api.importer.connector.input.ConnectorInputConfigDTO;
 import bio.cosy.feddb.local.api.importer.connector.input.FileUploadSettingsDTO;
+import bio.cosy.feddb.local.api.importer.extract.pojo.ResolvedFileInput;
 import bio.cosy.feddb.local.api.importer.files.ConnectorFileUploadInfoDTO;
 import bio.cosy.feddb.local.api.importer.files.ConnectorFilesBO;
 import bio.cosy.feddb.local.api.importer.files.ConnectorFilesDTO;
@@ -71,6 +72,89 @@ public class ConnectorExtractBO {
     @Inject
     Instance<ConnectorBO> connectorBO;
 
+    /**
+     * Names a stored table after the app output it came from, only qualifying it with the sheet
+     * when that one output held more than one table.
+     */
+    private static String tableName(String outputKey, String sheet, int sheetsInFile) {
+        return sheetsInFile <= 1 ? outputKey : outputKey + "/" + sheet;
+    }
+
+    private static Set<String> selectedOutputKeys(AppBasedUploadSettingsDTO appSettings) {
+        Map<String, Object> outputParams = appSettings.getOutputParams();
+        List<String> selected = appSettings.getSelectedOutputs();
+        if (outputParams == null || selected == null) {
+            return Set.of();
+        }
+        Set<String> keys = new LinkedHashSet<>();
+        outputParams.keySet().stream().filter(selected::contains).forEach(keys::add);
+        return keys;
+    }
+
+    private static Long toFileId(Object value) {
+        if (value instanceof Number number) {
+            return number.longValue();
+        }
+        if (value == null) {
+            return null;
+        }
+        try {
+            return Long.valueOf(String.valueOf(value).trim());
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    /**
+     * Rows with the most values first; a value counts more the fewer rows have one in its column.
+     */
+    static Map<String, TableSample> filledRowsFirst(final Map<String, TableSample> tables) {
+        Map<String, TableSample> ranked = new LinkedHashMap<>();
+        tables.forEach((name, sample) -> {
+            if (sample == null) {
+                ranked.put(name, null);
+                return;
+            }
+            List<Map<String, Object>> rows = sample.getRows();
+            Map<String, Long> valuesPerColumn = new HashMap<>();
+            sample.getColumns().forEach(column -> valuesPerColumn.put(column,
+                    rows.stream().filter(row -> TableSample.hasValue(row, column)).count()));
+            double[] score = rows.stream().mapToDouble(row -> sample.getColumns().stream()
+                    .filter(column -> TableSample.hasValue(row, column))
+                    .mapToDouble(column -> 1.0 / valuesPerColumn.get(column)).sum()).toArray();
+            List<Map<String, Object>> ordered = IntStream.range(0, rows.size()).boxed()
+                    .sorted(Comparator.<Integer>comparingDouble(i -> score[i]).reversed())
+                    .map(rows::get).toList();
+            ranked.put(name, new TableSample(sample.getColumns(), ordered, sample.getColumnProfiles()));
+        });
+        return ranked;
+    }
+
+    private static FileParsingType resolveFileType(String contentType) {
+        if ("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet".equals(contentType)) {
+            return FileParsingType.EXCEL;
+        }
+        if ("application/json".equals(contentType)) {
+            return FileParsingType.JSON;
+        }
+        if ("application/zip".equals(contentType)) {
+            return FileParsingType.MULTIPLE_CSV_ZIP;
+        }
+        return FileParsingType.CSV;
+    }
+
+    private static FileParsingSettingsDTO resolveParsingSettings(
+            FileUploadSettingsDTO fileSettings,
+            ConnectorFilesDTO fileDto
+    ) {
+        FileParsingSettingsDTO parsingSettings = Optional.ofNullable(fileDto.getUploadSettings())
+                .orElseGet(fileSettings::toFileParsingSettings);
+        if (parsingSettings.getFileType() == null) {
+            parsingSettings.setFileType(resolveFileType(fileDto.getContentType()));
+        }
+        return parsingSettings;
+    }
+
     public TableData loadConnectorData(ConnectorDTO connector, ConnectorRunDTO run) {
         if (connector == null) {
             return null;
@@ -130,7 +214,9 @@ public class ConnectorExtractBO {
                 config, cohortId, mergeConfig, pivotConfig, uploadInfo, maxRows, true));
     }
 
-    /** Like the above; with {@code filledRowsFirst} the stored sample's rows with data come first. */
+    /**
+     * Like the above; with {@code filledRowsFirst} the stored sample's rows with data come first.
+     */
     public TableData loadPreviewData(
             ConnectorInputConfigDTO config,
             Long cohortId,
@@ -255,26 +341,6 @@ public class ConnectorExtractBO {
                 request.getMergeConfig(), request.getPivotConfig(), request.getUploadInfo());
     }
 
-    /**
-     * Names a stored table after the app output it came from, only qualifying it with the sheet
-     * when that one output held more than one table.
-     */
-    private static String tableName(String outputKey, String sheet, int sheetsInFile) {
-        return sheetsInFile <= 1 ? outputKey : outputKey + "/" + sheet;
-    }
-
-    private static Set<String> selectedOutputKeys(AppBasedUploadSettingsDTO appSettings) {
-        Map<String, Object> outputParams = appSettings.getOutputParams();
-        List<String> selected = appSettings.getSelectedOutputs();
-        if (outputParams == null || selected == null) {
-            return Set.of();
-        }
-        Set<String> keys = new LinkedHashSet<>();
-        outputParams.keySet().stream().filter(selected::contains).forEach(keys::add);
-        return keys;
-    }
-
-
     private TableData loadSelectedStoredOutputs(AppBasedUploadSettingsDTO appSettings, Long cohortId,
                                                 ExtractRequest request) {
         Map<String, TableData> tables = new LinkedHashMap<>();
@@ -287,7 +353,7 @@ public class ConnectorExtractBO {
             storedFile.setFileId(fileId);
             ResolvedFileInput input = self.get().loadFileTransactional(storedFile, cohortId);
             Map<String, TableData> read = fileHandlerBO
-                    .getByFile(input.file(), TableReadSpec.whole(input.parsingSettings()), null)
+                    .getByFile(input.getFile(), TableReadSpec.whole(input.getParsingSettings()), null)
                     .tables();
             int sheets = read.size();
             read.forEach((sheet, table) -> tables.put(tableName(output, sheet, sheets), table));
@@ -297,20 +363,6 @@ public class ConnectorExtractBO {
         }
         return fileHandlerBO.buildTableData(
                 tables, request.getMergeConfig(), request.getPivotConfig(), request.getUploadInfo());
-    }
-
-    private static Long toFileId(Object value) {
-        if (value instanceof Number number) {
-            return number.longValue();
-        }
-        if (value == null) {
-            return null;
-        }
-        try {
-            return Long.valueOf(String.valueOf(value).trim());
-        } catch (NumberFormatException e) {
-            return null;
-        }
     }
 
     private Optional<ConnectorFilesDTO> resolveInputFile(FileUploadSettingsDTO fileSettings, Long cohortId) {
@@ -338,8 +390,8 @@ public class ConnectorExtractBO {
         if (request.isPreview() && SheetMergePlan.requested(request.getMergeConfig())) {
             ResolvedFileInput input = self.get().loadFileTransactional(fileSettings, request.getCohortId());
             return fileHandlerBO.readMergedPreviewTableData(
-                    input.file(),
-                    input.parsingSettings(),
+                    input.getFile(),
+                    input.getParsingSettings(),
                     request.getLimit(),
                     request.getMergeConfig(),
                     request.getPivotConfig(),
@@ -378,36 +430,12 @@ public class ConnectorExtractBO {
 
         ResolvedFileInput input = self.get().loadFileTransactional(fileSettings, request.getCohortId());
         return fileHandlerBO.getFirstTableData(
-                input.file(),
-                TableReadSpec.of(input.parsingSettings(), request.getLimit(), false),
+                input.getFile(),
+                TableReadSpec.of(input.getParsingSettings(), request.getLimit(), false),
                 request.getMergeConfig(),
                 request.getPivotConfig(),
                 request.getUploadInfo()
         );
-    }
-
-
-    /** Rows with the most values first; a value counts more the fewer rows have one in its column. */
-    static Map<String, TableSample> filledRowsFirst(final Map<String, TableSample> tables) {
-        Map<String, TableSample> ranked = new LinkedHashMap<>();
-        tables.forEach((name, sample) -> {
-            if (sample == null) {
-                ranked.put(name, null);
-                return;
-            }
-            List<Map<String, Object>> rows = sample.getRows();
-            Map<String, Long> valuesPerColumn = new HashMap<>();
-            sample.getColumns().forEach(column -> valuesPerColumn.put(column,
-                    rows.stream().filter(row -> TableSample.hasValue(row, column)).count()));
-            double[] score = rows.stream().mapToDouble(row -> sample.getColumns().stream()
-                    .filter(column -> TableSample.hasValue(row, column))
-                    .mapToDouble(column -> 1.0 / valuesPerColumn.get(column)).sum()).toArray();
-            List<Map<String, Object>> ordered = IntStream.range(0, rows.size()).boxed()
-                    .sorted(Comparator.<Integer>comparingDouble(i -> score[i]).reversed())
-                    .map(rows::get).toList();
-            ranked.put(name, new TableSample(sample.getColumns(), ordered, sample.getColumnProfiles()));
-        });
-        return ranked;
     }
 
     public TableData loadFromApp(AppBasedUploadSettingsDTO appSettings,
@@ -440,17 +468,6 @@ public class ConnectorExtractBO {
         }
     }
 
-    public static class AppExtractorException extends RuntimeException {
-        public AppExtractorException(String message) {
-            super(message);
-        }
-
-        public AppExtractorException(String message, Throwable cause) {
-            super(message, cause);
-        }
-    }
-
-
     private void recordStoredOutputs(AppBasedUploadSettingsDTO appSettings,
                                      Long connectorId,
                                      ConnectorAppOutputDTO output,
@@ -469,34 +486,6 @@ public class ConnectorExtractBO {
         } catch (Exception e) {
             Log.errorf("Could not record app outputs on connector %d: %s", connectorId, e.getMessage());
         }
-    }
-
-    private static FileParsingType resolveFileType(String contentType) {
-        if ("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet".equals(contentType)) {
-            return FileParsingType.EXCEL;
-        }
-        if ("application/json".equals(contentType)) {
-            return FileParsingType.JSON;
-        }
-        if ("application/zip".equals(contentType)) {
-            return FileParsingType.MULTIPLE_CSV_ZIP;
-        }
-        return FileParsingType.CSV;
-    }
-
-    private static FileParsingSettingsDTO resolveParsingSettings(
-            FileUploadSettingsDTO fileSettings,
-            ConnectorFilesDTO fileDto
-    ) {
-        FileParsingSettingsDTO parsingSettings = Optional.ofNullable(fileDto.getUploadSettings())
-                .orElseGet(fileSettings::toFileParsingSettings);
-        if (parsingSettings.getFileType() == null) {
-            parsingSettings.setFileType(resolveFileType(fileDto.getContentType()));
-        }
-        return parsingSettings;
-    }
-
-    public record ResolvedFileInput(File file, FileParsingSettingsDTO parsingSettings) {
     }
 
     public Multi<ConnectorExtractorStreamDTO> startFromApp(AppBasedUploadSettingsDTO appSettings, Long cohortId, String keycloakId) {
@@ -558,5 +547,13 @@ public class ConnectorExtractBO {
         return data.limit(maxRows);
     }
 
+    public static class AppExtractorException extends RuntimeException {
+        public AppExtractorException(String message) {
+            super(message);
+        }
 
+        public AppExtractorException(String message, Throwable cause) {
+            super(message, cause);
+        }
+    }
 }

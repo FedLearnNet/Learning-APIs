@@ -3,7 +3,7 @@ name: Version
 # main only takes unreleased X.Y.Z, develop only X.Y.Z.dev or X.Y.Z.rcN, see FedLearnNet/.github/actions/version
 on:
   pull_request:
-    branches: [main, develop]
+    branches: [ main, develop ]
 
 permissions:
   contents: read

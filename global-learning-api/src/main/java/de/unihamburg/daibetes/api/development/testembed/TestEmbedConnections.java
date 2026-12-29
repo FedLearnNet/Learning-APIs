@@ -16,6 +16,17 @@ public class TestEmbedConnections {
     @Inject
     OpenConnections connections;
 
+    static boolean isClosedFailure(Throwable failure) {
+        for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
+            if (cause instanceof ClosedChannelException
+                    || "WebSocket is closed".equals(cause.getMessage())
+                    || "Connection was closed".equals(cause.getMessage())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public Stream<WebSocketConnection> of(Long appId, AppConnectionTypesEnum type) {
         return connections.listAll().stream()
                 .filter(connection -> !connection.isClosed())
@@ -27,7 +38,8 @@ public class TestEmbedConnections {
     public void send(Long appId, AppConnectionTypesEnum type, Object message) {
         of(appId, type).forEach(connection -> {
             try {
-                connection.sendText(message).subscribe().with(sent -> {},
+                connection.sendText(message).subscribe().with(sent -> {
+                        },
                         failure -> logSendFailure(connection, failure));
             } catch (RuntimeException failure) {
                 logSendFailure(connection, failure);
@@ -54,16 +66,5 @@ public class TestEmbedConnections {
         } else {
             Log.errorf(failure, "Could not send to testembed connection %s", connection.id());
         }
-    }
-
-    static boolean isClosedFailure(Throwable failure) {
-        for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
-            if (cause instanceof ClosedChannelException
-                    || "WebSocket is closed".equals(cause.getMessage())
-                    || "Connection was closed".equals(cause.getMessage())) {
-                return true;
-            }
-        }
-        return false;
     }
 }

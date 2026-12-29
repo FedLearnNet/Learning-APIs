@@ -6,13 +6,7 @@ import bio.cosy.feddb.core.base.BaseMapper;
 import bio.cosy.feddb.local.helper.QuarkusMappingConfig;
 import org.mapstruct.*;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
+import java.util.*;
 
 @Mapper(config = QuarkusMappingConfig.class)
 public interface DataTypeEntityMapper extends BaseMapper<DataTypeDTO, DataTypeEntity> {

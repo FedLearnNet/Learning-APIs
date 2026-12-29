@@ -1,17 +1,15 @@
 package unit.importer;
 
+import bio.cosy.feddb.core.api.datamodler.datatype.DataTypeNodeDTO;
+import bio.cosy.feddb.core.api.datamodler.datatype.DataTypes;
 import bio.cosy.feddb.local.api.importer.validation.ConnectorValidationBO;
 import bio.cosy.feddb.local.api.importer.validation.ConnectorValidationBulkRequestDTO;
 import bio.cosy.feddb.local.api.importer.validation.ConnectorValidationResultDTO;
-import bio.cosy.feddb.core.api.datamodler.datatype.DataTypeNodeDTO;
-import bio.cosy.feddb.core.api.datamodler.datatype.DataTypes;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 class ConnectorValidationBOTest {
 

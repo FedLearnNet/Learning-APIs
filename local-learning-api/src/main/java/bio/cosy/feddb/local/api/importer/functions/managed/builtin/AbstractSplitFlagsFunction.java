@@ -2,6 +2,7 @@ package bio.cosy.feddb.local.api.importer.functions.managed.builtin;
 
 import bio.cosy.feddb.local.api.importer.functions.managed.AbstractManagedRowFunction;
 import bio.cosy.feddb.local.api.importer.functions.managed.RowFunctionExecutionContext;
+
 import java.util.*;
 import java.util.regex.Pattern;
 
@@ -49,9 +50,9 @@ abstract class AbstractSplitFlagsFunction extends AbstractManagedRowFunction {
         if (connector != null) {
             // split on connectors, trim each token, filter out empties
             tokens = Arrays.stream(connector.split(normalized))
-                .map(String::strip)
-                .filter(t -> !t.isEmpty())
-                .toList();
+                    .map(String::strip)
+                    .filter(t -> !t.isEmpty())
+                    .toList();
         } else {
             tokens = List.of(normalized);
         }
@@ -73,8 +74,8 @@ abstract class AbstractSplitFlagsFunction extends AbstractManagedRowFunction {
 
         if (matched.isEmpty()) {
             throw new IllegalArgumentException(
-                "No valid value found in input: '" + rawValue + "'. " +
-                "Supported values are: " + inputToOutput().keySet()
+                    "No valid value found in input: '" + rawValue + "'. " +
+                            "Supported values are: " + inputToOutput().keySet()
             );
         }
 
@@ -90,21 +91,31 @@ abstract class AbstractSplitFlagsFunction extends AbstractManagedRowFunction {
     }
 
     protected abstract String paramColumn();
+
     protected abstract Set<String> noValues();
+
     protected abstract Map<String, String> inputToOutput();
 
     /*
-    * By default we split on:
-    * - commas
-    * - semicolons
-    * - the word "and"
-    * Override connectorPattern() to change this (e.g. if your function is single-value
-    */
+     * By default we split on:
+     * - commas
+     * - semicolons
+     * - the word "and"
+     * Override connectorPattern() to change this (e.g. if your function is single-value
+     */
     public Pattern connectorPattern() {
         return Pattern.compile("\\s*(,|;|and)\\s*");
     }
 
-    protected String nullLabel() { return "Unknown"; }
-    protected String noLabel()   { return "No"; }
-    protected String yesLabel()  { return "Yes"; }
+    protected String nullLabel() {
+        return "Unknown";
+    }
+
+    protected String noLabel() {
+        return "No";
+    }
+
+    protected String yesLabel() {
+        return "Yes";
+    }
 }

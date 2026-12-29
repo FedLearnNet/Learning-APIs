@@ -24,9 +24,9 @@ public class PipelineEventsBO {
     void onBuildSucceeded(@Observes(during = TransactionPhase.AFTER_SUCCESS) PipelinePublishEvent event) {
         virtualThreads.execute(() -> {
             try {
-                appBO.publishBuiltVersionTransactional(event.appVersionId(), event.publishRequest());
+                appBO.publishBuiltVersionTransactional(event.getAppVersionId(), event.getPublishRequest());
             } catch (RuntimeException e) {
-                Log.errorf(e, "Could not publish version %d built by pipeline %d", event.appVersionId(), event.pipelineId());
+                Log.errorf(e, "Could not publish version %d built by pipeline %d", event.getAppVersionId(), event.getPipelineId());
             }
         });
     }

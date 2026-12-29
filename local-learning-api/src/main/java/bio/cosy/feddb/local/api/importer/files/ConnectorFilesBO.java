@@ -18,12 +18,7 @@ import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 import jakarta.ws.rs.NotFoundException;
 
-import java.util.Collections;
-import java.util.Comparator;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import java.util.*;
 
 @ApplicationScoped
 public class ConnectorFilesBO extends BaseFileBO<ConnectorFilesDTO, ConnectorFilesEntity, ConnectorFilesAO, ConnectorFilesMapper> {
@@ -40,6 +35,12 @@ public class ConnectorFilesBO extends BaseFileBO<ConnectorFilesDTO, ConnectorFil
     @Inject
     ConnectorRunRunMessagesBO runMessagesBO;
 
+    private static Map<String, TableSample> immutablePreviewData(Map<String, TableSample> previewData) {
+        return previewData == null
+                ? Map.of()
+                : Collections.unmodifiableMap(new LinkedHashMap<>(previewData));
+    }
+
     public List<ConnectorFilesDTO> getFiles(Long cohortId) {
         return mapper.entitiesToDtos(ao.getFilesByCohort(cohortId));
     }
@@ -51,12 +52,6 @@ public class ConnectorFilesBO extends BaseFileBO<ConnectorFilesDTO, ConnectorFil
         return ao.findByIdOptional(fileId)
                 .map(entity -> immutablePreviewData(entity.getPreviewData()))
                 .orElseGet(Map::of);
-    }
-
-    private static Map<String, TableSample> immutablePreviewData(Map<String, TableSample> previewData) {
-        return previewData == null
-                ? Map.of()
-                : Collections.unmodifiableMap(new LinkedHashMap<>(previewData));
     }
 
     public boolean deleteFile(Long cohortId, Long fileId) {

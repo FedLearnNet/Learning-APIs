@@ -11,7 +11,7 @@ import java.util.Map;
  * same trial run the same parameters.
  */
 @Data
-public class Candidate {
+public final class Candidate {
 
     private int trialIndex;
     private Map<String, Object> params;

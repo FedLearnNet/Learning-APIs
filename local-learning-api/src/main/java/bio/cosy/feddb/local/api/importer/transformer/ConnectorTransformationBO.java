@@ -9,11 +9,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.BadRequestException;
 
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
+import java.util.*;
 
 @ApplicationScoped
 public class ConnectorTransformationBO {
@@ -24,8 +20,28 @@ public class ConnectorTransformationBO {
     @Inject
     AppTransformerSessionBO sessionBO;
 
+    private static Map<String, List<Map<String, Object>>> groupByPatient(List<Map<String, Object>> rows,
+                                                                         String patientIdColumn) {
+        Map<String, List<Map<String, Object>>> rowsByPatient = new LinkedHashMap<>();
+        for (Map<String, Object> row : rows) {
+            rowsByPatient.computeIfAbsent(patientIdOf(row, patientIdColumn), patientId -> new ArrayList<>()).add(row);
+        }
+        return rowsByPatient;
+    }
+
+    private static String patientIdOf(Map<String, Object> row, String patientIdColumn) {
+        if (row == null) {
+            throw new BadRequestException("Encountered a null patient row");
+        }
+        Object patientId = row.get(patientIdColumn);
+        if (patientId == null || String.valueOf(patientId).isBlank()) {
+            throw new BadRequestException("Row is missing the external patient id in column '" + patientIdColumn + "'");
+        }
+        return String.valueOf(patientId);
+    }
+
     public List<Map<String, Object>> applyTransformations(ConnectorDTO connector, ConnectorRunDTO run,
-                                                         List<Map<String, Object>> rows) {
+                                                          List<Map<String, Object>> rows) {
         Objects.requireNonNull(connector, "connector must not be null");
         Objects.requireNonNull(run, "run must not be null");
         List<ConnectorTransformerDTO> transformers = connector.getTransformer() == null ? List.of() : connector.getTransformer();
@@ -85,25 +101,5 @@ public class ConnectorTransformationBO {
 
     private List<Map<String, Object>> applyFunction(ConnectorTransformerDTO transformer, List<Map<String, Object>> rows) {
         return functionRunnerBO.apply(transformer, rows, null, null);
-    }
-
-    private static Map<String, List<Map<String, Object>>> groupByPatient(List<Map<String, Object>> rows,
-                                                                        String patientIdColumn) {
-        Map<String, List<Map<String, Object>>> rowsByPatient = new LinkedHashMap<>();
-        for (Map<String, Object> row : rows) {
-            rowsByPatient.computeIfAbsent(patientIdOf(row, patientIdColumn), patientId -> new ArrayList<>()).add(row);
-        }
-        return rowsByPatient;
-    }
-
-    private static String patientIdOf(Map<String, Object> row, String patientIdColumn) {
-        if (row == null) {
-            throw new BadRequestException("Encountered a null patient row");
-        }
-        Object patientId = row.get(patientIdColumn);
-        if (patientId == null || String.valueOf(patientId).isBlank()) {
-            throw new BadRequestException("Row is missing the external patient id in column '" + patientIdColumn + "'");
-        }
-        return String.valueOf(patientId);
     }
 }

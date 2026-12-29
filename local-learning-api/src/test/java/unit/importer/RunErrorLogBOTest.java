@@ -8,13 +8,28 @@ import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class RunErrorLogBOTest {
 
     private ConnectorRunPatientLogBO bo;
     private MockRunErrorLogAO mockAO;
     private MockRunErrorLogMapper mockMapper;
+
+    private static void inject(Object target, String fieldName, Object value) throws Exception {
+        Class<?> clazz = target.getClass();
+        while (clazz != null) {
+            try {
+                Field field = clazz.getDeclaredField(fieldName);
+                field.setAccessible(true);
+                field.set(target, value);
+                return;
+            } catch (NoSuchFieldException e) {
+                clazz = clazz.getSuperclass();
+            }
+        }
+        throw new NoSuchFieldException(fieldName + " not found in " + target.getClass().getName());
+    }
 
     @BeforeEach
     void setUp() throws Exception {
@@ -78,6 +93,8 @@ class RunErrorLogBOTest {
         assertEquals(1, result.size());
     }
 
+    // --- helpers ---
+
     @Test
     void getByRunIdCombinesTypeAndPatientFilter() {
         mockAO.addLog(1L, "Patient LOADING", ConnectorRunPatientLogType.LOADING, "P001");
@@ -88,23 +105,6 @@ class RunErrorLogBOTest {
 
         assertEquals(1, result.size());
         assertEquals("Patient LOADING", result.get(0).getMessage());
-    }
-
-    // --- helpers ---
-
-    private static void inject(Object target, String fieldName, Object value) throws Exception {
-        Class<?> clazz = target.getClass();
-        while (clazz != null) {
-            try {
-                Field field = clazz.getDeclaredField(fieldName);
-                field.setAccessible(true);
-                field.set(target, value);
-                return;
-            } catch (NoSuchFieldException e) {
-                clazz = clazz.getSuperclass();
-            }
-        }
-        throw new NoSuchFieldException(fieldName + " not found in " + target.getClass().getName());
     }
 
     // --- Mocks ---

@@ -1,22 +1,15 @@
 package bio.cosy.feddb.local.api.cohort.patient;
 
+import bio.cosy.feddb.local.api.cohort.patient.dataentry.PatientDataEntryAO;
+import bio.cosy.feddb.local.api.helper.IdChunks;
+import bio.cosy.feddb.local.api.learning.request.cohort.FederatedLearningRequestCohortStatus;
 import io.quarkus.hibernate.orm.panache.PanacheRepository;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.BadRequestException;
 
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.LinkedHashMap;
-import java.util.Map;
-import java.util.Optional;
-import java.util.List;
-import java.util.Date;
-
-import bio.cosy.feddb.local.api.helper.IdChunks;
-import bio.cosy.feddb.local.api.learning.request.cohort.FederatedLearningRequestCohortStatus;
-import bio.cosy.feddb.local.api.cohort.patient.dataentry.PatientDataEntryAO;
+import java.util.*;
 
 @ApplicationScoped
 public class PatientAO implements PanacheRepository<PatientEntity> {
@@ -149,8 +142,8 @@ public class PatientAO implements PanacheRepository<PatientEntity> {
         // Returns paginated PatientMetaEntities for a given cohort
         // Page is 0-based for Panache, but we'll convert from 1-based in the BO
         return find("cohort.id", cohortId)
-            .page(page, pageSize)
-            .list();
+                .page(page, pageSize)
+                .list();
     }
 
     public long countByCohortId(Long cohortId) {
@@ -173,7 +166,7 @@ public class PatientAO implements PanacheRepository<PatientEntity> {
         return find("cohort.id = ?1 and externalPatientId = ?2", cohortId, externalPatientId).firstResultOptional();
     }
 
-    public void increaseDataEntriesVersion(Long id){
+    public void increaseDataEntriesVersion(Long id) {
         // Increases the dataEntryVersion of the patient entity by 1
         // This is used to track changes in the patient data
         findByIdOptional(id).ifPresent(patient -> {

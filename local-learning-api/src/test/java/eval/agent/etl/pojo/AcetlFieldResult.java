@@ -7,7 +7,9 @@ import java.util.List;
 import java.util.Objects;
 import java.util.stream.Stream;
 
-/** One target field of one dataset, a row of acetl-fields.csv. */
+/**
+ * One target field of one dataset, a row of acetl-fields.csv.
+ */
 @Data
 @NoArgsConstructor
 public class AcetlFieldResult {

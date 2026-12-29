@@ -20,7 +20,9 @@ import java.util.OptionalLong;
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class HyperParamSearchDTO {
 
-    /** Upper bound on trials per step; every trial is at least one container. */
+    /**
+     * Upper bound on trials per step; every trial is at least one container.
+     */
     public static final int MAX_TRIALS = 1_000;
 
     @NotNull
@@ -29,12 +31,16 @@ public class HyperParamSearchDTO {
     @NotNull
     private LinkedHashMap<String, @Valid @NotNull ParamDomainDTO> space = new LinkedHashMap<>();
 
-    /** Trials a random search draws; ignored by a grid search. */
+    /**
+     * Trials a random search draws; ignored by a grid search.
+     */
     @Min(1)
     @Max(MAX_TRIALS)
     private int iterations = 10;
 
-    /** Metric reported by the app that ranks trials; without one the first finished trial is selected. */
+    /**
+     * Metric reported by the app that ranks trials; without one the first finished trial is selected.
+     */
     private String metric;
 
     @NotNull
@@ -48,7 +54,9 @@ public class HyperParamSearchDTO {
         return search;
     }
 
-    /** Number of parameter sets the space spans, empty when a domain is continuous or the count overflows. */
+    /**
+     * Number of parameter sets the space spans, empty when a domain is continuous or the count overflows.
+     */
     public OptionalLong combinations() {
         long combinations = 1;
         for (ParamDomainDTO domain : space.values()) {

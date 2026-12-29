@@ -10,15 +10,54 @@ public final class PropertyAccumulator {
     private final Long schemaNodeId;
     private final String name;
     private final String type;
-    private long count;
-    private long missing;
     private final List<Double> numericValues = new ArrayList<>();
     private final Map<String, Integer> frequencies = new LinkedHashMap<>();
+    private long count;
+    private long missing;
 
     public PropertyAccumulator(Long schemaNodeId, String name, String type) {
         this.schemaNodeId = schemaNodeId;
         this.name = name;
         this.type = type;
+    }
+
+    private static boolean isNumericType(String type) {
+        return "INTEGER".equals(type) || "NUMBER".equals(type);
+    }
+
+    private static Double calculateStandardDeviation(List<Double> values, double mean) {
+        if (values.isEmpty()) {
+            return null;
+        }
+        double variance = values.stream()
+                .mapToDouble(value -> {
+                    double diff = value - mean;
+                    return diff * diff;
+                })
+                .average()
+                .orElse(0.0);
+        return Math.sqrt(variance);
+    }
+
+    private static Double percentile(List<Double> sortedValues, double percentile) {
+        if (sortedValues.isEmpty()) {
+            return null;
+        }
+        if (sortedValues.size() == 1) {
+            return sortedValues.getFirst();
+        }
+
+        double position = percentile * (sortedValues.size() - 1);
+        int lowerIndex = (int) Math.floor(position);
+        int upperIndex = (int) Math.ceil(position);
+        if (lowerIndex == upperIndex) {
+            return sortedValues.get(lowerIndex);
+        }
+
+        double lower = sortedValues.get(lowerIndex);
+        double upper = sortedValues.get(upperIndex);
+        double fraction = position - lowerIndex;
+        return lower + (upper - lower) * fraction;
     }
 
     Long schemaNodeId() {
@@ -93,44 +132,5 @@ public final class PropertyAccumulator {
                 topCategories,
                 null
         );
-    }
-
-    private static boolean isNumericType(String type) {
-        return "INTEGER".equals(type) || "NUMBER".equals(type);
-    }
-
-    private static Double calculateStandardDeviation(List<Double> values, double mean) {
-        if (values.isEmpty()) {
-            return null;
-        }
-        double variance = values.stream()
-                .mapToDouble(value -> {
-                    double diff = value - mean;
-                    return diff * diff;
-                })
-                .average()
-                .orElse(0.0);
-        return Math.sqrt(variance);
-    }
-
-    private static Double percentile(List<Double> sortedValues, double percentile) {
-        if (sortedValues.isEmpty()) {
-            return null;
-        }
-        if (sortedValues.size() == 1) {
-            return sortedValues.getFirst();
-        }
-
-        double position = percentile * (sortedValues.size() - 1);
-        int lowerIndex = (int) Math.floor(position);
-        int upperIndex = (int) Math.ceil(position);
-        if (lowerIndex == upperIndex) {
-            return sortedValues.get(lowerIndex);
-        }
-
-        double lower = sortedValues.get(lowerIndex);
-        double upper = sortedValues.get(upperIndex);
-        double fraction = position - lowerIndex;
-        return lower + (upper - lower) * fraction;
     }
 }

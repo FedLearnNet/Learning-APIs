@@ -5,14 +5,15 @@ This is a multi-module Maven project built with [Quarkus](https://quarkus.io/).
 
 | Module                | Role                                                                                     | Dev port |
 |-----------------------|------------------------------------------------------------------------------------------|:--------:|
-| `core-learning-api`   | Shared domain logic, DTOs and helpers used by the other modules                          | –        |
-| `global-learning-api` | Global server: projects, queries, workflows, federated runs, AI data-analysis agent      | 8080     |
-| `local-learning-api`  | Local (hospital) server: data import, patient store, local query execution and tool runs | 8081     |
-| `datamodeler-api`     | Data models, schemas and ontologies                                                      | 8086     |
+| `core-learning-api`   | Shared domain logic, DTOs and helpers used by the other modules                          |    –     |
+| `global-learning-api` | Global server: projects, queries, workflows, federated runs, AI data-analysis agent      |   8080   |
+| `local-learning-api`  | Local (hospital) server: data import, patient store, local query execution and tool runs |   8081   |
+| `datamodeler-api`     | Data models, schemas and ontologies                                                      |   8086   |
 
 ## Documentation
 
 All documentation can be found on the FL-Net documentation site:
+
 - [FL-Net documentation](https://federated-learning.net/documentation/)
 
 ## Quick start
@@ -36,6 +37,7 @@ overrides in `node2/node2.env`.
 
 Each module reads its secrets from environment variables or a module-local `.env` file (never commit it —
 use the `.env.example` templates):
+
 - For more detail information which secrets are relevant and how to use them vist the documentation.
 
 ## App-based connector transformations
@@ -67,7 +69,8 @@ dispatch of back-to-back batches.
 - Tools authenticate with a per-run API key (`X-API-Key`) that only works for their own run.
 - The frontends log in through `/bff/login`: the backend handles Keycloak and keeps the tokens in a session cookie.
 - Swagger UI is only available in dev mode.
-- Config per service: `security.properties` (OIDC/security), `openapi.properties` (OpenAPI/Swagger), `flnet.properties` (flnet.*), the rest in `application.properties`.
+- Config per service: `security.properties` (OIDC/security), `openapi.properties` (OpenAPI/Swagger), `flnet.properties`
+  (flnet.*), the rest in `application.properties`.
 
 ## Datasets
 
@@ -75,7 +78,6 @@ This repository contains public datasets:
 
 1. [MIMIC-IV 2.2 demo](https://physionet.org/content/mimic-iv-demo/2.2/)
 2. [Diabetes 130-US hospitals (1999–2008)](https://archive.ics.uci.edu/dataset/296/diabetes+130-us+hospitals+for+years+1999-2008)
-
 
 ## License
 

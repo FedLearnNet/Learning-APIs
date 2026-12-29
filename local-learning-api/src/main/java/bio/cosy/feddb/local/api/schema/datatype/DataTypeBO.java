@@ -40,8 +40,8 @@ public class DataTypeBO extends BaseBo<DataTypeDTO, DataTypeEntity, DataTypeAO, 
     private boolean isEqual(DataTypeDTO dto, DataTypeEntity entity) {
         // 1. Basic Field Checks
         if (!entity.getType().equals(dto.getType()) ||
-            !entity.getName().equals(dto.getName()) ||
-            !entity.getDesc().equals(dto.getDescription())) {
+                !entity.getName().equals(dto.getName()) ||
+                !entity.getDesc().equals(dto.getDescription())) {
             return false;
         }
 

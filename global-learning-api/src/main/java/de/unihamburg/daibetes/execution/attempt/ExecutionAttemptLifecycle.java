@@ -1,9 +1,10 @@
 package de.unihamburg.daibetes.execution.attempt;
 
-import bio.cosy.feddb.core.execution.attempt.BaseAttemptLifecycle;
 import bio.cosy.feddb.core.execution.ExecutionPurpose;
+import bio.cosy.feddb.core.execution.attempt.BaseAttemptLifecycle;
 import bio.cosy.feddb.core.execution.run.dto.StartRunDTO;
 import de.unihamburg.daibetes.api.analysis.run.DataAnalysisRunResultBO;
+import de.unihamburg.daibetes.api.development.run.federated.HostedFederatedTestBO;
 import de.unihamburg.daibetes.api.project.training.federated.FederatedTrainingAggregatorBO;
 import de.unihamburg.daibetes.api.project.training.federated.FederatedTrainingFlowerAggregatorBO;
 import de.unihamburg.daibetes.api.project.training.platform.PlatformTrainingBO;
@@ -12,7 +13,6 @@ import de.unihamburg.daibetes.execution.message.ExecutionMessageEntity;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
-import de.unihamburg.daibetes.api.development.run.federated.HostedFederatedTestBO;
 
 @ApplicationScoped
 public class ExecutionAttemptLifecycle extends BaseAttemptLifecycle<ExecutionAttemptEntity, ExecutionAttemptAO,
@@ -30,12 +30,8 @@ public class ExecutionAttemptLifecycle extends BaseAttemptLifecycle<ExecutionAtt
     @Inject
     FederatedTrainingFlowerAggregatorBO flowerAggregatorBO;
 
-    @Inject HostedFederatedTestBO hostedTests;
-
-    @Override
-    protected String ownerOf(ExecutionAttemptEntity attempt) {
-        return attempt.getStep().getRun().getKeycloakId();
-    }
+    @Inject
+    HostedFederatedTestBO hostedTests;
 
     public ExecutionAttemptLifecycle() {
         super(attempt -> {
@@ -43,6 +39,11 @@ public class ExecutionAttemptLifecycle extends BaseAttemptLifecycle<ExecutionAtt
             message.setAttempt(attempt);
             return message;
         });
+    }
+
+    @Override
+    protected String ownerOf(ExecutionAttemptEntity attempt) {
+        return attempt.getStep().getRun().getKeycloakId();
     }
 
     @Transactional

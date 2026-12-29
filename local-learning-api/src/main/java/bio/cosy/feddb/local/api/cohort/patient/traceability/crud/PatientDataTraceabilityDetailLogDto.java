@@ -4,6 +4,7 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @EqualsAndHashCode(callSuper = true)
@@ -18,6 +19,6 @@ public class PatientDataTraceabilityDetailLogDto extends PatientDataTraceability
 
     public PatientDataTraceabilityDetailLogDto(TracabilityLog log, List<PatientDataChangeLogDto> changes) {
         super(log);
-        this.changes = changes;
+        this.changes = changes == null ? null : new ArrayList<>(changes);
     }
 }

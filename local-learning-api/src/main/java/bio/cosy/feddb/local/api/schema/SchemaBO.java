@@ -1,7 +1,6 @@
 package bio.cosy.feddb.local.api.schema;
 
 import bio.cosy.feddb.core.api.datamodler.schema.SchemaNodeType;
-import bio.cosy.feddb.local.api.cohort.CohortEntity;
 import bio.cosy.feddb.local.api.schema.datatype.DataTypeBO;
 import bio.cosy.feddb.local.api.schema.datatype.DataTypeEntity;
 import bio.cosy.feddb.local.api.schema.ontology.OntologyBO;
@@ -88,7 +87,7 @@ public class SchemaBO {
             parent.getChildren().add(localSchemaNode);
 
             if (localSchemaNode.getType().equals(SchemaNodeType.ATOMIC_ATTRIBUTE) ||
-             localSchemaNode.getType().equals(SchemaNodeType.LIST_ATTRIBUTE)) {
+                    localSchemaNode.getType().equals(SchemaNodeType.LIST_ATTRIBUTE)) {
                 // Ontology
                 if (field.getOntology() != null && field.getOntology().getGlobalId() != null) {
                     OntologyEntity localOntology = ontologyBO.fetchOrCreate(field.getOntology());
@@ -117,7 +116,7 @@ public class SchemaBO {
         // This is used to retrieve the schema after it has been persisted
         Set<SchemaNodeEntity> schemaNodes = new HashSet<>();
         schemaNodes.add(nodeEntity);
-        if(nodeEntity.getChildren() == null || nodeEntity.getChildren().isEmpty()) {
+        if (nodeEntity.getChildren() == null || nodeEntity.getChildren().isEmpty()) {
             return schemaNodes; // No children, return just the root
         }
         // Recursively add all children of the root node

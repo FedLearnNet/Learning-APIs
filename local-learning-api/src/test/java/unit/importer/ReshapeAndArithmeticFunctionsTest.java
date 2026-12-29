@@ -6,21 +6,77 @@ import bio.cosy.feddb.local.api.importer.functions.managed.builtin.ExplodeColumn
 import bio.cosy.feddb.local.api.importer.functions.managed.builtin.GroupedWideToLongFunction;
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 class ReshapeAndArithmeticFunctionsTest {
 
     // ---------- Column Arithmetic ----------
+
+    private static final String GROUPS = "{"
+            + "\"Metformin\": {\"drug\": \"RxNorm Metformin\", \"start\": \"Start Metformin\", "
+            + "\"morning\": \"Metformin morgens\", \"evening\": \"Metformin abends\"},"
+            + "\"DPP4\": {\"drug\": \"RxNorm DPP4\", \"start\": \"Start DPP4\", \"morning\": \"DPP4 morgens\"},"
+            + "\"GLP1\": {\"drug\": \"RxNorm GLP1\", \"dose text\": \"Dosis GLP1\"}}";
+
+    private static Object arithmetic(String operation, Map<String, Object> extra, Object morning, Object noon,
+                                     Object evening) {
+        Map<String, Object> row = new LinkedHashMap<>();
+        row.put("morgens", morning);
+        row.put("mittags", noon);
+        row.put("abends", evening);
+        Map<String, Object> hyperparams = new HashMap<>(extra);
+        hyperparams.put("operands", "[\"morning\", \"noon\", \"evening\"]");
+        hyperparams.put("operation", operation);
+        List<Map<String, Object>> result = new ColumnArithmeticFunction().apply(new ArrayList<>(List.of(row)), null,
+                Map.of("morning", "morgens", "noon", "mittags", "evening", "abends"),
+                Map.of("value", "result"), hyperparams, null, null, null);
+        return result.get(0).get("result");
+    }
+
+    private static Map<String, Object> medicationRow() {
+        Map<String, Object> map = new LinkedHashMap<>();
+        map.put("pid", "p1");
+        map.put("Datum", "2025-09-25");
+        map.put("sex", "male");
+        map.put("RxNorm Metformin", "861007");
+        map.put("Start Metformin", "2025-01-01");
+        map.put("Metformin morgens", "1");
+        map.put("Metformin abends", "1");
+        map.put("RxNorm DPP4", "");
+        map.put("Start DPP4", null);
+        map.put("DPP4 morgens", "0");
+        map.put("RxNorm GLP1", "2553802");
+        map.put("Dosis GLP1", "1mg/Woche");
+        return map;
+    }
+
+    private static Map<String, Object> comboRow(String pid, Object rxnorm, Object start) {
+        Map<String, Object> map = new LinkedHashMap<>();
+        map.put("pid", pid);
+        map.put("sex", "male");
+        map.put("rxnorm", rxnorm);
+        map.put("start", start);
+        return map;
+    }
+
+    private static Object dateShift(Object date, String amount, Map<String, Object> hyperparams) {
+        Map<String, Object> row = new LinkedHashMap<>();
+        row.put("Datum", date);
+        row.put("Alter", amount);
+        String amountSpec = amount.startsWith("[VALUE]") ? amount : "Alter";
+        List<Map<String, Object>> result = new DateShiftFunction().apply(new ArrayList<>(List.of(row)), null,
+                Map.of("date", "Datum", "amount", amountSpec), Map.of("value", "shifted"), hyperparams,
+                null, null, null);
+        return result.get(0).get("shifted");
+    }
+
+    private static Map<String, Object> row(String key, Object value) {
+        Map<String, Object> map = new LinkedHashMap<>();
+        map.put(key, value);
+        return map;
+    }
 
     @Test
     void columnArithmeticCountsNonZeroIntakes() {
@@ -52,6 +108,8 @@ class ReshapeAndArithmeticFunctionsTest {
         // Thousands separators are not supported: two decimal points are not a number
         assertNull(arithmetic("SUM", Map.of("accepted_decimal_points", "[\".\", \",\"]"), "1.000,5", "0", "1"));
     }
+
+    // ---------- Grouped Wide To Long ----------
 
     @Test
     void columnArithmeticRejectsLongDecimalPoints() {
@@ -96,28 +154,7 @@ class ReshapeAndArithmeticFunctionsTest {
         assertTrue(empty.getMessage().contains("at least one operand"), empty.getMessage());
     }
 
-    private static Object arithmetic(String operation, Map<String, Object> extra, Object morning, Object noon,
-                                     Object evening) {
-        Map<String, Object> row = new LinkedHashMap<>();
-        row.put("morgens", morning);
-        row.put("mittags", noon);
-        row.put("abends", evening);
-        Map<String, Object> hyperparams = new HashMap<>(extra);
-        hyperparams.put("operands", "[\"morning\", \"noon\", \"evening\"]");
-        hyperparams.put("operation", operation);
-        List<Map<String, Object>> result = new ColumnArithmeticFunction().apply(new ArrayList<>(List.of(row)), null,
-                Map.of("morning", "morgens", "noon", "mittags", "evening", "abends"),
-                Map.of("value", "result"), hyperparams, null, null, null);
-        return result.get(0).get("result");
-    }
-
-    // ---------- Grouped Wide To Long ----------
-
-    private static final String GROUPS = "{"
-            + "\"Metformin\": {\"drug\": \"RxNorm Metformin\", \"start\": \"Start Metformin\", "
-            + "\"morning\": \"Metformin morgens\", \"evening\": \"Metformin abends\"},"
-            + "\"DPP4\": {\"drug\": \"RxNorm DPP4\", \"start\": \"Start DPP4\", \"morning\": \"DPP4 morgens\"},"
-            + "\"GLP1\": {\"drug\": \"RxNorm GLP1\", \"dose text\": \"Dosis GLP1\"}}";
+    // ---------- Explode Column ----------
 
     @Test
     void groupedWideToLongAddsOneRowPerFilledGroup() {
@@ -186,25 +223,6 @@ class ReshapeAndArithmeticFunctionsTest {
         assertTrue(noPatient.getMessage().contains("patient ID"), noPatient.getMessage());
     }
 
-    private static Map<String, Object> medicationRow() {
-        Map<String, Object> map = new LinkedHashMap<>();
-        map.put("pid", "p1");
-        map.put("Datum", "2025-09-25");
-        map.put("sex", "male");
-        map.put("RxNorm Metformin", "861007");
-        map.put("Start Metformin", "2025-01-01");
-        map.put("Metformin morgens", "1");
-        map.put("Metformin abends", "1");
-        map.put("RxNorm DPP4", "");
-        map.put("Start DPP4", null);
-        map.put("DPP4 morgens", "0");
-        map.put("RxNorm GLP1", "2553802");
-        map.put("Dosis GLP1", "1mg/Woche");
-        return map;
-    }
-
-    // ---------- Explode Column ----------
-
     @Test
     void explodeColumnAddsOneRowPerFurtherValue() {
         List<Map<String, Object>> rows = new ArrayList<>(List.of(
@@ -229,6 +247,8 @@ class ReshapeAndArithmeticFunctionsTest {
         assertEquals("861007", result.get(2).get("rxnorm"));
         assertNull(result.get(3).get("rxnorm"));
     }
+
+    // ---------- Date Shift ----------
 
     @Test
     void explodeColumnDropsEmptyPartsAndTrims() {
@@ -257,17 +277,6 @@ class ReshapeAndArithmeticFunctionsTest {
         assertTrue(noDelimiter.getMessage().contains("delimiter"), noDelimiter.getMessage());
     }
 
-    private static Map<String, Object> comboRow(String pid, Object rxnorm, Object start) {
-        Map<String, Object> map = new LinkedHashMap<>();
-        map.put("pid", pid);
-        map.put("sex", "male");
-        map.put("rxnorm", rxnorm);
-        map.put("start", start);
-        return map;
-    }
-
-    // ---------- Date Shift ----------
-
     @Test
     void dateShiftEstimatesYearOfBirthFromAge() {
         assertEquals("1970", dateShift("2025-09-25", "55", Map.of("direction", "SUBTRACT", "output_format", "%Y")));
@@ -285,22 +294,5 @@ class ReshapeAndArithmeticFunctionsTest {
         assertNull(dateShift("", "55", Map.of("direction", "SUBTRACT")));
         assertNull(dateShift("2025-09-25", "n/a", Map.of("direction", "SUBTRACT")));
         assertNull(dateShift("not a date", "55", Map.of("direction", "SUBTRACT")));
-    }
-
-    private static Object dateShift(Object date, String amount, Map<String, Object> hyperparams) {
-        Map<String, Object> row = new LinkedHashMap<>();
-        row.put("Datum", date);
-        row.put("Alter", amount);
-        String amountSpec = amount.startsWith("[VALUE]") ? amount : "Alter";
-        List<Map<String, Object>> result = new DateShiftFunction().apply(new ArrayList<>(List.of(row)), null,
-                Map.of("date", "Datum", "amount", amountSpec), Map.of("value", "shifted"), hyperparams,
-                null, null, null);
-        return result.get(0).get("shifted");
-    }
-
-    private static Map<String, Object> row(String key, Object value) {
-        Map<String, Object> map = new LinkedHashMap<>();
-        map.put(key, value);
-        return map;
     }
 }

@@ -1,12 +1,12 @@
 package bio.cosy.feddb.local.api.cohort.patient.traceability.crud;
 
-import java.time.Instant;
-
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 import lombok.Getter;
 import lombok.Setter;
 import org.hibernate.envers.RevisionType;
+
+import java.time.Instant;
 
 @Data
 @Getter

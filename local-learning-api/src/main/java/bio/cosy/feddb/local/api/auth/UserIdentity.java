@@ -9,10 +9,9 @@ import java.util.Set;
 
 @ApplicationScoped
 public class UserIdentity {
+    public static final String DEFAULT_KEYCLOAK_ID = "Unknown User";
     @Inject
     SecurityIdentity identity;
-
-    public static final String DEFAULT_KEYCLOAK_ID = "Unknown User";
 
     public String getKeycloakId() {
         return identity.getPrincipal().getName();

@@ -26,7 +26,7 @@ public abstract class BaseAutoImporter<T> {
     protected abstract String describe(T item);
 
     protected abstract Uni<Void> importItem(T item, AutoImportContext context, AutoImportCounter counter);
-    
+
     public Uni<Void> importAll(AutoImportContext context) {
         if (!getConfig().enabled()) {
             Log.infof("%s import has been disabled", getImportName());

@@ -1,13 +1,13 @@
 package de.unihamburg.daibetes.api.model.sub;
 
 import bio.cosy.feddb.core.api.model.ModelSubDTO;
+import bio.cosy.feddb.core.api.pipeline.PipelineStatus;
 import bio.cosy.feddb.core.base.BaseEntity;
 import bio.cosy.feddb.core.base.BaseMapper;
 import de.unihamburg.daibetes.api.build.pipeline.PipelineEntity;
-import bio.cosy.feddb.core.api.pipeline.PipelineStatus;
 import de.unihamburg.daibetes.api.model.sub.file.ModelSubFileMapper;
-import de.unihamburg.daibetes.execution.experiment.ExecutionExperimentEntity;
 import de.unihamburg.daibetes.execution.attempt.ExecutionAttemptEntity;
+import de.unihamburg.daibetes.execution.experiment.ExecutionExperimentEntity;
 import de.unihamburg.daibetes.helper.QuarkusMappingConfig;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;

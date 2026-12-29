@@ -4,8 +4,8 @@ package bio.cosy.feddb.local.api.cohort;
 import bio.cosy.feddb.core.api.file.FileDTO;
 import bio.cosy.feddb.local.api.auth.UserIdentity;
 import bio.cosy.feddb.local.api.cohort.member.CohortAvailableUserDTO;
-import bio.cosy.feddb.local.api.cohort.member.CohortMemberCreateDTO;
 import bio.cosy.feddb.local.api.cohort.member.CohortMemberBO;
+import bio.cosy.feddb.local.api.cohort.member.CohortMemberCreateDTO;
 import bio.cosy.feddb.local.api.cohort.member.CohortMemberDTO;
 import io.quarkus.logging.Log;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -140,7 +140,7 @@ public class CohortServiceImpl implements CohortService {
             throw e;
         } catch (Exception e) {
             Log.error("Cohort deletion failed", e);
-            return Response.status(Response.Status.INTERNAL_SERVER_ERROR).entity(e.getMessage()).build();
+            return Response.status(Response.Status.INTERNAL_SERVER_ERROR).entity("Cohort deletion failed").build();
         }
     }
 }

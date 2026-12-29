@@ -15,10 +15,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 class TransformerHelperTest {
 
@@ -27,6 +24,12 @@ class TransformerHelperTest {
                     Map.of("patient_nbr", "1", "encounter_id", "11", "admitted", "17.05.2021", "age", "41"),
                     Map.of("patient_nbr", "2", "encounter_id", "12", "admitted", "28.02.2020", "age", "63")),
             null);
+
+    private static ColumnProfile profile(String name, long count, long missing, int unique,
+                                         List<Map.Entry<String, Integer>> valueCounts) {
+        return new ColumnProfile(name, "TEXT", count, missing, unique, null, null, null, null, null, null, null,
+                null, valueCounts);
+    }
 
     @Test
     void severalRowsOfOnePatientNeedAVisit() {
@@ -121,11 +124,5 @@ class TransformerHelperTest {
         assertEquals("encounter_id", mapping.getVisitIdMapping());
         assertEquals("admitted", mapping.getVisitTimestampMapping());
         assertEquals("dd.MM.yyyy", mapping.getTimestampFormat());
-    }
-
-    private static ColumnProfile profile(String name, long count, long missing, int unique,
-                                         List<Map.Entry<String, Integer>> valueCounts) {
-        return new ColumnProfile(name, "TEXT", count, missing, unique, null, null, null, null, null, null, null,
-                null, valueCounts);
     }
 }

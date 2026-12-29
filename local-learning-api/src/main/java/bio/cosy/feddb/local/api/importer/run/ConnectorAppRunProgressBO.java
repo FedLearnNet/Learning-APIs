@@ -28,33 +28,27 @@ import java.util.concurrent.ConcurrentHashMap;
 @ApplicationScoped
 public class ConnectorAppRunProgressBO {
 
+    // Runs whose app takes batches; it is not started when it connects and may connect again.
+    private final Set<Long> sessionRuns = ConcurrentHashMap.newKeySet();
+    // Attempts of those runs with their run, a finished batch does not end them.
+    private final Map<Long, Long> sessionAttempts = new ConcurrentHashMap<>();
+    // Table a run uploaded, until whoever waits for the run takes it.
+    private final Map<Long, ConnectorAppOutputDTO> outputs = new ConcurrentHashMap<>();
+    private final Map<Long, Long> batchAttempts = new ConcurrentHashMap<>();
+    // Result of a batch by the id the app was started with; batch ids are negative, never an attempt id.
+    private final Map<Long, CompletableFuture<TableData>> batches = new ConcurrentHashMap<>();
     @Inject
     ExecutionRunBO runBO;
-
     @Inject
     ExecutionRunAO runAO;
-
     @Inject
     TabularFileReaderBO fileReaderBO;
-
     @Inject
     ConnectorFileUploadBO uploadBO;
 
-    // Runs whose app takes batches; it is not started when it connects and may connect again.
-    private final Set<Long> sessionRuns = ConcurrentHashMap.newKeySet();
-
-    // Attempts of those runs with their run, a finished batch does not end them.
-    private final Map<Long, Long> sessionAttempts = new ConcurrentHashMap<>();
-
-    // Table a run uploaded, until whoever waits for the run takes it.
-    private final Map<Long, ConnectorAppOutputDTO> outputs = new ConcurrentHashMap<>();
-
-    private final Map<Long, Long> batchAttempts = new ConcurrentHashMap<>();
-
-    // Result of a batch by the id the app was started with; batch ids are negative, never an attempt id.
-    private final Map<Long, CompletableFuture<TableData>> batches = new ConcurrentHashMap<>();
-
-    /** The table the run uploaded once it ended, or why it has none; a run taking longer than the timeout is stopped. */
+    /**
+     * The table the run uploaded once it ended, or why it has none; a run taking longer than the timeout is stopped.
+     */
     public Uni<ConnectorAppOutputDTO> awaitOutput(Long runId, Duration timeout) {
         return runBO.awaitEnd(runId, timeout).map(last -> outputOf(runId, last));
     }
@@ -73,7 +67,9 @@ public class ConnectorAppRunProgressBO {
         throw new IllegalArgumentException("No uploaded output reads as a table");
     }
 
-    /** Hands the table to whoever waits for the batch; false when the upload answers no batch. */
+    /**
+     * Hands the table to whoever waits for the batch; false when the upload answers no batch.
+     */
     public boolean completeBatch(Long attemptId, Long batchId, TableData table) {
         if (batchId != null && batchId < 0 && !attemptId.equals(batchAttempts.get(batchId))) {
             throw new ForbiddenException("Batch belongs to another execution");
@@ -94,7 +90,9 @@ public class ConnectorAppRunProgressBO {
         Log.infof("Run %d uploaded its output", run.getId());
     }
 
-    /** Announces a batch before it is sent, so its result cannot arrive before anyone waits. */
+    /**
+     * Announces a batch before it is sent, so its result cannot arrive before anyone waits.
+     */
     public CompletableFuture<TableData> expectBatch(Long attemptId, Long batchId) {
         batchAttempts.put(batchId, attemptId);
         return batches.computeIfAbsent(batchId, id -> new CompletableFuture<>());
@@ -125,7 +123,9 @@ public class ConnectorAppRunProgressBO {
         return sessionAttempts.containsKey(attemptId);
     }
 
-    /** The run of a session's attempt. */
+    /**
+     * The run of a session's attempt.
+     */
     public Long sessionRunIdOf(Long attemptId) {
         return Optional.ofNullable(sessionAttempts.get(attemptId))
                 .orElseThrow(() -> new AppTransformerSessionFailure("attempt " + attemptId + " serves no session"));

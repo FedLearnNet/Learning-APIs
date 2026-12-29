@@ -16,6 +16,14 @@ public class WorkflowAgent {
     @Inject
     StoreBot storeBot;
 
+    private static WorkflowChatMessageDTO snapshot(
+            WorkflowChatMessageDTO state,
+            Consumer<WorkflowChatMessageDTO> mut
+    ) {
+        if (mut != null) mut.accept(state);
+        return WorkflowChatMessageDTO.copy(state);
+    }
+
     public Multi<WorkflowChatMessageDTO> answer(String request, Long workflowId) {
         WorkflowChatMessageDTO content = new WorkflowChatMessageDTO(workflowId);
         return Multi.createFrom().emitter(em -> {
@@ -47,13 +55,5 @@ public class WorkflowAgent {
 
     private AgentResult answer(String content) {
         return new AgentResult(storeBot.chat(content));
-    }
-
-    private static WorkflowChatMessageDTO snapshot(
-            WorkflowChatMessageDTO state,
-            Consumer<WorkflowChatMessageDTO> mut
-    ) {
-        if (mut != null) mut.accept(state);
-        return WorkflowChatMessageDTO.copy(state);
     }
 }

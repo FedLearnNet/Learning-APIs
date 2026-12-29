@@ -17,6 +17,28 @@ class HyperParamSearchPlannerTest {
 
     private final HyperParamSearchPlanner planner = new HyperParamSearchPlanner();
 
+    private static HyperParamSearchDTO grid(int trials) {
+        HyperParamSearchDTO search = new HyperParamSearchDTO();
+        search.getSpace().put("a", ParamDomainDTO.intRange(0, trials - 1));
+        return search;
+    }
+
+    /**
+     * An attempt whose score message reports the given value for the "loss" metric.
+     */
+    private static BaseExecutionAttemptDTO attempt(int trial, RunStatusTypes status, Object score) {
+        BaseExecutionAttemptDTO attempt = new BaseExecutionAttemptDTO();
+        attempt.setTrialIndex(trial);
+        attempt.setStatus(status);
+        if (score != null) {
+            ExecutionMessageMetricDTO metric = new ExecutionMessageMetricDTO();
+            metric.setMetric("loss");
+            metric.setValue(String.valueOf(score));
+            attempt.setScoreMetric(metric);
+        }
+        return attempt;
+    }
+
     @Test
     void startsTheFirstTrial() {
         SearchPlan plan = planner.plan(grid(4), List.of());
@@ -89,12 +111,6 @@ class HyperParamSearchPlannerTest {
         assertSame(only, planner.plan(search, List.of(only)).getSelected());
     }
 
-    private static HyperParamSearchDTO grid(int trials) {
-        HyperParamSearchDTO search = new HyperParamSearchDTO();
-        search.getSpace().put("a", ParamDomainDTO.intRange(0, trials - 1));
-        return search;
-    }
-
     @Test
     void ranksOnlyNumericScoresOfTheSearchMetric() {
         HyperParamSearchDTO search = grid(3);
@@ -108,19 +124,5 @@ class HyperParamSearchPlannerTest {
                 attempt(2, RunStatusTypes.FINISHED, 0.9));
 
         assertEquals(2, planner.plan(search, attempts).getSelected().getTrialIndex());
-    }
-
-    /** An attempt whose score message reports the given value for the "loss" metric. */
-    private static BaseExecutionAttemptDTO attempt(int trial, RunStatusTypes status, Object score) {
-        BaseExecutionAttemptDTO attempt = new BaseExecutionAttemptDTO();
-        attempt.setTrialIndex(trial);
-        attempt.setStatus(status);
-        if (score != null) {
-            ExecutionMessageMetricDTO metric = new ExecutionMessageMetricDTO();
-            metric.setMetric("loss");
-            metric.setValue(String.valueOf(score));
-            attempt.setScoreMetric(metric);
-        }
-        return attempt;
     }
 }

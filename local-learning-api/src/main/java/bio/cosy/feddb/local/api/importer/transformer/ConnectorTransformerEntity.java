@@ -58,6 +58,14 @@ public class ConnectorTransformerEntity extends BaseEntity {
     @JoinColumn(name = "connector_id")
     private ConnectorEntity connector;
 
+    private static boolean mapsEqual(Map<String, ?> a, Map<String, ?> b) {
+        boolean aEmpty = a == null || a.isEmpty();
+        boolean bEmpty = b == null || b.isEmpty();
+        if (aEmpty && bEmpty) return true;
+        if (aEmpty || bEmpty) return false;
+        return a.equals(b);
+    }
+
     /**
      * Compares all business/content fields, ignoring identity (id, version, timestamps),
      * position (handled separately during sync), and the connector relationship.
@@ -73,13 +81,5 @@ public class ConnectorTransformerEntity extends BaseEntity {
                 && mapsEqual(inputMapping, other.inputMapping)
                 && mapsEqual(returnMapping, other.returnMapping)
                 && mapsEqual(hyperparams, other.hyperparams);
-    }
-
-    private static boolean mapsEqual(Map<String, ?> a, Map<String, ?> b) {
-        boolean aEmpty = a == null || a.isEmpty();
-        boolean bEmpty = b == null || b.isEmpty();
-        if (aEmpty && bEmpty) return true;
-        if (aEmpty || bEmpty) return false;
-        return a.equals(b);
     }
 }

@@ -1,6 +1,8 @@
 package bio.cosy.feddb.local.execution.attempt;
 
 import bio.cosy.feddb.core.execution.attempt.BaseExecutionAttemptMapper;
+import bio.cosy.feddb.core.execution.message.ExecutionMessageMetricDTO;
+import bio.cosy.feddb.local.execution.message.ExecutionMessageEntity;
 import bio.cosy.feddb.local.helper.QuarkusMappingConfig;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
@@ -26,7 +28,14 @@ public interface ExecutionAttemptMapper extends BaseExecutionAttemptMapper<Execu
 
     @Mappings({
             @Mapping(target = "step.id", source = "stepId"),
-            @Mapping(target = "scoreMessage", ignore = true)
+            @Mapping(target = "scoreMessage", ignore = true),
+            @Mapping(target = "lastLogMessage", ignore = true),
+            @Mapping(target = "messages", ignore = true),
+            @Mapping(target = "executionFiles", ignore = true)
     })
     ExecutionAttemptEntity dtoToEntity(ExecutionAttemptDTO dto);
+
+    default ExecutionMessageMetricDTO scoreMetricOf(ExecutionMessageEntity message) {
+        return message != null && message.getPayload() instanceof ExecutionMessageMetricDTO metric ? metric : null;
+    }
 }

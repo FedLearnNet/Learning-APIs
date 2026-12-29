@@ -1,9 +1,8 @@
-from pathlib import Path
-
 import pandas as pd
-
-from config import MyAppConfig, MyAppInputConfig, MyAppOutputConfig
+from pathlib import Path
 from pyfedappwrap.learning.app_types import BaseEvaluationApp
+
+from config import MyAppInputConfig, MyAppOutputConfig
 
 
 class {name}(BaseEvaluationApp[MyAppConfig, MyAppInputConfig, MyAppOutputConfig]):

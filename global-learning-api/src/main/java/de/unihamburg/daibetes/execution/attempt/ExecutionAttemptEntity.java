@@ -40,7 +40,9 @@ public class ExecutionAttemptEntity extends BaseExecutionAttemptEntity<Execution
     @OneToOne(mappedBy = "attempt", fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
     private ExecutionFederatedAttemptEntity federation;
 
-    /** The federation of the attempt, created when it has none yet. */
+    /**
+     * The federation of the attempt, created when it has none yet.
+     */
     public ExecutionFederatedAttemptEntity federationOrNew() {
         if (federation == null) {
             federation = new ExecutionFederatedAttemptEntity();

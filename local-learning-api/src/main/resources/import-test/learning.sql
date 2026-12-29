@@ -30,118 +30,117 @@ VALUES (1, '2025-04-12 10:00:00', '2025-04-12 10:00:00', 0, 'PLATFORM_USER_001',
 INSERT INTO federated_learning_project
 (id, created_at, updated_at, version, verified_on, certificationLevel, name, description, export_config,
  coordinator_has_data, platform_is_coordinator, is_coordinator, query_id, request_id, workflow_id)
-VALUES
-  (1, '2025-04-12 10:00:00', '2025-04-12 10:00:00', 0, '2025-04-12 10:00:00', 0, 'Project 1',
-   'Description for Project 1',
-   '{
-     "appBased": false,
-     "wideFormat": true,
-     "joinFields": ["PATIENT_ID"],
-     "duplicatePolicy": "KEEP_FIRST",
-     "hyperParams": {},
-     "globalAppVersionId": null,
-     "features": [
-       { "name": "feature_5001", "order": 1, "allowedDataIds": [{ "globalDataTypeId": "5001", "globalOntologyId": "2001" }], "targetDatatypeId": "5001" },
-       { "name": "feature_5002", "order": 2, "allowedDataIds": [{ "globalDataTypeId": "5002", "globalOntologyId": "2002" }], "targetDatatypeId": "5002" }
-     ]
-   }',
-   true, false, true, 1, 1, NULL),
+VALUES (1, '2025-04-12 10:00:00', '2025-04-12 10:00:00', 0, '2025-04-12 10:00:00', 0, 'Project 1',
+        'Description for Project 1',
+        '{
+          "appBased": false,
+          "wideFormat": true,
+          "joinFields": ["PATIENT_ID"],
+          "duplicatePolicy": "KEEP_FIRST",
+          "hyperParams": {},
+          "globalAppVersionId": null,
+          "features": [
+            { "name": "feature_5001", "order": 1, "allowedDataIds": [{ "globalDataTypeId": "5001", "globalOntologyId": "2001" }], "targetDatatypeId": "5001" },
+            { "name": "feature_5002", "order": 2, "allowedDataIds": [{ "globalDataTypeId": "5002", "globalOntologyId": "2002" }], "targetDatatypeId": "5002" }
+          ]
+        }',
+        true, false, true, 1, 1, NULL),
 
-  (2, '2025-04-12 10:00:00', '2025-04-12 10:00:00', 0, '2025-04-12 10:00:00', 1, 'Project 2',
-   'Description for Project 2',
-   '{
-     "appBased": false,
-     "wideFormat": true,
-     "joinFields": ["PATIENT_ID"],
-     "duplicatePolicy": "KEEP_FIRST",
-     "hyperParams": {},
-     "globalAppVersionId": null,
-     "features": [
-       { "name": "feature_5001", "order": 1, "allowedDataIds": [{ "globalDataTypeId": "5001", "globalOntologyId": "2001" }], "targetDatatypeId": "5001" },
-       { "name": "feature_5002", "order": 2, "allowedDataIds": [{ "globalDataTypeId": "5002", "globalOntologyId": "2002" }], "targetDatatypeId": "5002" }
-     ]
-   }',
-   false, false, true, 2, 2, NULL),
+       (2, '2025-04-12 10:00:00', '2025-04-12 10:00:00', 0, '2025-04-12 10:00:00', 1, 'Project 2',
+        'Description for Project 2',
+        '{
+          "appBased": false,
+          "wideFormat": true,
+          "joinFields": ["PATIENT_ID"],
+          "duplicatePolicy": "KEEP_FIRST",
+          "hyperParams": {},
+          "globalAppVersionId": null,
+          "features": [
+            { "name": "feature_5001", "order": 1, "allowedDataIds": [{ "globalDataTypeId": "5001", "globalOntologyId": "2001" }], "targetDatatypeId": "5001" },
+            { "name": "feature_5002", "order": 2, "allowedDataIds": [{ "globalDataTypeId": "5002", "globalOntologyId": "2002" }], "targetDatatypeId": "5002" }
+          ]
+        }',
+        false, false, true, 2, 2, NULL),
 
-  (3, '2025-04-12 10:00:00', '2025-04-12 10:00:00', 0, '2025-04-12 10:00:00', 2, 'Project 3',
-   'Description for Project 3',
-   '{
-     "appBased": false,
-     "wideFormat": true,
-     "joinFields": ["PATIENT_ID"],
-     "duplicatePolicy": "KEEP_FIRST",
-     "hyperParams": {},
-     "globalAppVersionId": null,
-     "features": [
-       { "name": "feature_5001", "order": 1, "allowedDataIds": [{ "globalDataTypeId": "5001", "globalOntologyId": "2001" }], "targetDatatypeId": "5001" },
-       { "name": "feature_5002", "order": 2, "allowedDataIds": [{ "globalDataTypeId": "5002", "globalOntologyId": "2002" }], "targetDatatypeId": "5002" }
-     ]
-   }',
-   true, false, true, 3, 3, NULL),
+       (3, '2025-04-12 10:00:00', '2025-04-12 10:00:00', 0, '2025-04-12 10:00:00', 2, 'Project 3',
+        'Description for Project 3',
+        '{
+          "appBased": false,
+          "wideFormat": true,
+          "joinFields": ["PATIENT_ID"],
+          "duplicatePolicy": "KEEP_FIRST",
+          "hyperParams": {},
+          "globalAppVersionId": null,
+          "features": [
+            { "name": "feature_5001", "order": 1, "allowedDataIds": [{ "globalDataTypeId": "5001", "globalOntologyId": "2001" }], "targetDatatypeId": "5001" },
+            { "name": "feature_5002", "order": 2, "allowedDataIds": [{ "globalDataTypeId": "5002", "globalOntologyId": "2002" }], "targetDatatypeId": "5002" }
+          ]
+        }',
+        true, false, true, 3, 3, NULL),
 
-  (4, '2025-04-12 10:00:00', '2025-04-12 10:00:00', 0, '2025-04-12 10:00:00', 3, 'Project 4',
-   'Description for Project 4',
-   '{
-     "appBased": false,
-     "wideFormat": true,
-     "joinFields": ["PATIENT_ID"],
-     "duplicatePolicy": "KEEP_FIRST",
-     "hyperParams": {},
-     "globalAppVersionId": null,
-     "features": [
-       { "name": "feature_5001", "order": 1, "allowedDataIds": [{ "globalDataTypeId": "5001", "globalOntologyId": "2001" }], "targetDatatypeId": "5001" },
-       { "name": "feature_5002", "order": 2, "allowedDataIds": [{ "globalDataTypeId": "5002", "globalOntologyId": "2002" }], "targetDatatypeId": "5002" }
-     ]
-   }',
-   false, true, true, 4, 4, NULL),
+       (4, '2025-04-12 10:00:00', '2025-04-12 10:00:00', 0, '2025-04-12 10:00:00', 3, 'Project 4',
+        'Description for Project 4',
+        '{
+          "appBased": false,
+          "wideFormat": true,
+          "joinFields": ["PATIENT_ID"],
+          "duplicatePolicy": "KEEP_FIRST",
+          "hyperParams": {},
+          "globalAppVersionId": null,
+          "features": [
+            { "name": "feature_5001", "order": 1, "allowedDataIds": [{ "globalDataTypeId": "5001", "globalOntologyId": "2001" }], "targetDatatypeId": "5001" },
+            { "name": "feature_5002", "order": 2, "allowedDataIds": [{ "globalDataTypeId": "5002", "globalOntologyId": "2002" }], "targetDatatypeId": "5002" }
+          ]
+        }',
+        false, true, true, 4, 4, NULL),
 
-  (5, '2025-04-12 10:00:00', '2025-04-12 10:00:00', 0, '2025-04-12 10:00:00', 4, 'Project 5',
-   'Description for Project 5',
-   '{
-     "appBased": false,
-     "wideFormat": true,
-     "joinFields": ["PATIENT_ID"],
-     "duplicatePolicy": "KEEP_FIRST",
-     "hyperParams": {},
-     "globalAppVersionId": null,
-     "features": [
-       { "name": "feature_5001", "order": 1, "allowedDataIds": [{ "globalDataTypeId": "5001", "globalOntologyId": "2001" }], "targetDatatypeId": "5001" },
-       { "name": "feature_5002", "order": 2, "allowedDataIds": [{ "globalDataTypeId": "5002", "globalOntologyId": "2002" }], "targetDatatypeId": "5002" }
-     ]
-   }',
-   true, false, true, 5, 5, NULL),
+       (5, '2025-04-12 10:00:00', '2025-04-12 10:00:00', 0, '2025-04-12 10:00:00', 4, 'Project 5',
+        'Description for Project 5',
+        '{
+          "appBased": false,
+          "wideFormat": true,
+          "joinFields": ["PATIENT_ID"],
+          "duplicatePolicy": "KEEP_FIRST",
+          "hyperParams": {},
+          "globalAppVersionId": null,
+          "features": [
+            { "name": "feature_5001", "order": 1, "allowedDataIds": [{ "globalDataTypeId": "5001", "globalOntologyId": "2001" }], "targetDatatypeId": "5001" },
+            { "name": "feature_5002", "order": 2, "allowedDataIds": [{ "globalDataTypeId": "5002", "globalOntologyId": "2002" }], "targetDatatypeId": "5002" }
+          ]
+        }',
+        true, false, true, 5, 5, NULL),
 
-  (6, '2025-04-12 10:00:00', '2025-04-12 10:00:00', 0, '2025-04-12 10:00:00', 4, 'Project 6',
-   'Description for Project 6',
-   '{
-     "appBased": false,
-     "wideFormat": true,
-     "joinFields": ["PATIENT_ID"],
-     "duplicatePolicy": "KEEP_FIRST",
-     "hyperParams": {},
-     "globalAppVersionId": null,
-     "features": [
-       { "name": "feature_5001", "order": 1, "allowedDataIds": [{ "globalDataTypeId": "5001", "globalOntologyId": "2001" }], "targetDatatypeId": "5001" },
-       { "name": "feature_5002", "order": 2, "allowedDataIds": [{ "globalDataTypeId": "5002", "globalOntologyId": "2002" }], "targetDatatypeId": "5002" }
-     ]
-   }',
-   true, false, true, 6, 6, NULL),
+       (6, '2025-04-12 10:00:00', '2025-04-12 10:00:00', 0, '2025-04-12 10:00:00', 4, 'Project 6',
+        'Description for Project 6',
+        '{
+          "appBased": false,
+          "wideFormat": true,
+          "joinFields": ["PATIENT_ID"],
+          "duplicatePolicy": "KEEP_FIRST",
+          "hyperParams": {},
+          "globalAppVersionId": null,
+          "features": [
+            { "name": "feature_5001", "order": 1, "allowedDataIds": [{ "globalDataTypeId": "5001", "globalOntologyId": "2001" }], "targetDatatypeId": "5001" },
+            { "name": "feature_5002", "order": 2, "allowedDataIds": [{ "globalDataTypeId": "5002", "globalOntologyId": "2002" }], "targetDatatypeId": "5002" }
+          ]
+        }',
+        true, false, true, 6, 6, NULL),
 
-  (7, '2025-04-12 10:00:00', '2025-04-12 10:00:00', 0, '2025-04-12 10:00:00', 4, 'New Test Project',
-   'Description for new Test Project',
-   '{
-     "appBased": false,
-     "wideFormat": true,
-     "joinFields": ["PATIENT_ID"],
-     "duplicatePolicy": "KEEP_FIRST",
-     "hyperParams": {},
-     "globalAppVersionId": null,
-     "features": [
-       { "name": "feature_5001", "order": 1, "allowedDataIds": [{ "globalDataTypeId": "5001", "globalOntologyId": "2001" }], "targetDatatypeId": "5001" },
-       { "name": "feature_5002", "order": 2, "allowedDataIds": [{ "globalDataTypeId": "5002", "globalOntologyId": "2002" }], "targetDatatypeId": "5002" }
-     ]
-   }',
-   false, false, NULL, 1, 7, 1);
+       (7, '2025-04-12 10:00:00', '2025-04-12 10:00:00', 0, '2025-04-12 10:00:00', 4, 'New Test Project',
+        'Description for new Test Project',
+        '{
+          "appBased": false,
+          "wideFormat": true,
+          "joinFields": ["PATIENT_ID"],
+          "duplicatePolicy": "KEEP_FIRST",
+          "hyperParams": {},
+          "globalAppVersionId": null,
+          "features": [
+            { "name": "feature_5001", "order": 1, "allowedDataIds": [{ "globalDataTypeId": "5001", "globalOntologyId": "2001" }], "targetDatatypeId": "5001" },
+            { "name": "feature_5002", "order": 2, "allowedDataIds": [{ "globalDataTypeId": "5002", "globalOntologyId": "2002" }], "targetDatatypeId": "5002" }
+          ]
+        }',
+        false, false, NULL, 1, 7, 1);
 
 
 INSERT INTO patient_learning(id, created_at, updated_at, version, patient_id, request_id)

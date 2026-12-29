@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<FindBugsFilter
+        xmlns="https://github.com/spotbugs/filter/3.0.0"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="https://github.com/spotbugs/filter/3.0.0 https://raw.githubusercontent.com/spotbugs/spotbugs/3.1.0/spotbugs/etc/findbugsfilter.xsd">
+
+    <!-- public fields are the Panache entity style -->
+    <Match>
+        <Bug pattern="PA_PUBLIC_PRIMITIVE_ATTRIBUTE"/>
+    </Match>
+
+    <!-- JPA entities hand out their managed relations -->
+    <Match>
+        <Class name="~.*Entity"/>
+        <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
+    </Match>
+
+    <!-- CDI beans keep injected clients, caches and per-request agent state -->
+    <Match>
+        <Or>
+            <Class name="bio.cosy.feddb.core.execution.orchestrator.OrchestratorGateway"/>
+            <Class name="bio.cosy.feddb.local.services.orch.ComputingInfoBO"/>
+            <Class name="~bio\.cosy\.feddb\.local\.agent\.etl\.transform\.tools\.Transformer.*Tool"/>
+        </Or>
+        <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
+    </Match>
+
+    <!-- parsed tables and agent answers are filled in place by their callers -->
+    <Match>
+        <Or>
+            <Class name="bio.cosy.feddb.local.api.importer.files.table.TableData"/>
+            <Class name="bio.cosy.feddb.local.api.importer.files.table.ParsedTables"/>
+            <Class name="bio.cosy.feddb.local.api.importer.files.table.SheetMergePlan"/>
+            <Class name="bio.cosy.feddb.local.agent.etl.transform.model.ConnectorSelectedTransformer"/>
+        </Or>
+        <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
+    </Match>
+
+    <!-- MapStruct output is not hand-written -->
+    <Match>
+        <Class name="~.*MapperImpl"/>
+    </Match>
+
+    <!-- text blocks carry literal newlines of SQL, Cypher and prompt text -->
+    <Match>
+        <Bug pattern="VA_FORMAT_STRING_USES_NEWLINE"/>
+    </Match>
+</FindBugsFilter>

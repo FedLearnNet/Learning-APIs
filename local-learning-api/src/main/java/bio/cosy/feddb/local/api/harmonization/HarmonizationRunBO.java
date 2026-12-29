@@ -11,13 +11,7 @@ import bio.cosy.feddb.local.api.schema.datatype.DataTypeEntityMapper;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Collectors;
 
 
@@ -49,7 +43,7 @@ public class HarmonizationRunBO {
                 transform(harmonization, harmonization.getTransformer(), source, keycloakId));
         List<Map<String, Object>> rows = new ArrayList<>(reference);
         rows.addAll(harmonized.getPreview());
-        ConnectorFilesDetailDTO file = fileBO.save(rows, harmonization.getName() + ".csv", keycloakId);
+        ConnectorFilesDetailDTO file = fileBO.saveTransactional(rows, harmonization.getName() + ".csv", keycloakId);
         return new HarmonizationResultDTO(file.getId(), rows.size(), harmonized.getRejected(), harmonized.getUnmatched(),
                 harmonized.getPreview().subList(0, Math.min(PREVIEW_ROWS, harmonized.getPreview().size())));
     }
@@ -132,7 +126,8 @@ public class HarmonizationRunBO {
                                                 List<Map<String, Object>> rows, String keycloakId) {
         for (ConnectorTransformerDTO transformer : transformers) {
             rows = transformer.isAppBased()
-                    ? appPreviewBO.transformAppBased(transformer, new ArrayList<>(rows), keycloakId, step -> {})
+                    ? appPreviewBO.transformAppBased(transformer, new ArrayList<>(rows), keycloakId, step -> {
+            })
                     : transformationBO.applyBuiltInTransformation(transformer, new ArrayList<>(rows), harmonization.getSourceKey());
         }
         return rows;

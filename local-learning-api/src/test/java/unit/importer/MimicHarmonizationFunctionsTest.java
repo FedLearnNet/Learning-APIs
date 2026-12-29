@@ -1,15 +1,7 @@
 package unit.importer;
 
 import bio.cosy.feddb.local.api.importer.functions.FunctionExecutionMode;
-import bio.cosy.feddb.local.api.importer.functions.managed.builtin.ColumnSetIndicatorFunction;
-import bio.cosy.feddb.local.api.importer.functions.managed.builtin.DateDifferenceFunction;
-import bio.cosy.feddb.local.api.importer.functions.managed.builtin.FilterRowsByValueFunction;
-import bio.cosy.feddb.local.api.importer.functions.managed.builtin.NumericRangeGroupFunction;
-import bio.cosy.feddb.local.api.importer.functions.managed.builtin.NumericThresholdClassFunction;
-import bio.cosy.feddb.local.api.importer.functions.managed.builtin.PatientDosageTrendFunction;
-import bio.cosy.feddb.local.api.importer.functions.managed.builtin.PatientPriorEventCountFunction;
-import bio.cosy.feddb.local.api.importer.functions.managed.builtin.PatientValueAggregateFunction;
-import bio.cosy.feddb.local.api.importer.functions.managed.builtin.ReadmissionIntervalClassFunction;
+import bio.cosy.feddb.local.api.importer.functions.managed.builtin.*;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -32,6 +24,80 @@ class MimicHarmonizationFunctionsTest {
     // Numeric Range Group Mapper
     // ------------------------------------------------------------------
 
+    private static Map<String, Object> row(String column, Object value) {
+        Map<String, Object> row = new LinkedHashMap<>();
+        row.put(column, value);
+        return row;
+    }
+
+    private static Map<String, Object> admission(String admittime, String dischtime) {
+        Map<String, Object> row = new LinkedHashMap<>();
+        row.put("admittime", admittime);
+        row.put("dischtime", dischtime);
+        return row;
+    }
+
+    // ------------------------------------------------------------------
+    // Numeric Threshold Class
+    // ------------------------------------------------------------------
+
+    private static Map<String, Object> typedAdmission(String admittime, String admissionType) {
+        Map<String, Object> row = new LinkedHashMap<>();
+        row.put("admittime", admittime);
+        row.put("admission_type", admissionType);
+        return row;
+    }
+
+    // ------------------------------------------------------------------
+    // Date Difference
+    // ------------------------------------------------------------------
+
+    private static Map<String, Object> labEvent(String hadmId, String itemId, String value) {
+        Map<String, Object> row = new LinkedHashMap<>();
+        row.put("lab_hadm", hadmId);
+        row.put("itemid", itemId);
+        row.put("valuenum", value);
+        return row;
+    }
+
+    // ------------------------------------------------------------------
+    // Patient Value Aggregate
+    // ------------------------------------------------------------------
+
+    private static Map<String, Object> prescription(String hadmId, String drug, String dose, String start) {
+        Map<String, Object> row = new LinkedHashMap<>();
+        row.put("rx_hadm", hadmId);
+        row.put("drug", drug);
+        row.put("dose_val_rx", dose);
+        row.put("starttime", start);
+        return row;
+    }
+
+    // ------------------------------------------------------------------
+    // Patient Dosage Trend
+    // ------------------------------------------------------------------
+
+    private static Map<String, Object> encounter(String hadmId) {
+        Map<String, Object> row = new LinkedHashMap<>();
+        row.put("hadm_id", hadmId);
+        return row;
+    }
+
+    // ------------------------------------------------------------------
+    // Column Set Indicator
+    // ------------------------------------------------------------------
+
+    private static Map<String, Object> medications(String metformin, String insulin) {
+        Map<String, Object> row = new LinkedHashMap<>();
+        row.put("med_metformin", metformin);
+        row.put("med_insulin", insulin);
+        return row;
+    }
+
+    // ------------------------------------------------------------------
+    // Readmission Interval Class
+    // ------------------------------------------------------------------
+
     @Test
     void rangeGroupMapperBinsValuesIntoSchemaBands() {
         NumericRangeGroupFunction function = new NumericRangeGroupFunction();
@@ -49,6 +115,10 @@ class MimicHarmonizationFunctionsTest {
         assertEquals(FunctionExecutionMode.CELL, function.mode());
     }
 
+    // ------------------------------------------------------------------
+    // Filter Rows By Value
+    // ------------------------------------------------------------------
+
     @Test
     void rangeGroupMapperLabelsValuesOutsideTheRange() {
         NumericRangeGroupFunction function = new NumericRangeGroupFunction();
@@ -62,10 +132,6 @@ class MimicHarmonizationFunctionsTest {
         assertEquals(">300", rows.get(1).get("weight"), "the upper bound itself is outside the last band");
         assertEquals("<0", rows.get(2).get("weight"));
     }
-
-    // ------------------------------------------------------------------
-    // Numeric Threshold Class
-    // ------------------------------------------------------------------
 
     @Test
     void thresholdClassMapsMeasurementsAndNotMeasuredSeparately() {
@@ -87,7 +153,7 @@ class MimicHarmonizationFunctionsTest {
     }
 
     // ------------------------------------------------------------------
-    // Date Difference
+    // Patient Prior Event Count
     // ------------------------------------------------------------------
 
     @Test
@@ -109,7 +175,7 @@ class MimicHarmonizationFunctionsTest {
     }
 
     // ------------------------------------------------------------------
-    // Patient Value Aggregate
+    // Fixtures
     // ------------------------------------------------------------------
 
     @Test
@@ -136,10 +202,6 @@ class MimicHarmonizationFunctionsTest {
         assertNull(rows.get(0).get("a1c"), "source rows themselves stay untouched");
     }
 
-    // ------------------------------------------------------------------
-    // Patient Dosage Trend
-    // ------------------------------------------------------------------
-
     @Test
     void dosageTrendComparesFirstAndLastDosePerEncounter() {
         PatientDosageTrendFunction function = new PatientDosageTrendFunction();
@@ -160,10 +222,6 @@ class MimicHarmonizationFunctionsTest {
         assertEquals("Up", rows.get(3).get("med_metformin"));
         assertEquals("No", rows.get(4).get("med_metformin"), "an encounter without the agent is 'No'");
     }
-
-    // ------------------------------------------------------------------
-    // Column Set Indicator
-    // ------------------------------------------------------------------
 
     @Test
     void columnSetIndicatorSummarisesTheMedicationColumns() {
@@ -198,10 +256,6 @@ class MimicHarmonizationFunctionsTest {
         assertNull(otherTable.get("diabetes_med"));
     }
 
-    // ------------------------------------------------------------------
-    // Readmission Interval Class
-    // ------------------------------------------------------------------
-
     @Test
     void readmissionIntervalClassLabelsEachEncounter() {
         ReadmissionIntervalClassFunction function = new ReadmissionIntervalClassFunction();
@@ -222,10 +276,6 @@ class MimicHarmonizationFunctionsTest {
         assertEquals("NO", rows.get(2).get("readmitted"));
         assertNull(rows.get(3).get("readmitted"), "rows that are not encounters get no outcome");
     }
-
-    // ------------------------------------------------------------------
-    // Filter Rows By Value
-    // ------------------------------------------------------------------
 
     @Test
     void filterRowsKeepsTheConfiguredEventsAndEveryOtherTablesRows() {
@@ -271,10 +321,6 @@ class MimicHarmonizationFunctionsTest {
         assertEquals("50852", result.getFirst().get("itemid"));
     }
 
-    // ------------------------------------------------------------------
-    // Patient Prior Event Count
-    // ------------------------------------------------------------------
-
     @Test
     void priorEventCountCountsQualifyingAdmissionsInTheWindow() {
         PatientPriorEventCountFunction function = new PatientPriorEventCountFunction();
@@ -296,59 +342,5 @@ class MimicHarmonizationFunctionsTest {
         assertEquals("1", rows.get(2).get("number_emergency"), "only the emergency admission counts");
         assertEquals("0", rows.get(3).get("number_emergency"), "two years later the window is empty");
         assertNull(rows.get(4).get("number_emergency"), "rows that are not admissions get no count");
-    }
-
-    // ------------------------------------------------------------------
-    // Fixtures
-    // ------------------------------------------------------------------
-
-    private static Map<String, Object> row(String column, Object value) {
-        Map<String, Object> row = new LinkedHashMap<>();
-        row.put(column, value);
-        return row;
-    }
-
-    private static Map<String, Object> admission(String admittime, String dischtime) {
-        Map<String, Object> row = new LinkedHashMap<>();
-        row.put("admittime", admittime);
-        row.put("dischtime", dischtime);
-        return row;
-    }
-
-    private static Map<String, Object> typedAdmission(String admittime, String admissionType) {
-        Map<String, Object> row = new LinkedHashMap<>();
-        row.put("admittime", admittime);
-        row.put("admission_type", admissionType);
-        return row;
-    }
-
-    private static Map<String, Object> labEvent(String hadmId, String itemId, String value) {
-        Map<String, Object> row = new LinkedHashMap<>();
-        row.put("lab_hadm", hadmId);
-        row.put("itemid", itemId);
-        row.put("valuenum", value);
-        return row;
-    }
-
-    private static Map<String, Object> prescription(String hadmId, String drug, String dose, String start) {
-        Map<String, Object> row = new LinkedHashMap<>();
-        row.put("rx_hadm", hadmId);
-        row.put("drug", drug);
-        row.put("dose_val_rx", dose);
-        row.put("starttime", start);
-        return row;
-    }
-
-    private static Map<String, Object> encounter(String hadmId) {
-        Map<String, Object> row = new LinkedHashMap<>();
-        row.put("hadm_id", hadmId);
-        return row;
-    }
-
-    private static Map<String, Object> medications(String metformin, String insulin) {
-        Map<String, Object> row = new LinkedHashMap<>();
-        row.put("med_metformin", metformin);
-        row.put("med_insulin", insulin);
-        return row;
     }
 }

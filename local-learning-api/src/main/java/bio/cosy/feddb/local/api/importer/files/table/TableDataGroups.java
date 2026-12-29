@@ -5,7 +5,9 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
 
-/** Disk-backed row groups for a {@link TableData}. */
+/**
+ * Disk-backed row groups for a {@link TableData}.
+ */
 public final class TableDataGroups implements Closeable {
 
     private final Path workDir;

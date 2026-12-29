@@ -1,9 +1,9 @@
 package de.unihamburg.daibetes.api.model.version;
 
-import bio.cosy.feddb.core.api.model.ModelVersionDTO;
-import bio.cosy.feddb.core.base.BaseBo;
 import bio.cosy.feddb.core.api.model.ModelPublishStatus;
 import bio.cosy.feddb.core.api.model.ModelSubDTO;
+import bio.cosy.feddb.core.api.model.ModelVersionDTO;
+import bio.cosy.feddb.core.base.BaseBo;
 import de.unihamburg.daibetes.api.model.access.ModelAccessBO;
 import de.unihamburg.daibetes.api.model.sub.ModelSubBO;
 import de.unihamburg.daibetes.api.model.sub.ModelSubEntity;
@@ -12,11 +12,7 @@ import jakarta.inject.Inject;
 import jakarta.ws.rs.NotAllowedException;
 import jakarta.ws.rs.NotFoundException;
 
-import java.util.Collections;
-import java.util.Date;
-import java.util.List;
-import java.util.Optional;
-import java.util.Set;
+import java.util.*;
 
 
 @ApplicationScoped

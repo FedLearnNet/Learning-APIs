@@ -10,7 +10,9 @@
       "minColumns": 2,
       "allowOnlyNumbers": true,
       "prohibitedNulls": true,
-      "requiredColumns": ["GeneID"],
+      "requiredColumns": [
+        "GeneID"
+      ],
       "columns": {
         "GeneID": {
           "type": "STRING",
@@ -30,12 +32,33 @@
     "tabularSchema": {
       "minColumns": 4,
       "prohibitedNulls": true,
-      "requiredColumns": ["gene_id", "log2FoldChange", "pvalue", "padj"],
+      "requiredColumns": [
+        "gene_id",
+        "log2FoldChange",
+        "pvalue",
+        "padj"
+      ],
       "columns": {
-        "gene_id": { "type": "STRING", "nullable": false },
-        "log2FoldChange": { "type": "FLOAT", "nullable": false },
-        "pvalue": { "type": "FLOAT", "min": 0, "max": 1, "nullable": false },
-        "padj": { "type": "FLOAT", "min": 0, "max": 1, "nullable": false }
+        "gene_id": {
+          "type": "STRING",
+          "nullable": false
+        },
+        "log2FoldChange": {
+          "type": "FLOAT",
+          "nullable": false
+        },
+        "pvalue": {
+          "type": "FLOAT",
+          "min": 0,
+          "max": 1,
+          "nullable": false
+        },
+        "padj": {
+          "type": "FLOAT",
+          "min": 0,
+          "max": 1,
+          "nullable": false
+        }
       }
     }
   }

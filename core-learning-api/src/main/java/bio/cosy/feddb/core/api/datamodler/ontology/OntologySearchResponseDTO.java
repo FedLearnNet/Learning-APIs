@@ -12,7 +12,6 @@ public class OntologySearchResponseDTO {
     private Double score;
 
     public OntologySearchResponseDTO(OntologyNodeDTO node) {
-        this.node = node;
-        this.score = (double) 1L;
+        this(node, 1.0);
     }
 }

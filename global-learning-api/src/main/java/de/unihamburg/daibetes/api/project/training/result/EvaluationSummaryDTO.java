@@ -10,7 +10,7 @@ import java.util.Map;
 /**
  * Server-computed evaluation summary for a federated experiment, derived from the per-clinic per-round
  * metrics gathered via the metrics-request pipeline.
- *
+ * <p>
  * Definitions (so "federated" is unambiguous):
  * <ul>
  *   <li><b>federated</b> = validation-size-weighted mean across sites of each site's <i>final-round</i>

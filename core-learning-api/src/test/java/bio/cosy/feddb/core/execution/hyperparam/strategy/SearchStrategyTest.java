@@ -3,18 +3,15 @@ package bio.cosy.feddb.core.execution.hyperparam.strategy;
 import bio.cosy.feddb.core.execution.hyperparam.config.HyperParamSearchDTO;
 import bio.cosy.feddb.core.execution.hyperparam.config.ParamDomainDTO;
 import bio.cosy.feddb.core.execution.hyperparam.config.SearchStrategyType;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import org.hibernate.validator.messageinterpolation.ParameterMessageInterpolator;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 
-import java.util.HashSet;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -24,6 +21,25 @@ class SearchStrategyTest {
             .messageInterpolator(new ParameterMessageInterpolator())
             .buildValidatorFactory()
             .getValidator();
+
+    private static void assertInvalid(HyperParamSearchDTO search, String... paths) {
+        Set<String> violated = new HashSet<>();
+        for (ConstraintViolation<HyperParamSearchDTO> violation : VALIDATOR.validate(search)) {
+            violated.add(violation.getPropertyPath().toString());
+        }
+        assertEquals(Set.of(paths), violated);
+    }
+
+    private static List<Candidate> trials(HyperParamSearchDTO search) {
+        return SearchStrategy.of(search.getStrategy()).trials(search);
+    }
+
+    private static HyperParamSearchDTO randomSearch(int iterations) {
+        HyperParamSearchDTO search = new HyperParamSearchDTO();
+        search.setStrategy(SearchStrategyType.RANDOM);
+        search.setIterations(iterations);
+        return search;
+    }
 
     @Test
     void gridEnumeratesEveryCombinationWithTheLastParameterFastest() {
@@ -79,7 +95,7 @@ class SearchStrategyTest {
             double lr = (double) trial.getParams().get("lr");
             assertTrue(lr >= 1e-4 && lr <= 1e-1, "lr out of range: " + lr);
         });
-        ObjectMapper mapper = new ObjectMapper();
+        ObjectMapper mapper = new JsonMapper();
         HyperParamSearchDTO stored = mapper.readValue(mapper.writeValueAsString(search), HyperParamSearchDTO.class);
         assertEquals(first, trials(stored));
     }
@@ -126,7 +142,7 @@ class SearchStrategyTest {
                           "loss":{"type":"CHOICE","values":["gini","entropy"]},
                           "epochs":{"type":"FIXED","value":10}}}
                 """;
-        ObjectMapper mapper = new ObjectMapper();
+        ObjectMapper mapper = new JsonMapper();
 
         HyperParamSearchDTO search = mapper.readValue(json, HyperParamSearchDTO.class);
         String written = mapper.writeValueAsString(search);
@@ -139,28 +155,9 @@ class SearchStrategyTest {
         assertEquals(4, trials(copy).size());
     }
 
-    private static void assertInvalid(HyperParamSearchDTO search, String... paths) {
-        Set<String> violated = new HashSet<>();
-        for (ConstraintViolation<HyperParamSearchDTO> violation : VALIDATOR.validate(search)) {
-            violated.add(violation.getPropertyPath().toString());
-        }
-        assertEquals(Set.of(paths), violated);
-    }
-
     @Test
     void strategyFollowsTheConfiguredType() {
         assertInstanceOf(GridSearch.class, SearchStrategy.of(SearchStrategyType.GRID));
         assertInstanceOf(RandomSearch.class, SearchStrategy.of(SearchStrategyType.RANDOM));
-    }
-
-    private static List<Candidate> trials(HyperParamSearchDTO search) {
-        return SearchStrategy.of(search.getStrategy()).trials(search);
-    }
-
-    private static HyperParamSearchDTO randomSearch(int iterations) {
-        HyperParamSearchDTO search = new HyperParamSearchDTO();
-        search.setStrategy(SearchStrategyType.RANDOM);
-        search.setIterations(iterations);
-        return search;
     }
 }

@@ -13,10 +13,9 @@ import java.util.*;
 @ApplicationScoped
 public class RandomDataGenerator {
 
+    private final Random random = new SecureRandom();
     @Inject
     ValidationBO validationBO;
-
-    private final Random random = new SecureRandom();
 
     public List<String> generateDummyData(
             DataTypeNodeDTO dataType,

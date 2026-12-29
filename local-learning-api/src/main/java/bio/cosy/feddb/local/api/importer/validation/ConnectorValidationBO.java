@@ -22,6 +22,13 @@ public class ConnectorValidationBO extends BaseValidationBO {
     @Inject
     FLNetClientConfig config;
 
+    public static boolean isMissingPlaceholder(Object value, Collection<?> allowedValues) {
+        String text = value == null ? "" : String.valueOf(value).strip();
+        return !text.isEmpty()
+                && RowProfiler.isMissing(text)
+                && (allowedValues == null || allowedValues.stream().map(String::valueOf).noneMatch(text::equals));
+    }
+
     public ConnectorValidationResultDTO checkValidations(
             Long cohortId,
             String value,
@@ -62,7 +69,6 @@ public class ConnectorValidationBO extends BaseValidationBO {
     protected boolean isExternalIdMapping(String mapping) {
         return mapping != null && mapping.equals(config.connector().externalIdColumn());
     }
-
 
     public ConnectorValidationResultDTO validate(Object value, Long schemaId) {
         if (schemaId == null) {
@@ -107,13 +113,6 @@ public class ConnectorValidationBO extends BaseValidationBO {
         } catch (Exception e) {
             return new ConnectorValidationResultDTO(e.getMessage(), schemaId);
         }
-    }
-
-    public static boolean isMissingPlaceholder(Object value, Collection<?> allowedValues) {
-        String text = value == null ? "" : String.valueOf(value).strip();
-        return !text.isEmpty()
-                && RowProfiler.isMissing(text)
-                && (allowedValues == null || allowedValues.stream().map(String::valueOf).noneMatch(text::equals));
     }
 
     public String rejection(Object value, Long schemaId, DataTypeNodeDTO dataType) {

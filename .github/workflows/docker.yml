@@ -2,7 +2,7 @@ name: Docker images
 
 on:
   push:
-    branches: [main, develop]
+    branches: [ main, develop ]
     paths:
       - "*/src/main/**"
       - "**/pom.xml"
@@ -97,7 +97,7 @@ jobs:
 
   # First build of a release candidate or release: git tag and GitHub release
   release:
-    needs: [version, images]
+    needs: [ version, images ]
     if: needs.version.outputs.release == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 5

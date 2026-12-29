@@ -12,7 +12,9 @@
     "hyperParams": {},
     "inputData": {},
     "outputParams": {},
-    "selectedOutputs": ["data"]
+    "selectedOutputs": [
+      "data"
+    ]
   },
   "transformer": [
     {

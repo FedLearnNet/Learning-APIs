@@ -1,6 +1,7 @@
 import pandas as pd
-from config import MyAppConfig, MyAppInputConfig, MyAppOutputConfig
 from pyfedappwrap.learning.app_types import BasePrePostProcessApp
+
+from config import MyAppInputConfig, MyAppOutputConfig
 
 
 class {name}(BasePrePostProcessApp[MyAppConfig, MyAppInputConfig, MyAppOutputConfig]):

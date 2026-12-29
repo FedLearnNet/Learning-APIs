@@ -1,9 +1,9 @@
 package bio.cosy.feddb.local.api.schema.ontology;
 
-import java.util.Optional;
-
 import io.quarkus.hibernate.orm.panache.PanacheRepository;
 import jakarta.enterprise.context.ApplicationScoped;
+
+import java.util.Optional;
 
 @ApplicationScoped
 public class OntologyAO implements PanacheRepository<OntologyEntity> {

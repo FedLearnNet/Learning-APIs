@@ -20,11 +20,6 @@ import bio.cosy.feddb.local.api.importer.mapping.ConnectorMappingDTO;
 import bio.cosy.feddb.local.api.importer.mapping.MappingBO;
 import bio.cosy.feddb.local.api.importer.transformer.ConnectorTransformationBO;
 import bio.cosy.feddb.local.api.importer.transformer.ConnectorTransformerDTO;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.JsonNodeFactory;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import io.quarkus.narayana.jta.runtime.TransactionConfiguration;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -32,21 +27,16 @@ import jakarta.transaction.Transactional;
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.NotFoundException;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.JsonNodeFactory;
+import tools.jackson.databind.node.ObjectNode;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.HexFormat;
-import java.util.Iterator;
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Stream;
 
 /**
@@ -88,17 +78,46 @@ public class TransformedStatisticsBO {
     @Inject
     ObjectMapper objectMapper;
 
-    /** Upper bound on the number of representative rows the pipeline is run on. */
+    /**
+     * Upper bound on the number of representative rows the pipeline is run on.
+     */
     @ConfigProperty(name = "connector.transformed-statistics.max-rows", defaultValue = "10000")
     int maxRows;
 
-    /** Upper bound on the number of distinct patients selected for PATIENT-mode transformers. */
+    /**
+     * Upper bound on the number of distinct patients selected for PATIENT-mode transformers.
+     */
     @ConfigProperty(name = "connector.transformed-statistics.max-patients", defaultValue = "500")
     int maxPatients;
 
-    /** Per-column cap on tracked distinct values, so high-cardinality columns don't blow up the sample. */
+    /**
+     * Per-column cap on tracked distinct values, so high-cardinality columns don't blow up the sample.
+     */
     @ConfigProperty(name = "connector.transformed-statistics.max-distinct-per-column", defaultValue = "200")
     int maxDistinctPerColumn;
+
+    /**
+     * Recursively sorts object keys so semantically equal maps hash to the same key.
+     */
+    private static JsonNode canonicalize(JsonNode node) {
+        if (node == null || node.isNull() || node.isValueNode()) {
+            return node;
+        }
+        if (node.isArray()) {
+            ArrayNode result = JsonNodeFactory.instance.arrayNode();
+            node.forEach(child -> result.add(canonicalize(child)));
+            return result;
+        }
+        ObjectNode result = JsonNodeFactory.instance.objectNode();
+        List<String> fieldNames = new ArrayList<>();
+        node.propertyNames().iterator().forEachRemaining(fieldNames::add);
+        fieldNames.stream().sorted().forEach(name -> result.set(name, canonicalize(node.get(name))));
+        return result;
+    }
+
+    private static String stringValue(Object value) {
+        return value == null ? "" : String.valueOf(value);
+    }
 
     @Transactional
     @TransactionConfiguration(timeout = STATISTICS_TIMEOUT_SECONDS)
@@ -243,10 +262,10 @@ public class TransformedStatisticsBO {
         List<ColumnProfile> projected = new ArrayList<>();
         Set<String> targetColumns = new LinkedHashSet<>();
         for (ColumnProfile profile : profiles) {
-            if (profile == null || profile.name() == null) {
+            if (profile == null || profile.getName() == null) {
                 continue;
             }
-            int index = configuredColumnIndex(configured.getColumns(), profile.name());
+            int index = configuredColumnIndex(configured.getColumns(), profile.getName());
             boolean deleted = index >= 0
                     && configured.getDeletedColumns() != null
                     && index < configured.getDeletedColumns().size()
@@ -260,7 +279,7 @@ public class TransformedStatisticsBO {
                     && configured.getRenamedColumns().get(index) != null
                     && !configured.getRenamedColumns().get(index).isBlank()
                     ? configured.getRenamedColumns().get(index)
-                    : profile.name();
+                    : profile.getName();
             if (!targetColumns.add(target)) {
                 throw new BadRequestException(
                         "Upload column configuration produces duplicate column '" + target + "'");
@@ -297,8 +316,8 @@ public class TransformedStatisticsBO {
                 .findFirst()
                 .orElseGet(() -> uploadInfo.size() == 1
                         ? uploadInfo.getOrDefault(
-                                ConnectorFileUploadInfoDTO.DEFAULT_SHEET_NAME,
-                                uploadInfo.values().iterator().next())
+                        ConnectorFileUploadInfoDTO.DEFAULT_SHEET_NAME,
+                        uploadInfo.values().iterator().next())
                         : null);
     }
 
@@ -376,7 +395,9 @@ public class TransformedStatisticsBO {
         return introduces;
     }
 
-    /** Source columns first, then any new columns produced by transformers, preserving first-seen order. */
+    /**
+     * Source columns first, then any new columns produced by transformers, preserving first-seen order.
+     */
     private List<String> resultColumns(List<String> sourceColumns, List<Map<String, Object>> rows) {
         LinkedHashSet<String> columns = new LinkedHashSet<>(sourceColumns);
         for (Map<String, Object> row : rows) {
@@ -450,26 +471,5 @@ public class TransformedStatisticsBO {
         } catch (Exception exception) {
             throw new IllegalStateException("Could not build transformed-statistics cache key", exception);
         }
-    }
-
-    /** Recursively sorts object keys so semantically equal maps hash to the same key. */
-    private static JsonNode canonicalize(JsonNode node) {
-        if (node == null || node.isNull() || node.isValueNode()) {
-            return node;
-        }
-        if (node.isArray()) {
-            ArrayNode result = JsonNodeFactory.instance.arrayNode();
-            node.forEach(child -> result.add(canonicalize(child)));
-            return result;
-        }
-        ObjectNode result = JsonNodeFactory.instance.objectNode();
-        List<String> fieldNames = new ArrayList<>();
-        node.fieldNames().forEachRemaining(fieldNames::add);
-        fieldNames.stream().sorted().forEach(name -> result.set(name, canonicalize(node.get(name))));
-        return result;
-    }
-
-    private static String stringValue(Object value) {
-        return value == null ? "" : String.valueOf(value);
     }
 }

@@ -39,16 +39,16 @@ public interface ColumnSelectBot {
             The tool lists the available transformer functions, in case this helps to judge which inputs are needed.
             If several columns fit equally well, ask the user.
             {#if instructions}Instructions of the user: {instructions}{/if}
-
+            
             Schema node: {schemaNode.name}
             {#if schemaNode.description}Description: {schemaNode.description}{/if}
             {#if schemaNode.dataType}Data type: {schemaNode.dataType.name} ({schemaNode.dataType.type}){/if}
-
+            
             Candidate columns, ranked by name similarity, meaning and how many of their values fit unconverted:
             {#for candidate in candidates}
             - {candidate.column}: {candidate.summary}
             {/for}
-
+            
             All columns with example values, in case the value needs other columns than the candidates, e.g. a column
             whose cells hold several values:
             {#for column in columns}

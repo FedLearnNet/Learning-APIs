@@ -1,10 +1,6 @@
 package de.unihamburg.daibetes.api.app;
 
-import bio.cosy.feddb.core.api.app.AppPublishInfoDTO;
-import bio.cosy.feddb.core.api.app.FederatedAppAuthorDTO;
-import bio.cosy.feddb.core.api.app.FederatedAppDetailDTO;
-import bio.cosy.feddb.core.api.app.FederatedAppVersionDTO;
-import bio.cosy.feddb.core.api.app.PublishStatus;
+import bio.cosy.feddb.core.api.app.*;
 import bio.cosy.feddb.core.services.orch.clients.DockerServiceClient;
 import de.unihamburg.daibetes.api.app.author.FederatedAppAuthorBO;
 import de.unihamburg.daibetes.api.app.author.FederatedAppAuthorEntity;
@@ -22,13 +18,7 @@ import jakarta.transaction.Transactional;
 import org.apache.commons.lang3.StringUtils;
 import org.eclipse.microprofile.rest.client.inject.RestClient;
 
-import java.util.HashSet;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Optional;
-import java.util.Set;
+import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -37,41 +27,34 @@ import java.util.stream.Collectors;
 @ApplicationScoped
 public class FederatedAppCreateImportBO {
 
+    private static final int REGISTRY_CHECK_PARALLELISM = 8;
+    // Registry checks of a running import; one orch call per tool inside the import took about a second each
+    private final Map<String, Optional<String>> verifiedImages = new ConcurrentHashMap<>();
     @Inject
     FederatedAppAuthorBO authorBO;
-
     @Inject
     FederatedAppVersionBO versionBO;
-
     @Inject
     FederatedAppConfigBO configBO;
-
     @Inject
     FederatedAppVersionAO versionAO;
-
     @Inject
     FederatedAppBO appBO;
-
     @Inject
     FederatedAppAO appAO;
-
     @Inject
     FederatedAppMapper mapper;
-
     @Inject
     FLNetConfig config;
-
     @Inject
     ToolImportBuildBO buildBO;
-
     @Inject
     @RestClient
     DockerServiceClient dockerClient;
 
-    private static final int REGISTRY_CHECK_PARALLELISM = 8;
-
-    // Registry checks of a running import; one orch call per tool inside the import took about a second each
-    private final Map<String, Optional<String>> verifiedImages = new ConcurrentHashMap<>();
+    private static String registryKeyOf(String slug, String commitHash, String imageName) {
+        return StringUtils.isNotBlank(commitHash) ? "commit:" + slug + "@" + commitHash : "image:" + imageName;
+    }
 
     @Transactional
     public void createExternalTransactional(FederatedAppDetailDTO external) {
@@ -153,14 +136,14 @@ public class FederatedAppCreateImportBO {
     }
 
     private Optional<FederatedAppVersionEntity> findVersionToOverride(FederatedAppDetailDTO external, FederatedAppEntity entity,
-                                                                     boolean appAlreadyExists) {
+                                                                      boolean appAlreadyExists) {
         if (!appAlreadyExists || !config.toolImports().overrideExisting()
                 || external.getVersions() == null || external.getVersions().size() != 1) {
             return Optional.empty();
         }
         List<FederatedAppVersionEntity> versions = versionAO.findAllByAppId(entity.getId());
 
-        if(versions.size() == 1){
+        if (versions.size() == 1) {
             return Optional.of(versions.getFirst());
         }
 
@@ -216,14 +199,14 @@ public class FederatedAppCreateImportBO {
      * Returns {@code null} when the import policy is {@code ALWAYS}, when importing a new version under
      * {@code IF_NOT_EXISTS_IN_STORE}, or when the image cannot be verified (including registry errors).
      *
-     * @param imageName fallback image reference when no commit hash is available
-     * @param publishInfo imported or stored metadata, possibly {@code null}
-     * @param slug tool slug used to resolve the official image for a commit
+     * @param imageName       fallback image reference when no commit hash is available
+     * @param publishInfo     imported or stored metadata, possibly {@code null}
+     * @param slug            tool slug used to resolve the official image for a commit
      * @param existingVersion stored version, or {@code null} for a newly imported version
      * @return metadata for the verified image, or {@code null} to discard the build information
      */
     private AppPublishInfoDTO preparePublishInfo(String imageName, AppPublishInfoDTO publishInfo, String slug,
-                                                FederatedAppVersionEntity existingVersion) {
+                                                 FederatedAppVersionEntity existingVersion) {
         ToolImportBuildingOnStart mode = config.toolImports().buildOnImport();
         if (mode == ToolImportBuildingOnStart.ALWAYS
                 || (mode == ToolImportBuildingOnStart.IF_NOT_EXISTS_IN_STORE && existingVersion == null)) {
@@ -287,10 +270,6 @@ public class FederatedAppCreateImportBO {
                     slug, e.getMessage());
             return Optional.empty();
         }
-    }
-
-    private static String registryKeyOf(String slug, String commitHash, String imageName) {
-        return StringUtils.isNotBlank(commitHash) ? "commit:" + slug + "@" + commitHash : "image:" + imageName;
     }
 
     private boolean overrideVersion(FederatedAppVersionDTO version, FederatedAppVersionEntity existingVersion,

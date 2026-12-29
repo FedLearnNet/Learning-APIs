@@ -6,7 +6,9 @@ import lombok.Data;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Live update sent by the python wrapper per participant. */
+/**
+ * Live update sent by the python wrapper per participant.
+ */
 @Data
 public class FederatedParticipantUpdateDTO {
     private Long federatedRunId;

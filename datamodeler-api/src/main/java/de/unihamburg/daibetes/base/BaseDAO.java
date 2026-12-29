@@ -17,31 +17,13 @@ import org.neo4j.driver.reactive.ReactiveSession;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.util.Collection;
-import java.util.HashSet;
-import java.util.Map;
-import java.util.Set;
-import java.util.TreeMap;
-import java.util.UUID;
+import java.util.*;
 
 /**
  * Generic base DAO for Neo4j using DTOs
  * Provides reactive CRUD with Neo4j reactive driver and Mutiny.
  */
 public abstract class BaseDAO<NODE extends BaseNodeDTO, EDGE extends BaseEdgeDTO, MAPPER extends BaseMapper<NODE, EDGE>> {
-
-    @Inject
-    Driver driver;
-
-    @Inject
-    public MAPPER mapper;
-
-    @ConfigProperty(name = "feddb.neo4j.id-property", defaultValue = "id")
-    protected String idPropertyName;
-
-    protected abstract String getNodeLabel();
-
-    protected abstract String getEdgeLabel();
 
     protected static final String LABEL_PROPERTY = "label";
     protected static final String CREATED_AT_PROPERTY = "createdAt";
@@ -50,6 +32,16 @@ public abstract class BaseDAO<NODE extends BaseNodeDTO, EDGE extends BaseEdgeDTO
     protected static final String SUBSCRIPTIONS_PROPERTY = "subscriptions";
     protected static final String CREATED_BY_PROPERTY = "createdBy";
     protected static final String NODE_HASH_PROPERTY = "nodeHash";
+    @Inject
+    public MAPPER mapper;
+    @ConfigProperty(name = "feddb.neo4j.id-property", defaultValue = "id")
+    protected String idPropertyName;
+    @Inject
+    Driver driver;
+
+    protected abstract String getNodeLabel();
+
+    protected abstract String getEdgeLabel();
 
     protected Uni<Void> closeSession(ReactiveSession session) {
         return Uni.createFrom().publisher(session.close()).replaceWithVoid();
@@ -61,12 +53,12 @@ public abstract class BaseDAO<NODE extends BaseNodeDTO, EDGE extends BaseEdgeDTO
 
     /**
      * Computes a deterministic SHA-256 hash from the provided properties.
-     *
+     * <p>
      * The method hashes all provided properties "as-is" except technical/default fields that are ignored
      * automatically (id, label, createdAt, updatedAt, version, subscriptions, createdBy, nodeHash).
      * Additional fields can be ignored via {@code additionalIgnoredProperties}. This allows callers to pass
      * broader property maps while explicitly excluding unwanted keys from hash identity.
-     *
+     * <p>
      * Connected DTO objects are canonicalized by ID only (for {@link BaseNodeDTO} and {@link BaseEdgeDTO}).
      */
     protected String hashProperties(Map<String, Object> properties, Collection<String> additionalIgnoredProperties) {
@@ -267,10 +259,10 @@ public abstract class BaseDAO<NODE extends BaseNodeDTO, EDGE extends BaseEdgeDTO
         }
 
         String cypher = CypherTemplate.of("""
-            MERGE (n:${NODE_LABEL} {${ID_PROP}: $id})
-            SET n += $props
-            RETURN n
-            """)
+                        MERGE (n:${NODE_LABEL} {${ID_PROP}: $id})
+                        SET n += $props
+                        RETURN n
+                        """)
                 .bind("NODE_LABEL", getNodeLabel())
                 .bind("ID_PROP", idPropertyName)
                 .build();

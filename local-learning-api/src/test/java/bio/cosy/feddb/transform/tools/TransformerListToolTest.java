@@ -1,11 +1,11 @@
 package bio.cosy.feddb.transform.tools;
 
 import bio.cosy.feddb.core.api.app.FederatedAppDTO;
-import bio.cosy.feddb.local.agent.etl.transform.tools.TransformerListTool;
 import bio.cosy.feddb.core.api.app.FederatedAppDetailDTO;
 import bio.cosy.feddb.core.api.app.config.*;
 import bio.cosy.feddb.core.api.store.StoreDTO;
 import bio.cosy.feddb.core.base.PagedResponse;
+import bio.cosy.feddb.local.agent.etl.transform.tools.TransformerListTool;
 import bio.cosy.feddb.local.api.importer.functions.FunctionParameterDTO;
 import bio.cosy.feddb.local.api.importer.functions.FunctionParameterUsage;
 import bio.cosy.feddb.local.api.importer.functions.FunctionsDetailDTO;
@@ -33,6 +33,35 @@ class TransformerListToolTest {
 
     @InjectMocks
     TransformerListTool tool;
+
+    private static FederatedAppDetailDTO icdGrouper() {
+        FederatedAppDetailDTO app = new FederatedAppDetailDTO();
+        app.setName("ICD Grouper");
+        app.setShortDescription("Groups ICD codes into chapters");
+        app.setLatestVersionId(7L);
+        app.setImageName("registry/icd-grouper:1.0");
+        ToolConfigsDTO config = new ToolConfigsDTO();
+        ToolInputConfigDTO input = new ToolInputConfigDTO();
+        input.setTabularSchema(schema("diagnosis"));
+        ToolOutputConfigDTO output = new ToolOutputConfigDTO();
+        output.setTabularSchema(schema("icd_group"));
+        ToolHyperParamConfigDTO level = new ToolHyperParamConfigDTO();
+        level.setName("Level");
+        level.setVariableName("level");
+        level.setType(ToolConfigHyperParamDataType.INTEGER);
+        level.setDefaultValue("3");
+        config.setInput(List.of(input));
+        config.setOutput(List.of(output));
+        config.setHyperparams(List.of(level));
+        app.setAppConfig(config);
+        return app;
+    }
+
+    private static TabularSchemaDTO schema(String column) {
+        TabularSchemaDTO schema = new TabularSchemaDTO();
+        schema.setRequiredColumns(List.of(column));
+        return schema;
+    }
 
     @BeforeEach
     void setUp() {
@@ -75,34 +104,5 @@ class TransformerListToolTest {
         tool.resetStoreTools();
         tool.getAllStoreDetailed();
         verify(storeService, times(2)).getAppsByVersions(anyList());
-    }
-
-    private static FederatedAppDetailDTO icdGrouper() {
-        FederatedAppDetailDTO app = new FederatedAppDetailDTO();
-        app.setName("ICD Grouper");
-        app.setShortDescription("Groups ICD codes into chapters");
-        app.setLatestVersionId(7L);
-        app.setImageName("registry/icd-grouper:1.0");
-        ToolConfigsDTO config = new ToolConfigsDTO();
-        ToolInputConfigDTO input = new ToolInputConfigDTO();
-        input.setTabularSchema(schema("diagnosis"));
-        ToolOutputConfigDTO output = new ToolOutputConfigDTO();
-        output.setTabularSchema(schema("icd_group"));
-        ToolHyperParamConfigDTO level = new ToolHyperParamConfigDTO();
-        level.setName("Level");
-        level.setVariableName("level");
-        level.setType(ToolConfigHyperParamDataType.INTEGER);
-        level.setDefaultValue("3");
-        config.setInput(List.of(input));
-        config.setOutput(List.of(output));
-        config.setHyperparams(List.of(level));
-        app.setAppConfig(config);
-        return app;
-    }
-
-    private static TabularSchemaDTO schema(String column) {
-        TabularSchemaDTO schema = new TabularSchemaDTO();
-        schema.setRequiredColumns(List.of(column));
-        return schema;
     }
 }

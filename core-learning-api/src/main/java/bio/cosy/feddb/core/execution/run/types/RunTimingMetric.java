@@ -13,23 +13,27 @@ import java.util.Map;
  */
 public enum RunTimingMetric {
 
-    /** Pure scientific compute time: the tool's function only. */
+    /**
+     * Pure scientific compute time: the tool's function only.
+     */
     RUNTIME(false),
-    /** Container start + engine init + auth/connect + config & input validation. */
+    /**
+     * Container start + engine init + auth/connect + config & input validation.
+     */
     OVERHEAD_STARTUP(true),
-    /** Output transfer + engine reset/cleanup. */
+    /**
+     * Output transfer + engine reset/cleanup.
+     */
     OVERHEAD_TEARDOWN(true),
-    /** OVERHEAD_STARTUP + OVERHEAD_TEARDOWN. */
+    /**
+     * OVERHEAD_STARTUP + OVERHEAD_TEARDOWN.
+     */
     OVERHEAD_TOTAL(true);
 
     private final boolean overhead;
 
     RunTimingMetric(boolean overhead) {
         this.overhead = overhead;
-    }
-
-    public boolean isOverhead() {
-        return overhead;
     }
 
     /**
@@ -49,5 +53,9 @@ public enum RunTimingMetric {
             }
         });
         return visible;
+    }
+
+    public boolean isOverhead() {
+        return overhead;
     }
 }

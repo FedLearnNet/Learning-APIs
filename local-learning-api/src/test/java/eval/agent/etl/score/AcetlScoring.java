@@ -7,11 +7,7 @@ import bio.cosy.feddb.local.agent.etl.transform.organizer.TransformerOrganizer;
 import bio.cosy.feddb.local.api.harmonization.HarmonizationProfileHelper;
 import bio.cosy.feddb.local.api.importer.connector.ConnectorHelper;
 import bio.cosy.feddb.local.api.importer.transformer.ConnectorTransformerDTO;
-import eval.agent.etl.pojo.AcetlDataset;
-import eval.agent.etl.pojo.AcetlEffort;
-import eval.agent.etl.pojo.AcetlFieldResult;
-import eval.agent.etl.pojo.AcetlSuggestion;
-import eval.agent.etl.pojo.AcetlVerdict;
+import eval.agent.etl.pojo.*;
 import org.apache.commons.csv.CSVFormat;
 import org.apache.commons.csv.CSVRecord;
 import org.apache.commons.lang3.StringUtils;
@@ -22,19 +18,7 @@ import java.io.Reader;
 import java.io.UncheckedIOException;
 import java.math.BigDecimal;
 import java.nio.file.Files;
-import java.util.ArrayDeque;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.Deque;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Optional;
-import java.util.Set;
+import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -52,7 +36,9 @@ public final class AcetlScoring {
     private AcetlScoring() {
     }
 
-    /** Target name -> original names, from a CSV original_name,target_name (the benchmarks name the columns otherwise). */
+    /**
+     * Target name -> original names, from a CSV original_name,target_name (the benchmarks name the columns otherwise).
+     */
     public static Map<String, Set<String>> truth(String path) {
         Map<String, Set<String>> truth = new LinkedHashMap<>();
         try (Reader reader = Files.newBufferedReader(resource(path).toPath())) {
@@ -65,7 +51,9 @@ public final class AcetlScoring {
         return truth;
     }
 
-    /** One row per node the agent answered, plus a missed one for every field of the truth it never answered. */
+    /**
+     * One row per node the agent answered, plus a missed one for every field of the truth it never answered.
+     */
     public static List<AcetlFieldResult> score(String task, AcetlDataset dataset, AcetlSuggestion suggestion,
                                                Set<String> sourceColumns) {
         Map<String, Set<String>> truth = truth(dataset.getTruthPath());
@@ -98,12 +86,16 @@ public final class AcetlScoring {
         return results;
     }
 
-    /** The LLM failed on a node, e.g. as its server was down: the dataset is evaluated again. */
+    /**
+     * The LLM failed on a node, e.g. as its server was down: the dataset is evaluated again.
+     */
     public static boolean failed(List<AcetlFieldResult> fields) {
         return fields.stream().anyMatch(field -> field.getTransformation().startsWith("not found: " + TransformerOrganizer.SELECTION_FAILED));
     }
 
-    /** Share of the original rows whose value in the column is the harmonized one, joined on encounter_id. */
+    /**
+     * Share of the original rows whose value in the column is the harmonized one, joined on encounter_id.
+     */
     public static double valuesEqual(Map<String, Map<String, String>> original, Map<String, Map<String, String>> harmonized,
                                      String column) {
         return original.isEmpty() ? 0 : (double) original.entrySet().stream()
@@ -112,7 +104,9 @@ public final class AcetlScoring {
                 .count() / original.size();
     }
 
-    /** The rows of a comma separated file by encounter_id. */
+    /**
+     * The rows of a comma separated file by encounter_id.
+     */
     public static Map<String, Map<String, String>> rowsByKey(File file) {
         try (Reader reader = Files.newBufferedReader(file.toPath())) {
             return CSVFormat.DEFAULT.builder().setHeader().get().parse(reader).stream()

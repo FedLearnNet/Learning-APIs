@@ -5,7 +5,6 @@ import bio.cosy.feddb.local.api.importer.functions.FunctionRegistry;
 import bio.cosy.feddb.local.api.importer.functions.managed.builtin.FilterRowsByValueFunction;
 import bio.cosy.feddb.local.api.importer.functions.managed.builtin.ReplaceValueFunction;
 import bio.cosy.feddb.local.api.importer.transformer.ConnectorTransformerDTO;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -13,6 +12,8 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.util.HashMap;
 import java.util.List;
@@ -33,10 +34,31 @@ class TransformerCombinerTest {
     FunctionRegistry functionRegistry;
 
     @Spy
-    ObjectMapper objectMapper = new ObjectMapper();
+    ObjectMapper objectMapper = new JsonMapper();
 
     @InjectMocks
     TransformerCombiner combiner;
+
+    private static ConnectorTransformerDTO replaceMissing(String column) {
+        ConnectorTransformerDTO transformer = new ConnectorTransformerDTO();
+        transformer.setModuleName("builtin");
+        transformer.setMethodName("Replace Value");
+        transformer.setColumn(column);
+        transformer.setInputMapping(Map.of("search", "[VALUE]?", "replace", "[VALUE]null"));
+        return transformer;
+    }
+
+    private static ConnectorTransformerDTO replaceMissingAsHyperparameters(String column) {
+        ConnectorTransformerDTO transformer = new ConnectorTransformerDTO();
+        transformer.setModuleName("builtin");
+        transformer.setMethodName("Replace Value");
+        transformer.setColumn(column);
+        Map<String, Object> hyperparams = new HashMap<>();
+        hyperparams.put("search", "?");
+        hyperparams.put("replace", null);
+        transformer.setHyperparams(hyperparams);
+        return transformer;
+    }
 
     @BeforeEach
     void setUp() {
@@ -140,27 +162,6 @@ class TransformerCombinerTest {
         transformer.setMethodName(filterRows.methodName());
         transformer.setColumn(column);
         transformer.setInputMapping(new HashMap<>(Map.of("value", "[VALUE]?")));
-        return transformer;
-    }
-
-    private static ConnectorTransformerDTO replaceMissing(String column) {
-        ConnectorTransformerDTO transformer = new ConnectorTransformerDTO();
-        transformer.setModuleName("builtin");
-        transformer.setMethodName("Replace Value");
-        transformer.setColumn(column);
-        transformer.setInputMapping(Map.of("search", "[VALUE]?", "replace", "[VALUE]null"));
-        return transformer;
-    }
-
-    private static ConnectorTransformerDTO replaceMissingAsHyperparameters(String column) {
-        ConnectorTransformerDTO transformer = new ConnectorTransformerDTO();
-        transformer.setModuleName("builtin");
-        transformer.setMethodName("Replace Value");
-        transformer.setColumn(column);
-        Map<String, Object> hyperparams = new HashMap<>();
-        hyperparams.put("search", "?");
-        hyperparams.put("replace", null);
-        transformer.setHyperparams(hyperparams);
         return transformer;
     }
 }

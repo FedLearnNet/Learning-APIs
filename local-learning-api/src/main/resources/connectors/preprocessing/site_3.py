@@ -26,38 +26,37 @@ SPEC = SiteSpec(
           "category vocabulary, length-of-stay in hours)",
     delimiter=";",
     columns=[
-        ColumnPlan("gender", "geschlecht", [ValueMap(
-            {"Female": "weiblich", "Male": "maennlich"})]),
-        ColumnPlan("race", "herkunft", [ValueMap(
-            {"Caucasian": "Kaukasisch", "AfricanAmerican": "Afroamerikanisch",
-             "Hispanic": "Hispanisch", "Asian": "Asiatisch", "Other": "Andere"},
-            missing_code="Unbekannt")]),
-        # Length of stay reported in HOURS (canonical is days) -> ×24.
-        ColumnPlan("time_in_hospital", "verweildauer_stunden", [Scale(24)]),
-        ColumnPlan("A1Cresult", "hba1c_befund", [ValueMap(
-            {"None": "Nicht gemessen", "Norm": "Normal", ">7": "Ueber 7",
-             ">8": "Ueber 8"})]),
-        ColumnPlan("max_glu_serum", "glukose_serum", [ValueMap(
-            {"None": "Nicht gemessen", "Norm": "Normal", ">200": "Ueber 200",
-             ">300": "Ueber 300"})]),
-        ColumnPlan("change", "medikationsaenderung", [ValueMap(
-            {"No": "Unveraendert", "Ch": "Geaendert"})]),
-        ColumnPlan("diabetesMed", "diabetes_medikation", [ValueMap(
-            {"No": "Nein", "Yes": "Ja"})]),
-        ColumnPlan("readmitted", "wiederaufnahme", [ValueMap(
-            {"NO": "Keine", ">30": "Nach 30 Tagen", "<30": "Binnen 30 Tagen"})]),
-        ColumnPlan("weight", "gewicht", [Sentinel(["k.A."])]),
-        ColumnPlan("payer_code", "kostentraeger", [Sentinel(["k.A."])]),
-        ColumnPlan("medical_specialty", "fachgebiet", [Sentinel(["k.A."])]),
-    ] + [
-        ColumnPlan(col, f"med_{col}", [ValueMap(DRUG_DE)])
-        for col in MEDICATION_COLUMNS
-    ],
+                ColumnPlan("gender", "geschlecht", [ValueMap(
+                    {"Female": "weiblich", "Male": "maennlich"})]),
+                ColumnPlan("race", "herkunft", [ValueMap(
+                    {"Caucasian": "Kaukasisch", "AfricanAmerican": "Afroamerikanisch",
+                     "Hispanic": "Hispanisch", "Asian": "Asiatisch", "Other": "Andere"},
+                    missing_code="Unbekannt")]),
+                # Length of stay reported in HOURS (canonical is days) -> ×24.
+                ColumnPlan("time_in_hospital", "verweildauer_stunden", [Scale(24)]),
+                ColumnPlan("A1Cresult", "hba1c_befund", [ValueMap(
+                    {"None": "Nicht gemessen", "Norm": "Normal", ">7": "Ueber 7",
+                     ">8": "Ueber 8"})]),
+                ColumnPlan("max_glu_serum", "glukose_serum", [ValueMap(
+                    {"None": "Nicht gemessen", "Norm": "Normal", ">200": "Ueber 200",
+                     ">300": "Ueber 300"})]),
+                ColumnPlan("change", "medikationsaenderung", [ValueMap(
+                    {"No": "Unveraendert", "Ch": "Geaendert"})]),
+                ColumnPlan("diabetesMed", "diabetes_medikation", [ValueMap(
+                    {"No": "Nein", "Yes": "Ja"})]),
+                ColumnPlan("readmitted", "wiederaufnahme", [ValueMap(
+                    {"NO": "Keine", ">30": "Nach 30 Tagen", "<30": "Binnen 30 Tagen"})]),
+                ColumnPlan("weight", "gewicht", [Sentinel(["k.A."])]),
+                ColumnPlan("payer_code", "kostentraeger", [Sentinel(["k.A."])]),
+                ColumnPlan("medical_specialty", "fachgebiet", [Sentinel(["k.A."])]),
+            ] + [
+                ColumnPlan(col, f"med_{col}", [ValueMap(DRUG_DE)])
+                for col in MEDICATION_COLUMNS
+            ],
     # Row-level: split the age band "[50-60)" into two boundary columns; the
     # connector rejoins them with the Merge Columns row built-in.
     row_ops=[SplitColumn("age", ["alter_von", "alter_bis"], "-")],
 )
-
 
 if __name__ == "__main__":
     manifest = emit(SPEC)

@@ -28,6 +28,25 @@ public class PolypRiskLevelFunction extends AbstractManagedRowFunction {
     private static final List<String> COUNT_INPUTS =
             List.of(PREMALIGNANT, SERRATED, ADVANCED_ADENOMATOUS, ADVANCED_SERRATED);
 
+    private static int readCount(Map<String, Object> row, String key) {
+        Object raw = row.get(key);
+        if (BuiltInFunctionSupport.isBlank(raw)) {
+            throw new IllegalArgumentException("Missing polyp count '" + key
+                    + "' while other counts are present; fill it (e.g. with 0) before classifying. Row: " + row);
+        }
+        Double value = BuiltInFunctionSupport.toDouble(raw);
+        if (value == null || value < 0 || value != Math.floor(value) || value > Integer.MAX_VALUE) {
+            throw new IllegalArgumentException("Polyp count '" + key
+                    + "' must be a non-negative whole number, got: " + raw);
+        }
+        return value.intValue();
+    }
+
+    private static String labelParam(Map<String, Object> params, String key, String fallback) {
+        Object value = params.get(key);
+        return BuiltInFunctionSupport.isBlank(value) ? fallback : String.valueOf(value);
+    }
+
     @Override
     public String methodName() {
         return "Polyp Risk Level according to BSG 2020";
@@ -39,7 +58,7 @@ public class PolypRiskLevelFunction extends AbstractManagedRowFunction {
                 Derives the post-polypectomy risk level from the four consolidated colonoscopy \
                 counts, following the BSG/ACPGBI/PHE surveillance guideline \
                 (Rutter et al., Gut 2020;69:201, doi:10.1136/gutjnl-2019-319858).
-
+                
                 Each input counts the polyps of one guideline definition (quoted verbatim):
                 - premalignant (premalignant polyp): "The term includes both serrated polyps \
                 (excluding diminutive (1-5 mm) rectal hyperplastic polyps) and adenomatous polyps. \
@@ -55,17 +74,17 @@ public class PolypRiskLevelFunction extends AbstractManagedRowFunction {
                 10 mm in size or containing any grade of dysplasia."
                 Advanced colorectal polyp: "The term includes both advanced serrated polyps and \
                 advanced adenomatous polyps."
-
+                
                 Advanced adenomatous and advanced serrated polyps are part of the premalignant \
                 count, advanced serrated polyps are part of the serrated count. The serrated count \
                 may exceed the premalignant count, as it includes diminutive rectal hyperplastic polyps.
-
+                
                 Classification:
                 - high: at least 5 premalignant polyps, or at least 2 premalignant polyps \
                 including at least one advanced colorectal polyp (the guideline's high-risk findings)
                 - very low: no premalignant polyps
                 - low: everything else
-
+                
                 Rows where all four counts are blank yield no risk, assuming no colonoscopy data \
                 to be present. The run fails if only some counts are blank, a count is not a \
                 non-negative whole number, advanced serrated exceeds serrated, or advanced \
@@ -151,24 +170,5 @@ public class PolypRiskLevelFunction extends AbstractManagedRowFunction {
         }
         result.put(RETURN_KEY, label);
         return result;
-    }
-
-    private static int readCount(Map<String, Object> row, String key) {
-        Object raw = row.get(key);
-        if (BuiltInFunctionSupport.isBlank(raw)) {
-            throw new IllegalArgumentException("Missing polyp count '" + key
-                    + "' while other counts are present; fill it (e.g. with 0) before classifying. Row: " + row);
-        }
-        Double value = BuiltInFunctionSupport.toDouble(raw);
-        if (value == null || value < 0 || value != Math.floor(value) || value > Integer.MAX_VALUE) {
-            throw new IllegalArgumentException("Polyp count '" + key
-                    + "' must be a non-negative whole number, got: " + raw);
-        }
-        return value.intValue();
-    }
-
-    private static String labelParam(Map<String, Object> params, String key, String fallback) {
-        Object value = params.get(key);
-        return BuiltInFunctionSupport.isBlank(value) ? fallback : String.valueOf(value);
     }
 }

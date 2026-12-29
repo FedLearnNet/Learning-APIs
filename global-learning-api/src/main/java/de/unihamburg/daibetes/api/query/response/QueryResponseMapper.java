@@ -13,6 +13,10 @@ public interface QueryResponseMapper extends BaseMapper<QueryResponseDTO, QueryR
 
     SystemComputingInfoReducedDTO reduce(SystemComputingInfoDTO info);
 
+    @Mapping(target = "query", ignore = true)
+    @Mapping(target = "connectionId", ignore = true)
+    QueryResponseEntity dtoToEntity(QueryResponseDTO dto);
+
     // query, connection, count and name are set by QueryResponseBO
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "version", ignore = true)

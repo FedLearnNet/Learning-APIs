@@ -7,9 +7,9 @@ import bio.cosy.feddb.local.api.importer.extract.SheetMergeResultDTO;
 import bio.cosy.feddb.local.api.importer.extract.UploadInfoDTO;
 import bio.cosy.feddb.local.api.importer.mapping.ConnectorMappingDTO;
 import bio.cosy.feddb.local.api.importer.transformer.ConnectorTransformerDTO;
-import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
+import tools.jackson.databind.annotation.JsonDeserialize;
 
 import java.util.List;
 import java.util.Map;
@@ -23,7 +23,9 @@ public class PreviewValidationRequestDTO {
 
     @NotNull(message = "Input configuration is required")
     private ConnectorInputConfigDTO inputConfig;
-    /** Same two accepted shapes as the {@code uploadInfo} field on {@code ConnectorDTO}. */
+    /**
+     * Same two accepted shapes as the {@code uploadInfo} field on {@code ConnectorDTO}.
+     */
     @JsonDeserialize(using = SafeUploadInfoDeserializer.class)
     private Map<String, UploadInfoDTO> uploadInfo;
 
@@ -31,6 +33,8 @@ public class PreviewValidationRequestDTO {
     private SheetMergeResultDTO mergeConfig;
     private PivotConfigDTO pivotConfig;
 
-    /** Transformer pipeline, so categories are computed on the transformed data. */
+    /**
+     * Transformer pipeline, so categories are computed on the transformed data.
+     */
     private List<ConnectorTransformerDTO> transformer;
 }

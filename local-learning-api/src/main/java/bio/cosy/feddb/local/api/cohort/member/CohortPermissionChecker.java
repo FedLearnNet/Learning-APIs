@@ -18,6 +18,11 @@ public class CohortPermissionChecker {
     @Inject
     CohortMemberAuthBO cohortMemberAuthBO;
 
+    // same id as UserIdentity.getKeycloakId()
+    private static String keycloakId(SecurityIdentity identity) {
+        return identity.getPrincipal().getName();
+    }
+
     @Blocking
     @ActivateRequestContext
     @PermissionChecker(READ)
@@ -46,10 +51,5 @@ public class CohortPermissionChecker {
     @PermissionChecker(DELETE)
     boolean canDelete(SecurityIdentity identity, Long cohortId) {
         return cohortMemberAuthBO.canDelete(cohortId, keycloakId(identity));
-    }
-
-    // same id as UserIdentity.getKeycloakId()
-    private static String keycloakId(SecurityIdentity identity) {
-        return identity.getPrincipal().getName();
     }
 }

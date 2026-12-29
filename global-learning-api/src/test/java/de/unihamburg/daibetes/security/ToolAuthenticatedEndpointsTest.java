@@ -67,74 +67,6 @@ class ToolAuthenticatedEndpointsTest {
                 "Expected at least " + MIN_EXPECTED_ENDPOINTS + " @ToolAuthenticated endpoints, found " + endpoints);
     }
 
-    @Test
-    void everyToolEndpointRequiresToolRole() {
-        List<String> failures = endpoints.stream()
-                .filter(e -> !requiresToolRole(e.element()) && !requiresToolRole(e.declaringClass()))
-                .map(e -> e + " is missing @RolesAllowed(ToolApiKeyAuthenticationMechanism.ROLE)")
-                .toList();
-        assertTrue(failures.isEmpty(), String.join("\n", failures));
-    }
-
-    @Test
-    void everyToolEndpointHasAPolicyRule() {
-        List<String> failures = new ArrayList<>();
-        for (ToolEndpoint e : endpoints) {
-            var grant = ToolEndpointSecurityPolicy.match(e.httpMethod(), e.concretePath(),
-                    e.websocket() ? "websocket" : null);
-            if (grant.isEmpty()) {
-                failures.add(e + " has no rule in ToolEndpointSecurityPolicy");
-            } else if (!Arrays.asList(e.scopes()).contains(grant.get().scope())) {
-                failures.add(e + " matches a rule for " + grant.get().scope() + ", which is not in @ToolAuthenticated");
-            }
-        }
-        assertTrue(failures.isEmpty(), String.join("\n", failures));
-    }
-
-    @Test
-    @TestSecurity(user = "admin", roles = {Roles.ADMIN})
-    void keycloakAdminCannotCallToolEndpoints() throws Exception {
-        List<String> failures = new ArrayList<>();
-        for (ToolEndpoint e : endpoints) {
-            int status = e.websocket() ? websocketUpgradeStatus(e.concretePath()) : restStatus(e);
-            if (status != 403) {
-                failures.add(e + " returned " + status + " for a Keycloak admin, expected 403");
-            }
-        }
-        assertTrue(failures.isEmpty(), String.join("\n", failures));
-    }
-
-    private int restStatus(ToolEndpoint e) {
-        var request = given();
-        if (consumes(e, MediaType.MULTIPART_FORM_DATA)) {
-            request = request.multiPart("file", "file.txt", new byte[0]);
-        } else {
-            request = request.contentType(MediaType.APPLICATION_JSON).body("{}");
-        }
-        return request.when().request(e.httpMethod(), e.concretePath()).statusCode();
-    }
-
-    private int websocketUpgradeStatus(String path) throws Exception {
-        WebSocketClient client = vertx.createWebSocketClient();
-        try {
-            WebSocketConnectOptions options = new WebSocketConnectOptions()
-                    .setHost(baseUrl.getHost())
-                    .setPort(baseUrl.getPort())
-                    .setURI(path);
-            var socket = client.connect(options).toCompletionStage().toCompletableFuture()
-                    .get(10, TimeUnit.SECONDS);
-            socket.close();
-            return 101;
-        } catch (ExecutionException ex) {
-            if (ex.getCause() instanceof UpgradeRejectedException rejected) {
-                return rejected.getStatus();
-            }
-            throw ex;
-        } finally {
-            client.close();
-        }
-    }
-
     private static boolean consumes(ToolEndpoint e, String mediaType) {
         Consumes consumes = e.element().getAnnotation(Consumes.class);
         if (consumes == null) {
@@ -215,6 +147,74 @@ class ToolAuthenticatedEndpointsTest {
 
     private static String strip(String path) {
         return path.replaceAll("^/+|/+$", "");
+    }
+
+    @Test
+    void everyToolEndpointRequiresToolRole() {
+        List<String> failures = endpoints.stream()
+                .filter(e -> !requiresToolRole(e.element()) && !requiresToolRole(e.declaringClass()))
+                .map(e -> e + " is missing @RolesAllowed(ToolApiKeyAuthenticationMechanism.ROLE)")
+                .toList();
+        assertTrue(failures.isEmpty(), String.join("\n", failures));
+    }
+
+    @Test
+    void everyToolEndpointHasAPolicyRule() {
+        List<String> failures = new ArrayList<>();
+        for (ToolEndpoint e : endpoints) {
+            var grant = ToolEndpointSecurityPolicy.match(e.httpMethod(), e.concretePath(),
+                    e.websocket() ? "websocket" : null);
+            if (grant.isEmpty()) {
+                failures.add(e + " has no rule in ToolEndpointSecurityPolicy");
+            } else if (!Arrays.asList(e.scopes()).contains(grant.get().scope())) {
+                failures.add(e + " matches a rule for " + grant.get().scope() + ", which is not in @ToolAuthenticated");
+            }
+        }
+        assertTrue(failures.isEmpty(), String.join("\n", failures));
+    }
+
+    @Test
+    @TestSecurity(user = "admin", roles = {Roles.ADMIN})
+    void keycloakAdminCannotCallToolEndpoints() throws Exception {
+        List<String> failures = new ArrayList<>();
+        for (ToolEndpoint e : endpoints) {
+            int status = e.websocket() ? websocketUpgradeStatus(e.concretePath()) : restStatus(e);
+            if (status != 403) {
+                failures.add(e + " returned " + status + " for a Keycloak admin, expected 403");
+            }
+        }
+        assertTrue(failures.isEmpty(), String.join("\n", failures));
+    }
+
+    private int restStatus(ToolEndpoint e) {
+        var request = given();
+        if (consumes(e, MediaType.MULTIPART_FORM_DATA)) {
+            request = request.multiPart("file", "file.txt", new byte[0]);
+        } else {
+            request = request.contentType(MediaType.APPLICATION_JSON).body("{}");
+        }
+        return request.when().request(e.httpMethod(), e.concretePath()).statusCode();
+    }
+
+    private int websocketUpgradeStatus(String path) throws Exception {
+        WebSocketClient client = vertx.createWebSocketClient();
+        try {
+            WebSocketConnectOptions options = new WebSocketConnectOptions()
+                    .setHost(baseUrl.getHost())
+                    .setPort(baseUrl.getPort())
+                    .setURI(path);
+            var socket = client.connect(options).toCompletionStage().toCompletableFuture()
+                    .get(10, TimeUnit.SECONDS);
+            socket.close();
+            return 101;
+        } catch (ExecutionException ex) {
+            if (ex.getCause() instanceof UpgradeRejectedException rejected) {
+                return rejected.getStatus();
+            }
+            throw ex;
+        } finally {
+            client.close();
+        }
     }
 
     private record ToolEndpoint(String name, AnnotatedElement element, Class<?> declaringClass,

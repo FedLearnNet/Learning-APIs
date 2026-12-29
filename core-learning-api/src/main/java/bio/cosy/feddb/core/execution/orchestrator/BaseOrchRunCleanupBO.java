@@ -28,13 +28,11 @@ public abstract class BaseOrchRunCleanupBO<
             ContainerRunStatus.RUNNING);
 
     @Inject
-    OrchestratorGateway orchestrator;
-
-    @Inject
     public AttemptAO attemptAO;
-
     @Inject
     public PipelineAO pipelineAO;
+    @Inject
+    OrchestratorGateway orchestrator;
 
     @Inject
     public Lifecycle lifecycle;

@@ -9,11 +9,27 @@
     "tabularSchema": {
       "minColumns": 2,
       "prohibitedNulls": true,
-      "requiredColumns": ["!Reaction", "!SumFormula"],
+      "requiredColumns": [
+        "!Reaction",
+        "!SumFormula"
+      ],
       "columns": {
-        "!Reaction": { "type": "STRING", "nullable": false },
-        "!SumFormula": { "type": "STRING", "nullable": false },
-        "!IsReversible": { "type": "STRING", "enumValues": ["True", "False"], "nullable": true }
+        "!Reaction": {
+          "type": "STRING",
+          "nullable": false
+        },
+        "!SumFormula": {
+          "type": "STRING",
+          "nullable": false
+        },
+        "!IsReversible": {
+          "type": "STRING",
+          "enumValues": [
+            "True",
+            "False"
+          ],
+          "nullable": true
+        }
       }
     }
   }

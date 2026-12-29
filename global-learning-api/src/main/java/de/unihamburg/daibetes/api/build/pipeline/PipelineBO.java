@@ -1,11 +1,7 @@
 package de.unihamburg.daibetes.api.build.pipeline;
 
 import bio.cosy.feddb.core.api.app.AppPublishInfoDTO;
-import bio.cosy.feddb.core.api.pipeline.BasePipelineBO;
-import bio.cosy.feddb.core.api.pipeline.PipelineRunInfoDTO;
-import bio.cosy.feddb.core.api.pipeline.PipelineRunMode;
-import bio.cosy.feddb.core.api.pipeline.PipelineStatus;
-import bio.cosy.feddb.core.api.pipeline.StepName;
+import bio.cosy.feddb.core.api.pipeline.*;
 import bio.cosy.feddb.core.security.Scope;
 import bio.cosy.feddb.core.security.ToolApiKeyService;
 import bio.cosy.feddb.core.services.orch.clients.ContainerServiceClient;
@@ -46,36 +42,27 @@ import java.util.Optional;
 @ApplicationScoped
 public class PipelineBO extends BasePipelineBO<PipelineDTO, PipelineEntity, PipelineAO, PipelineMapper> {
 
+    @ConfigProperty(name = "quarkus.http.port")
+    protected int serverPort;
     @Inject
     @RestClient
     ContainerServiceClient containerClient;
-
     @Inject
     ToolApiKeyService toolApiKeyService;
-
     @Inject
     PipelineStepBO stepBO;
-
     @Inject
     FederatedAppAuthorBO appAuthorBO;
-
     @Inject
     ModelAccessBO modelAccessBO;
-
     @Inject
     ModelSubFileBO modelSubFileBO;
-
     @Inject
     FederatedAppVersionAO appVersionAO;
-
     @Inject
     Event<PipelinePublishEvent> publishEvents;
-
     @Inject
     FLNetConfig config;
-
-    @ConfigProperty(name = "quarkus.http.port")
-    protected int serverPort;
 
     public PipelineDTO create(PipelineCreateDTO dto, String keycloakId) {
         if (dto.getPipelineType().equals(PipelineType.MODEL)) {

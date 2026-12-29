@@ -34,7 +34,9 @@ public class FederatedLearningRelayInfoDTO {
         return Boolean.TRUE.equals(coordinator);
     }
 
-    /** What the app of a clinic needs to join the relay run. */
+    /**
+     * What the app of a clinic needs to join the relay run.
+     */
     @JsonIgnore
     public FederatedRunConfigDTO getRunConfig() {
         FederatedRunConfigDTO config = new FederatedRunConfigDTO();

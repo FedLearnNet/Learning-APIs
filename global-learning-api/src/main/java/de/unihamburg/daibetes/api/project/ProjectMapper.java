@@ -7,10 +7,10 @@ import bio.cosy.feddb.core.api.project.ProjectStatus;
 import bio.cosy.feddb.core.base.BaseMapper;
 import de.unihamburg.daibetes.api.file.FileEntity;
 import de.unihamburg.daibetes.api.file.FileMapper;
-import de.unihamburg.daibetes.execution.experiment.ExecutionExperimentEntity;
-import de.unihamburg.daibetes.execution.federation.ExecutionParticipantEntity;
 import de.unihamburg.daibetes.api.query.QueryEntity;
 import de.unihamburg.daibetes.api.workflow.WorkflowEntity;
+import de.unihamburg.daibetes.execution.experiment.ExecutionExperimentEntity;
+import de.unihamburg.daibetes.execution.federation.ExecutionParticipantEntity;
 import de.unihamburg.daibetes.helper.QuarkusMappingConfig;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
@@ -104,7 +104,8 @@ public interface ProjectMapper extends BaseMapper<ProjectDetailDTO, ProjectEntit
             @Mapping(target = "workflowId", ignore = true),
             @Mapping(target = "file", ignore = true),
             @Mapping(target = "globalUniqueQueryId", ignore = true),
-            @Mapping(target = "exportConfig", ignore = true)
+            @Mapping(target = "exportConfig", ignore = true),
+            @Mapping(target = "treSource", ignore = true)
     })
     ProjectDetailDTO createToDTO(ProjectCreateDTO projectCreateDTO);
 

@@ -223,7 +223,7 @@
             border: 1px solid #e9e9e9;
         }
 
-        .image-prev{
+        .image-prev {
             width: 100%;
             height: auto;
             max-height: 240px;
@@ -538,7 +538,7 @@
                                                 <div class="muted">{c.file.contentType} • {c.file.sizeBytes} bytes</div>
                                                 {#if c.file.fileContent != null && ! c.file.fileContent.isEmpty}
                                                     {#if c.file.isImage}
-                                                        <div class="img" >
+                                                        <div class="img">
                                                             <img class="image-prev" src="{c.file.fileContent}"
                                                                  alt="{c.file.fileName}"/>
                                                         </div>
@@ -583,13 +583,34 @@
                     <div>Runtime: <strong>{r.runtimeLabel ?: "—"}</strong></div>
                     {#if r.hasOverhead}
                         <table style="margin-top:6pt;">
-                            <tr><th>Metric</th><th>Value</th></tr>
-                            <tr><td class="muted">Runtime</td><td>{r.runtimeLabel ?: "—"}</td></tr>
-                            <tr><td class="muted">Startup overhead</td><td>{r.startupLabel ?: "—"}</td></tr>
-                            <tr><td class="muted">Teardown overhead</td><td>{r.teardownLabel ?: "—"}</td></tr>
-                            <tr><td class="muted">Total overhead</td><td>{r.totalOverheadLabel ?: "—"}</td></tr>
-                            <tr><td class="muted">Wall-clock total</td><td>{r.wallTotalLabel ?: "—"}</td></tr>
-                            <tr><td class="muted">Overhead of total</td><td>{r.overheadPercentLabel ?: "—"}</td></tr>
+                            <tr>
+                                <th>Metric</th>
+                                <th>Value</th>
+                            </tr>
+                            <tr>
+                                <td class="muted">Runtime</td>
+                                <td>{r.runtimeLabel ?: "—"}</td>
+                            </tr>
+                            <tr>
+                                <td class="muted">Startup overhead</td>
+                                <td>{r.startupLabel ?: "—"}</td>
+                            </tr>
+                            <tr>
+                                <td class="muted">Teardown overhead</td>
+                                <td>{r.teardownLabel ?: "—"}</td>
+                            </tr>
+                            <tr>
+                                <td class="muted">Total overhead</td>
+                                <td>{r.totalOverheadLabel ?: "—"}</td>
+                            </tr>
+                            <tr>
+                                <td class="muted">Wall-clock total</td>
+                                <td>{r.wallTotalLabel ?: "—"}</td>
+                            </tr>
+                            <tr>
+                                <td class="muted">Overhead of total</td>
+                                <td>{r.overheadPercentLabel ?: "—"}</td>
+                            </tr>
                         </table>
                     {/if}
                 </div>

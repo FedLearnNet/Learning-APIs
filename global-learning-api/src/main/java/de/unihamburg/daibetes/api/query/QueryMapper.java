@@ -1,19 +1,14 @@
 package de.unihamburg.daibetes.api.query;
 
-import bio.cosy.feddb.core.api.query.item.EnhancedQueryItemDTO;
-import bio.cosy.feddb.core.api.query.item.QueryItemHelper;
 import bio.cosy.feddb.core.api.query.QueryDTO;
 import bio.cosy.feddb.core.api.query.QueryDetailDTO;
+import bio.cosy.feddb.core.api.query.item.EnhancedQueryItemDTO;
 import bio.cosy.feddb.core.api.query.item.QueryItemDTO;
+import bio.cosy.feddb.core.api.query.item.QueryItemHelper;
 import bio.cosy.feddb.core.base.BaseMapper;
 import de.unihamburg.daibetes.api.project.ProjectEntity;
 import de.unihamburg.daibetes.helper.QuarkusMappingConfig;
-import org.mapstruct.AfterMapping;
-import org.mapstruct.Mapper;
-import org.mapstruct.Mapping;
-import org.mapstruct.MappingTarget;
-import org.mapstruct.Mappings;
-import org.mapstruct.Named;
+import org.mapstruct.*;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -125,7 +120,7 @@ public interface QueryMapper extends BaseMapper<QueryDTO, QueryEntity> {
     /**
      * Copies a stored query and applies the fields from an update request.
      *
-     * @param source query to copy
+     * @param source  query to copy
      * @param request replacement name, description, and query tree
      * @return the new version
      */
@@ -154,7 +149,7 @@ public interface QueryMapper extends BaseMapper<QueryDTO, QueryEntity> {
      * Copies the stored query document onto the mapped DTO.
      *
      * @param entity source query row
-     * @param dto mapped query
+     * @param dto    mapped query
      */
     @AfterMapping
     default void readQueryDocument(final QueryEntity entity, @MappingTarget final QueryDTO dto) {
@@ -165,7 +160,7 @@ public interface QueryMapper extends BaseMapper<QueryDTO, QueryEntity> {
      * Copies the stored query document onto the mapped detail DTO.
      *
      * @param entity source query row
-     * @param dto mapped query detail
+     * @param dto    mapped query detail
      */
     @AfterMapping
     default void readQueryDocument(final QueryEntity entity, @MappingTarget final QueryDetailDTO dto) {

@@ -35,6 +35,14 @@ public class AppRunUploadData {
     @PartType(MediaType.APPLICATION_OCTET_STREAM)
     private List<FileUpload> files;
 
+    public static String keyOf(FileUpload file) {
+        return file.getHeaders().getFirst(FILE_CUSTOM_HEADER_KEY);
+    }
+
+    public static String nameOf(FileUpload file) {
+        return file.getHeaders().getFirst(FILE_CUSTOM_HEADER_NAME);
+    }
+
     @JsonIgnore
     public LinkedHashMap<String, Object> getFieldsNullsafe() {
         return Optional.ofNullable(fields).orElseGet(LinkedHashMap::new);
@@ -43,13 +51,5 @@ public class AppRunUploadData {
     @JsonIgnore
     public List<FileUpload> getFilesNullsafe() {
         return Optional.ofNullable(files).orElseGet(List::of);
-    }
-
-    public static String keyOf(FileUpload file) {
-        return file.getHeaders().getFirst(FILE_CUSTOM_HEADER_KEY);
-    }
-
-    public static String nameOf(FileUpload file) {
-        return file.getHeaders().getFirst(FILE_CUSTOM_HEADER_NAME);
     }
 }

@@ -9,11 +9,14 @@ import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 class HarmonizationProfileHelperTest {
+
+    @SafeVarargs
+    private static String pattern(Map.Entry<String, Integer>... values) {
+        return HarmonizationProfileHelper.pattern(List.of(values)).orElseThrow().getValidator();
+    }
 
     @Test
     void describesTheShapesOfTheReferenceValues() {
@@ -43,10 +46,5 @@ class HarmonizationProfileHelperTest {
         assertEquals(Set.of("Norm", ">7", "None"), Set.copyOf(dataType.getAllowedValues()));
         assertTrue(dataType.getDescription().contains("None 60%") && dataType.getDescription().contains("(empty) 10%"),
                 dataType.getDescription());
-    }
-
-    @SafeVarargs
-    private static String pattern(Map.Entry<String, Integer>... values) {
-        return HarmonizationProfileHelper.pattern(List.of(values)).orElseThrow().getValidator();
     }
 }

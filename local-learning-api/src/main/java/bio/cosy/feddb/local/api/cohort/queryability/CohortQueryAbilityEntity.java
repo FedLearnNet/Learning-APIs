@@ -1,13 +1,12 @@
 package bio.cosy.feddb.local.api.cohort.queryability;
 
-import org.hibernate.envers.Audited;
-
 import bio.cosy.feddb.core.base.BaseEntity;
 import bio.cosy.feddb.local.api.cohort.CohortEntity;
 import bio.cosy.feddb.local.api.schema.schemanode.SchemaNodeEntity;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
+import org.hibernate.envers.Audited;
 
 @Entity
 @Table(name = "cohort_queryability",

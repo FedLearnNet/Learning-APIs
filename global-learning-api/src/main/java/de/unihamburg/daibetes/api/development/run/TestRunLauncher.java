@@ -1,19 +1,19 @@
 package de.unihamburg.daibetes.api.development.run;
 
 import bio.cosy.feddb.core.execution.ExecutionMode;
-import de.unihamburg.daibetes.api.development.engine.TestEngineRunBO;
-import bio.cosy.feddb.core.execution.run.dto.StartRunDTO;
-import bio.cosy.feddb.core.security.Scope;
-import bio.cosy.feddb.core.security.ToolApiKeyService;
 import bio.cosy.feddb.core.execution.run.dto.AppMessageWrapperDTO;
+import bio.cosy.feddb.core.execution.run.dto.StartRunDTO;
 import bio.cosy.feddb.core.execution.run.types.AppConnectionTypesEnum;
 import bio.cosy.feddb.core.execution.run.types.AppMessageTypeEnum;
 import bio.cosy.feddb.core.execution.run.types.AppRunTypeEnum;
 import bio.cosy.feddb.core.execution.run.types.RunStatusTypes;
+import bio.cosy.feddb.core.security.Scope;
+import bio.cosy.feddb.core.security.ToolApiKeyService;
+import de.unihamburg.daibetes.api.development.engine.TestEngineRunBO;
 import de.unihamburg.daibetes.api.development.testembed.TestEmbedConnections;
-import de.unihamburg.daibetes.execution.run.ExecutionRunAO;
 import de.unihamburg.daibetes.execution.attempt.ExecutionAttemptAO;
 import de.unihamburg.daibetes.execution.attempt.ExecutionAttemptEntity;
+import de.unihamburg.daibetes.execution.run.ExecutionRunAO;
 import de.unihamburg.daibetes.execution.step.ExecutionRunStepAO;
 import de.unihamburg.daibetes.execution.step.ExecutionRunStepEntity;
 import io.quarkus.logging.Log;
@@ -47,6 +47,15 @@ public class TestRunLauncher {
 
     @Inject
     TestRunSetupBO setupBO;
+
+    private static boolean isClaimedElsewhere(Throwable e) {
+        for (Throwable cause = e; cause != null; cause = cause.getCause()) {
+            if (cause instanceof OptimisticLockException) {
+                return true;
+            }
+        }
+        return false;
+    }
 
     public void launchPending(Long appId) {
         listPendingAttemptIdsTransactional(appId).forEach(this::launch);
@@ -83,15 +92,6 @@ public class TestRunLauncher {
         Log.infof("Test run attempt %d handed to the app engine of app %d", attemptId, launch.getAppId());
     }
 
-    private static boolean isClaimedElsewhere(Throwable e) {
-        for (Throwable cause = e; cause != null; cause = cause.getCause()) {
-            if (cause instanceof OptimisticLockException) {
-                return true;
-            }
-        }
-        return false;
-    }
-
     // The app of a test attempt; none for any other attempt.
     @Transactional(Transactional.TxType.REQUIRES_NEW)
     Long findAppIdOfTestAttemptTransactional(Long attemptId) {
@@ -100,6 +100,7 @@ public class TestRunLauncher {
                 .map(attempt -> attempt.getStep().getFederatedAppVersion().getFederatedApp().getId())
                 .orElse(null);
     }
+
     // Claims the attempt, for a federated test run every pending participant, so a repeated event starts nothing twice.
     @Transactional(Transactional.TxType.REQUIRES_NEW)
     TestRunLaunchDTO claimTransactional(Long attemptId) {
@@ -144,6 +145,7 @@ public class TestRunLauncher {
         return new TestRunLaunchDTO(appId,
                 new AppMessageWrapperDTO<>(AppMessageTypeEnum.START_RUN, start, runType));
     }
+
     private void withCredential(StartRunDTO start, Long attemptId) {
         start.setExecutionId(attemptId);
         start.setExecutionApiKey(apiKeys.issue(Scope.EXECUTION_ATTEMPT, attemptId));

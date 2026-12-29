@@ -1,8 +1,8 @@
 package bio.cosy.feddb.core.api.app;
 
 import bio.cosy.feddb.core.api.pipeline.MalwareScanResultDTO;
-import bio.cosy.feddb.core.api.pipeline.SecurityScanResultDTO;
 import bio.cosy.feddb.core.api.pipeline.SastScanResultDTO;
+import bio.cosy.feddb.core.api.pipeline.SecurityScanResultDTO;
 import lombok.Data;
 
 import java.util.List;

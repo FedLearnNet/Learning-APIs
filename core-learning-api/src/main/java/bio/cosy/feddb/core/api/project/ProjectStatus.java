@@ -22,10 +22,6 @@ public enum ProjectStatus {
         this.description = description;
     }
 
-    public String getDescription() {
-        return description.toLowerCase();
-    }
-
     public static List<String> getStatusList() {
         return Arrays.stream(ProjectStatus.values())
                 .map(ProjectStatus::name)
@@ -39,15 +35,6 @@ public enum ProjectStatus {
     public static boolean contains(String status) {
         return Arrays.stream(ProjectStatus.values())
                 .anyMatch(e -> e.equalsString(status));
-    }
-
-    @Override
-    public String toString() {
-        return this.getDescription();
-    }
-
-    public boolean equalsString(String name) {
-        return this.toString().equalsIgnoreCase(name);
     }
 
     public static ProjectStatus valueOfIgnoreCase(String name) {
@@ -80,6 +67,19 @@ public enum ProjectStatus {
             case STOPPED -> STOPPED;
             case ERROR -> ERROR;
         };
+    }
+
+    public String getDescription() {
+        return description.toLowerCase();
+    }
+
+    @Override
+    public String toString() {
+        return this.getDescription();
+    }
+
+    public boolean equalsString(String name) {
+        return this.toString().equalsIgnoreCase(name);
     }
 
 }

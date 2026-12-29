@@ -14,7 +14,6 @@ import bio.cosy.feddb.local.api.query.QueryBO;
 import bio.cosy.feddb.local.api.statistics.request.RequestDataStatisticsBO;
 import bio.cosy.feddb.local.health.WebSocketClientState;
 import bio.cosy.feddb.local.services.orch.ComputingInfoBO;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import io.quarkus.arc.log.LoggerName;
 import io.quarkus.logging.Log;
 import io.quarkus.websockets.next.*;
@@ -22,6 +21,7 @@ import io.smallrye.mutiny.Multi;
 import io.smallrye.mutiny.infrastructure.Infrastructure;
 import jakarta.inject.Inject;
 import org.jboss.logging.Logger;
+import tools.jackson.databind.ObjectMapper;
 
 import java.util.List;
 import java.util.Optional;

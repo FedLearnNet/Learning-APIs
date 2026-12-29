@@ -6,6 +6,7 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 
 import java.util.Date;
+
 //TODO REMOVE DONT ADD SOMETHING ADD THE MOMENT
 @EqualsAndHashCode(callSuper = true)
 @Data

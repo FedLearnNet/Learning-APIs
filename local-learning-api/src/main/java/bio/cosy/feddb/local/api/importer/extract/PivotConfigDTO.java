@@ -15,6 +15,6 @@ public class PivotConfigDTO {
     private Map<String, PivotValueFormat> valueFormat = new LinkedHashMap<>();
 
     public PivotConfigDTO(Map<String, Integer> valueColumnIndex) {
-        this.valueColumnIndex = valueColumnIndex;
+        this.valueColumnIndex = valueColumnIndex == null ? null : new LinkedHashMap<>(valueColumnIndex);
     }
 }

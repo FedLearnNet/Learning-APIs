@@ -4,7 +4,6 @@ import bio.cosy.feddb.core.api.datamodler.datatype.DataTypeNodeDTO;
 import bio.cosy.feddb.core.api.datamodler.datatype.DataTypes;
 import bio.cosy.feddb.core.api.file.analytics.ColumnProfile;
 import bio.cosy.feddb.core.api.file.analytics.FileAnalytics;
-import bio.cosy.feddb.local.api.importer.files.table.TableData;
 import bio.cosy.feddb.local.agent.etl.transform.helper.AgentDataPrivacy;
 import bio.cosy.feddb.local.agent.etl.transform.helper.TransformerHelper;
 import bio.cosy.feddb.local.agent.etl.transform.model.ConnectorSelectedTransformer;
@@ -12,8 +11,9 @@ import bio.cosy.feddb.local.agent.etl.transform.model.TransformerRunContext;
 import bio.cosy.feddb.local.agent.etl.transform.tools.TransformerListTool;
 import bio.cosy.feddb.local.agent.etl.transform.tools.TransformerValidateTool;
 import bio.cosy.feddb.local.api.importer.connector.ConnectorConfigDTO;
-import bio.cosy.feddb.local.api.importer.files.table.TableSample;
 import bio.cosy.feddb.local.api.importer.files.read.TableDataProfileBO;
+import bio.cosy.feddb.local.api.importer.files.table.TableData;
+import bio.cosy.feddb.local.api.importer.files.table.TableSample;
 import bio.cosy.feddb.local.api.importer.functions.managed.builtin.ReplaceValueFunction;
 import bio.cosy.feddb.local.api.importer.run.preview.ConnectorPreviewRunnerBO;
 import bio.cosy.feddb.local.api.importer.transformer.ConnectorTransformationBO;
@@ -24,7 +24,6 @@ import bio.cosy.feddb.local.api.importer.validation.ConnectorValidationBO;
 import bio.cosy.feddb.local.api.importer.validation.ConnectorValidationResultDTO;
 import bio.cosy.feddb.local.api.importer.validation.PreviewValidationBO;
 import bio.cosy.feddb.local.api.schema.LocalSchemaNodeDTO;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -32,13 +31,13 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.lang.reflect.Field;
 import java.util.*;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
@@ -50,31 +49,52 @@ class TransformerValidateToolTest {
     private static final String PATIENT_FUNCTION = "First Value Of Patient";
 
     private final ReplaceValueFunction replaceValue = new ReplaceValueFunction();
+    @Mock
+    ConnectorPreviewRunnerBO previewRunnerBO;
+    @Mock
+    TransformerListTool listTool;
+    @Mock
+    ConnectorTransformationBO transformationBO;
+    @Mock
+    AgentDataPrivacy dataPrivacy;
+    @Spy
+    PreviewValidationBO previewValidationBO = previewValidation();
+    @Spy
+    ObjectMapper objectMapper = new JsonMapper();
+    @InjectMocks
+    TransformerValidateTool tool;
     private TransformerRunContext context;
     private LocalSchemaNodeDTO node;
     private DataTypeNodeDTO dataType;
     private List<Map<String, Object>> previewRows;
 
-    @Mock
-    ConnectorPreviewRunnerBO previewRunnerBO;
+    private static ConnectorTransformerDTO function(String method, Map<String, Object> inputMapping, Map<String, Object> returnMapping) {
+        ConnectorTransformerDTO transformer = new ConnectorTransformerDTO();
+        transformer.setModuleName("builtin");
+        transformer.setMethodName(method);
+        transformer.setInputMapping(new LinkedHashMap<>(inputMapping));
+        transformer.setReturnMapping(new LinkedHashMap<>(returnMapping));
+        transformer.setHyperparams(new LinkedHashMap<>(PATIENT_FUNCTION.equals(method) ? Map.of("patient_id_column", "patient") : Map.of()));
+        return transformer;
+    }
 
-    @Mock
-    TransformerListTool listTool;
+    private static PreviewValidationBO previewValidation() {
+        PreviewValidationBO previewValidation = new PreviewValidationBO();
+        set(previewValidation, "validationBO", new ConnectorValidationBO());
+        set(previewValidation, "profileBO", new TableDataProfileBO(new FileAnalytics()));
+        set(previewValidation, "maxCategoricalValues", 50);
+        return previewValidation;
+    }
 
-    @Mock
-    ConnectorTransformationBO transformationBO;
-
-    @Mock
-    AgentDataPrivacy dataPrivacy;
-
-    @Spy
-    PreviewValidationBO previewValidationBO = previewValidation();
-
-    @Spy
-    ObjectMapper objectMapper = new ObjectMapper();
-
-    @InjectMocks
-    TransformerValidateTool tool;
+    private static void set(Object target, String name, Object value) {
+        try {
+            Field field = target.getClass().getDeclaredField(name);
+            field.setAccessible(true);
+            field.set(target, value);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
 
     @BeforeEach
     void setUp() {
@@ -181,7 +201,7 @@ class TransformerValidateToolTest {
     @Test
     void runsTheTransformersOfEarlierNodesFirst() {
         init("payer_code", List.of("?", "MC", "?"), DataTypes.STRING, null);
-        context.config().getTransformer().add(replace("?", "MC"));
+        context.getConfig().getTransformer().add(replace("?", "MC"));
 
         ConnectorValidationResultDTO result = tool.validate(
                 ConnectorSelectedTransformer.mapping("payer_code", List.of(replace("MC", "Medicare"))));
@@ -220,7 +240,7 @@ class TransformerValidateToolTest {
         String guessed = tool.flagGuessedCodes(swapped);
 
         assertEquals("'1' x98 -> 'Up' and '3' x88 -> 'Down'", guessed);
-        assertTrue(context.steps().getLast().startsWith("codes told apart only by their shares"), context.steps().getLast());
+        assertTrue(context.getSteps().getLast().startsWith("codes told apart only by their shares"), context.getSteps().getLast());
     }
 
     @Test
@@ -314,7 +334,7 @@ class TransformerValidateToolTest {
     @Test
     void rejectsAColumnThatAlreadyHoldsAnotherNode() {
         init("payer_code", List.of("MC"), DataTypes.STRING, null);
-        context.mappedColumns().put("payer_code", "Encounter.Payer");
+        context.getMappedColumns().put("payer_code", "Encounter.Payer");
 
         ConnectorValidationResultDTO result = tool.validate(ConnectorSelectedTransformer.mapping("payer_code", List.of()));
 
@@ -348,7 +368,7 @@ class TransformerValidateToolTest {
     @Test
     void readsAColumnOfAnotherNodeIntoANewColumn() {
         initMedications();
-        context.mappedColumns().put("metformin_rx", "metformin");
+        context.getMappedColumns().put("metformin_rx", "metformin");
 
         ConnectorValidationResultDTO result = tool.validate(ConnectorSelectedTransformer.mapping("combination",
                 List.of(function(PATIENT_FUNCTION, Map.of("value", "metformin_rx"), Map.of("value", "combination")))));
@@ -359,7 +379,7 @@ class TransformerValidateToolTest {
     @Test
     void rejectsWritingTheColumnOfAnotherNode() {
         initMedications();
-        context.mappedColumns().put("metformin_rx", "metformin");
+        context.getMappedColumns().put("metformin_rx", "metformin");
 
         ConnectorValidationResultDTO result = tool.validate(ConnectorSelectedTransformer.mapping("metformin_rx",
                 List.of(function(ROW_FUNCTION, Map.of("first", "rosiglitazone_rx"), Map.of("value", "metformin_rx")))));
@@ -427,9 +447,9 @@ class TransformerValidateToolTest {
         List<Map<String, Object>> fileRows = new ArrayList<>(List.of(new LinkedHashMap<>(Map.of("age_low", "[70", "age_high", "80)")),
                 new LinkedHashMap<>(Map.of("age_low", "[60", "age_high", "70)"))));
         try (TableData data = new TableData(new ArrayList<>(List.of("age_low", "age_high")), fileRows, null)) {
-            new TableDataProfileBO(new FileAnalytics()).profiles(data).forEach(profile -> profiles.put(profile.name(), profile));
+            new TableDataProfileBO(new FileAnalytics()).profiles(data).forEach(profile -> profiles.put(profile.getName(), profile));
         }
-        context = new TransformerRunContext(context.config(), null, "keycloak-user", profiles, new HashMap<>(), new ArrayList<>(), null);
+        context = new TransformerRunContext(context.getConfig(), null, "keycloak-user", profiles, new HashMap<>(), new ArrayList<>(), null);
         // A value row of '[60' keeps the '80)' of the first row, a combination no row of the file holds
         tool.init(context, node, dataType, List.of("age_low", "age_high"), TransformerHelper.valueRows(
                 new TableSample(List.of("age_low", "age_high"), previewRows, null), List.of("age_low", "age_high"), profiles, null));
@@ -471,16 +491,6 @@ class TransformerValidateToolTest {
         tool.init(context, node, dataType, List.of("metformin_rx"), previewRows);
     }
 
-    private static ConnectorTransformerDTO function(String method, Map<String, Object> inputMapping, Map<String, Object> returnMapping) {
-        ConnectorTransformerDTO transformer = new ConnectorTransformerDTO();
-        transformer.setModuleName("builtin");
-        transformer.setMethodName(method);
-        transformer.setInputMapping(new LinkedHashMap<>(inputMapping));
-        transformer.setReturnMapping(new LinkedHashMap<>(returnMapping));
-        transformer.setHyperparams(new LinkedHashMap<>(PATIENT_FUNCTION.equals(method) ? Map.of("patient_id_column", "patient") : Map.of()));
-        return transformer;
-    }
-
     private void init(String column, List<String> values, DataTypes type, List<String> options) {
         node = new LocalSchemaNodeDTO();
         node.setId(1L);
@@ -502,13 +512,13 @@ class TransformerValidateToolTest {
         List<Map<String, Object>> rows = values.stream().<Map<String, Object>>map(value -> new LinkedHashMap<>(Map.of(column, value))).toList();
         try (TableData data = new TableData(new ArrayList<>(List.of(column)), new ArrayList<>(rows), null)) {
             Map<String, ColumnProfile> profiles = new HashMap<>();
-            new TableDataProfileBO(new FileAnalytics()).profiles(data).forEach(profile -> profiles.put(profile.name(), profile));
-            context = new TransformerRunContext(context.config(), null, "keycloak-user", profiles, new HashMap<>(),
+            new TableDataProfileBO(new FileAnalytics()).profiles(data).forEach(profile -> profiles.put(profile.getName(), profile));
+            context = new TransformerRunContext(context.getConfig(), null, "keycloak-user", profiles, new HashMap<>(),
                     new ArrayList<>(), null);
         }
         // Like the organizer: one row per value of the whole file
         tool.init(context, node, dataType, List.of(column), TransformerHelper.valueRows(
-                new TableSample(List.of(column), previewRows, null), List.of(column), context.fileProfiles(), null));
+                new TableSample(List.of(column), previewRows, null), List.of(column), context.getFileProfiles(), null));
     }
 
     private List<Map<String, Object>> replace(ConnectorTransformerDTO transformer, List<Map<String, Object>> rows) {
@@ -539,23 +549,5 @@ class TransformerValidateToolTest {
         transformer.setInputMapping(new LinkedHashMap<>(Map.of("search", "[VALUE]" + search, "replace", "[VALUE]" + replacement)));
         transformer.setHyperparams(new LinkedHashMap<>());
         return transformer;
-    }
-
-    private static PreviewValidationBO previewValidation() {
-        PreviewValidationBO previewValidation = new PreviewValidationBO();
-        set(previewValidation, "validationBO", new ConnectorValidationBO());
-        set(previewValidation, "profileBO", new TableDataProfileBO(new FileAnalytics()));
-        set(previewValidation, "maxCategoricalValues", 50);
-        return previewValidation;
-    }
-
-    private static void set(Object target, String name, Object value) {
-        try {
-            Field field = target.getClass().getDeclaredField(name);
-            field.setAccessible(true);
-            field.set(target, value);
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException(e);
-        }
     }
 }

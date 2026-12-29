@@ -1,12 +1,7 @@
 package unit.importer;
 
 import bio.cosy.feddb.core.api.datamodler.datatype.DataTypeNodeDTO;
-import bio.cosy.feddb.local.api.importer.mapping.ConnectorMappingDTO;
-import bio.cosy.feddb.local.api.importer.mapping.ConnectorMappingMode;
-import bio.cosy.feddb.local.api.importer.mapping.ConnectorValueMappingConfigDTO;
-import bio.cosy.feddb.local.api.importer.mapping.ConnectorValueTargetDTO;
-import bio.cosy.feddb.local.api.importer.mapping.MappingBO;
-import bio.cosy.feddb.local.api.importer.mapping.MappingRowResultDTO;
+import bio.cosy.feddb.local.api.importer.mapping.*;
 import bio.cosy.feddb.local.api.importer.run.patientlog.ConnectorRunPatientLogBO;
 import bio.cosy.feddb.local.api.importer.validation.ConnectorValidationBO;
 import bio.cosy.feddb.local.api.importer.validation.ConnectorValidationResultDTO;

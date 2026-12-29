@@ -16,7 +16,6 @@ import bio.cosy.feddb.local.api.schema.schemanode.SchemaNodeAO;
 import bio.cosy.feddb.local.api.schema.schemanode.SchemaNodeEntity;
 import bio.cosy.feddb.local.config.FLNetClientConfig;
 import bio.cosy.feddb.local.services.datamodler.GlobalSchemaSubscriptionService;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.junit.QuarkusMock;
 import io.quarkus.test.junit.QuarkusTest;
@@ -28,22 +27,15 @@ import jakarta.ws.rs.core.Response;
 import org.eclipse.microprofile.rest.client.inject.RestClient;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.ObjectMapper;
 
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.TreeMap;
-import java.util.UUID;
+import java.util.*;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Evaluation test for harmonizing a <em>structurally different</em> source onto
@@ -85,39 +77,15 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @TestProfile(MimicHarmonizationEvalTest.MimicProfile.class)
 public class MimicHarmonizationEvalTest {
 
-    /**
-     * The {@code mimic} auto-subscribe group is configured for {@code %dev} only —
-     * activating it in {@code %test} would make every test that subscribes to all
-     * groups import the whole demo database — so this profile supplies it. OIDC
-     * and the startup global websocket are disabled so the evaluation boots
-     * self-contained and stays CI-reproducible.
-     */
-    public static class MimicProfile implements QuarkusTestProfile {
-        @Override
-        public Map<String, String> getConfigOverrides() {
-            return Map.ofEntries(
-                    Map.entry("quarkus.oidc.enabled", "false"),
-                    Map.entry("flnet.global.socket.enabled", "false"),
-                    Map.entry("flnet.auto-subscribe.mimic.global-schema-id",
-                            "bef52fc9-faed-44b4-b3ac-e786b4731bcf"),
-                    Map.entry("flnet.auto-subscribe.mimic.cohort-name", COHORT_NAME),
-                    Map.entry("flnet.auto-subscribe.mimic.etl-data-path", DATA_PATH),
-                    Map.entry("flnet.auto-subscribe.mimic.connector-path", CONNECTOR_PATH),
-                    Map.entry("flnet.auto-subscribe.mimic.add-for-user", "test"),
-                    Map.entry("flnet.auto-subscribe.mimic.query-sample-threshold", "25"),
-                    Map.entry("flnet.auto-subscribe.mimic.enabled-file-watching", "false"));
-        }
-    }
-
     static final String GROUP_KEY = "mimic";
     static final String COHORT_NAME = "MIMIC IV Demo Schema";
     static final String DATA_PATH = "/connectors/mimic-iv-demo-2.2.zip";
     static final String CONNECTOR_PATH = "/connectors/mimic-iv-demo-2.2.json";
     private static final String SCHEMA_DUMMY_PATH = "/connectors/global_schema_dummy.json";
-
-    /** The demo extract ships 100 patients across 27 tables. */
+    /**
+     * The demo extract ships 100 patients across 27 tables.
+     */
     private static final long EXPECTED_PATIENTS = 100L;
-
     /**
      * The shared-schema fields the federated evaluation actually queries. Every
      * one of them has to be reconstructed from MIMIC-IV rather than read from a
@@ -127,36 +95,77 @@ public class MimicHarmonizationEvalTest {
             "Race", "Gender", "Age", "A1C Result", "Max Glu Serum",
             "Diabetes Med", "Change", "Readmitted", "Metformin", "Insulin",
             "Time in Hospital", "Num Lab Procedures");
-
-    /** Which MIMIC-IV tables each schema field is reconstructed from (for the report). */
+    /**
+     * Which MIMIC-IV tables each schema field is reconstructed from (for the report).
+     */
     private static final Map<String, String> FIELD_SOURCES = fieldSources();
-
+    /**
+     * Tables merged by the connector, and the rows they contribute (the archive holds 24).
+     */
+    private static final int SOURCE_TABLES = 8;
+    private static final long SOURCE_ROWS = 134_700L;
     @Inject
     AutoSubscriberBO autoSubscriberBO;
-
     @Inject
     ConnectorRunBO connectorRunBO;
-
     @Inject
     ConnectorRunPatientLogBO patientLogBO;
-
     @Inject
     CohortAO cohortAO;
-
     @Inject
     PatientAO patientAO;
-
     @Inject
     PatientDataEntryAO patientDataEntryAO;
-
     @Inject
     SchemaNodeAO schemaNodeAO;
-
     @Inject
     FLNetClientConfig config;
-
     @Inject
     ObjectMapper objectMapper;
+
+    private static Map<String, String> fieldSources() {
+        Map<String, String> sources = new LinkedHashMap<>();
+        sources.put("Race", "admissions.race");
+        sources.put("Gender", "patients.gender");
+        sources.put("Age", "patients.anchor_age");
+        sources.put("Weight", "omr (Weight (Lbs), latest)");
+        sources.put("Encounter ID", "admissions.hadm_id");
+        sources.put("Patient Number", "admissions.subject_id");
+        sources.put("Admission Type", "admissions.admission_type");
+        sources.put("Admission Source", "admissions.admission_location");
+        sources.put("Discharge Disposition", "admissions.discharge_location");
+        sources.put("Time in Hospital", "admissions.admittime/dischtime");
+        sources.put("Payer Code", "admissions.insurance");
+        sources.put("Medical Specialty", "services.curr_service");
+        sources.put("Num Lab Procedures", "labevents (count per encounter)");
+        sources.put("Num Procedures", "procedures_icd (count per encounter)");
+        sources.put("Num Medications", "prescriptions (distinct drugs per encounter)");
+        sources.put("Number Diagnoses", "diagnoses_icd (count per encounter)");
+        sources.put("Number Outpatient", "admissions (observation stays, prior year)");
+        sources.put("Number Emergency", "admissions (emergency stays, prior year)");
+        sources.put("Number Inpatient", "admissions (prior year)");
+        sources.put("Diag 1", "diagnoses_icd (seq_num 1)");
+        sources.put("Diag 2", "diagnoses_icd (seq_num 2)");
+        sources.put("Diag 3", "diagnoses_icd (seq_num 3)");
+        sources.put("A1C Result", "labevents (itemid 50852)");
+        sources.put("Max Glu Serum", "labevents (itemid 50931/50809)");
+        for (String agent : List.of("Metformin", "Repaglinide", "Nateglinide", "Chlorpropamide",
+                "Glimepiride", "Acetohexamide", "Glipizide", "Glyburide", "Tolbutamide",
+                "Pioglitazone", "Rosiglitazone", "Acarbose", "Miglitol", "Troglitazone",
+                "Tolazamide", "Examide", "Citoglipton", "Insulin", "Glyburide-Metformin",
+                "Glipizide-Metformin", "Glimepiride-Pioglitazone", "Metformin-Rosiglitazone",
+                "Metformin-Pioglitazone")) {
+            sources.put(agent, "prescriptions.drug");
+        }
+        sources.put("Change", "prescriptions (derived)");
+        sources.put("Diabetes Med", "prescriptions (derived)");
+        sources.put("Readmitted", "admissions (derived)");
+        return sources;
+    }
+
+    // ------------------------------------------------------------------
+    // Reporting
+    // ------------------------------------------------------------------
 
     @BeforeEach
     void installGlobalSchemaMock() throws Exception {
@@ -232,10 +241,6 @@ public class MimicHarmonizationEvalTest {
         writeReports(cohortId, patients, populated, declared, rejections.size());
     }
 
-    // ------------------------------------------------------------------
-    // Reporting
-    // ------------------------------------------------------------------
-
     private void writeReports(Long cohortId,
                               long patients,
                               Map<String, Long> populated,
@@ -277,10 +282,6 @@ public class MimicHarmonizationEvalTest {
         System.out.println("[MIMIC-HARMONIZATION] Saved: " + summaryFile.toAbsolutePath());
         System.out.println("[MIMIC-HARMONIZATION] Saved: " + coverageFile.toAbsolutePath());
     }
-
-    /** Tables merged by the connector, and the rows they contribute (the archive holds 24). */
-    private static final int SOURCE_TABLES = 8;
-    private static final long SOURCE_ROWS = 134_700L;
 
     // ------------------------------------------------------------------
     // Helpers
@@ -343,7 +344,9 @@ public class MimicHarmonizationEvalTest {
         return current;
     }
 
-    /** Shared-schema field names that resolved to an ontology + datatype for the cohort. */
+    /**
+     * Shared-schema field names that resolved to an ontology + datatype for the cohort.
+     */
     private Set<String> declaredFields(Long cohortId) {
         return QuarkusTransaction.requiringNew().call(() -> {
             Set<String> names = new HashSet<>();
@@ -357,7 +360,9 @@ public class MimicHarmonizationEvalTest {
         });
     }
 
-    /** Number of loaded data entries per shared-schema field — the real coverage measure. */
+    /**
+     * Number of loaded data entries per shared-schema field — the real coverage measure.
+     */
     private Map<String, Long> populatedFields(Long cohortId) {
         return QuarkusTransaction.requiringNew().call(() -> {
             Map<String, Long> counts = new LinkedHashMap<>();
@@ -374,43 +379,27 @@ public class MimicHarmonizationEvalTest {
         });
     }
 
-    private static Map<String, String> fieldSources() {
-        Map<String, String> sources = new LinkedHashMap<>();
-        sources.put("Race", "admissions.race");
-        sources.put("Gender", "patients.gender");
-        sources.put("Age", "patients.anchor_age");
-        sources.put("Weight", "omr (Weight (Lbs), latest)");
-        sources.put("Encounter ID", "admissions.hadm_id");
-        sources.put("Patient Number", "admissions.subject_id");
-        sources.put("Admission Type", "admissions.admission_type");
-        sources.put("Admission Source", "admissions.admission_location");
-        sources.put("Discharge Disposition", "admissions.discharge_location");
-        sources.put("Time in Hospital", "admissions.admittime/dischtime");
-        sources.put("Payer Code", "admissions.insurance");
-        sources.put("Medical Specialty", "services.curr_service");
-        sources.put("Num Lab Procedures", "labevents (count per encounter)");
-        sources.put("Num Procedures", "procedures_icd (count per encounter)");
-        sources.put("Num Medications", "prescriptions (distinct drugs per encounter)");
-        sources.put("Number Diagnoses", "diagnoses_icd (count per encounter)");
-        sources.put("Number Outpatient", "admissions (observation stays, prior year)");
-        sources.put("Number Emergency", "admissions (emergency stays, prior year)");
-        sources.put("Number Inpatient", "admissions (prior year)");
-        sources.put("Diag 1", "diagnoses_icd (seq_num 1)");
-        sources.put("Diag 2", "diagnoses_icd (seq_num 2)");
-        sources.put("Diag 3", "diagnoses_icd (seq_num 3)");
-        sources.put("A1C Result", "labevents (itemid 50852)");
-        sources.put("Max Glu Serum", "labevents (itemid 50931/50809)");
-        for (String agent : List.of("Metformin", "Repaglinide", "Nateglinide", "Chlorpropamide",
-                "Glimepiride", "Acetohexamide", "Glipizide", "Glyburide", "Tolbutamide",
-                "Pioglitazone", "Rosiglitazone", "Acarbose", "Miglitol", "Troglitazone",
-                "Tolazamide", "Examide", "Citoglipton", "Insulin", "Glyburide-Metformin",
-                "Glipizide-Metformin", "Glimepiride-Pioglitazone", "Metformin-Rosiglitazone",
-                "Metformin-Pioglitazone")) {
-            sources.put(agent, "prescriptions.drug");
+    /**
+     * The {@code mimic} auto-subscribe group is configured for {@code %dev} only —
+     * activating it in {@code %test} would make every test that subscribes to all
+     * groups import the whole demo database — so this profile supplies it. OIDC
+     * and the startup global websocket are disabled so the evaluation boots
+     * self-contained and stays CI-reproducible.
+     */
+    public static class MimicProfile implements QuarkusTestProfile {
+        @Override
+        public Map<String, String> getConfigOverrides() {
+            return Map.ofEntries(
+                    Map.entry("quarkus.oidc.enabled", "false"),
+                    Map.entry("flnet.global.socket.enabled", "false"),
+                    Map.entry("flnet.auto-subscribe.mimic.global-schema-id",
+                            "bef52fc9-faed-44b4-b3ac-e786b4731bcf"),
+                    Map.entry("flnet.auto-subscribe.mimic.cohort-name", COHORT_NAME),
+                    Map.entry("flnet.auto-subscribe.mimic.etl-data-path", DATA_PATH),
+                    Map.entry("flnet.auto-subscribe.mimic.connector-path", CONNECTOR_PATH),
+                    Map.entry("flnet.auto-subscribe.mimic.add-for-user", "test"),
+                    Map.entry("flnet.auto-subscribe.mimic.query-sample-threshold", "25"),
+                    Map.entry("flnet.auto-subscribe.mimic.enabled-file-watching", "false"));
         }
-        sources.put("Change", "prescriptions (derived)");
-        sources.put("Diabetes Med", "prescriptions (derived)");
-        sources.put("Readmitted", "admissions (derived)");
-        return sources;
     }
 }

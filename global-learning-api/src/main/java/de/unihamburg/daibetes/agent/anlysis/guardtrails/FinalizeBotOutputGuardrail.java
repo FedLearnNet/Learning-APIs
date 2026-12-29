@@ -29,6 +29,48 @@ public class FinalizeBotOutputGuardrail implements OutputGuardrail {
             Pattern.CASE_INSENSITIVE
     );
 
+    private static boolean containsForbiddenPlaceholderId(String text) {
+        String upper = text.toUpperCase(Locale.ROOT);
+        for (String forbidden : FORBIDDEN_PLACEHOLDER_IDS) {
+            if (upper.contains(forbidden)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean containsMalformedActionLink(String text) {
+        if (!text.contains("app-action")) {
+            return false;
+        }
+
+        Matcher matcher = ACTION_LINK_PATTERN.matcher(text);
+        int validMatches = 0;
+        while (matcher.find()) {
+            validMatches++;
+        }
+
+        long rawAppActionCount = countOccurrencesIgnoreCase(text, "app-action");
+        return rawAppActionCount > 0 && validMatches == 0;
+    }
+
+    private static long countOccurrencesIgnoreCase(String text, String needle) {
+        String lowerText = text.toLowerCase(Locale.ROOT);
+        String lowerNeedle = needle.toLowerCase(Locale.ROOT);
+
+        long count = 0;
+        int idx = 0;
+        while ((idx = lowerText.indexOf(lowerNeedle, idx)) != -1) {
+            count++;
+            idx += lowerNeedle.length();
+        }
+        return count;
+    }
+
+    private static String normalize(String value) {
+        return value == null ? "" : value.trim().toUpperCase(Locale.ROOT);
+    }
+
     @Override
     public OutputGuardrailResult validate(AiMessage responseFromLLM) {
         String text = responseFromLLM == null ? null : responseFromLLM.text();
@@ -80,47 +122,5 @@ public class FinalizeBotOutputGuardrail implements OutputGuardrail {
         }
 
         return success();
-    }
-
-    private static boolean containsForbiddenPlaceholderId(String text) {
-        String upper = text.toUpperCase(Locale.ROOT);
-        for (String forbidden : FORBIDDEN_PLACEHOLDER_IDS) {
-            if (upper.contains(forbidden)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private static boolean containsMalformedActionLink(String text) {
-        if (!text.contains("app-action")) {
-            return false;
-        }
-
-        Matcher matcher = ACTION_LINK_PATTERN.matcher(text);
-        int validMatches = 0;
-        while (matcher.find()) {
-            validMatches++;
-        }
-
-        long rawAppActionCount = countOccurrencesIgnoreCase(text, "app-action");
-        return rawAppActionCount > 0 && validMatches == 0;
-    }
-
-    private static long countOccurrencesIgnoreCase(String text, String needle) {
-        String lowerText = text.toLowerCase(Locale.ROOT);
-        String lowerNeedle = needle.toLowerCase(Locale.ROOT);
-
-        long count = 0;
-        int idx = 0;
-        while ((idx = lowerText.indexOf(lowerNeedle, idx)) != -1) {
-            count++;
-            idx += lowerNeedle.length();
-        }
-        return count;
-    }
-
-    private static String normalize(String value) {
-        return value == null ? "" : value.trim().toUpperCase(Locale.ROOT);
     }
 }

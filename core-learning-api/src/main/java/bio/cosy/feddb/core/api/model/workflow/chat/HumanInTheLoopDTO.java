@@ -20,19 +20,14 @@ public class HumanInTheLoopDTO {
     private List<String> options;
 
     public HumanInTheLoopDTO(String message) {
-        this.question = message;
-        this.timestamp = new Date();
+        this(message, null, new Date(), HumanInTheLoopType.TEXT, null);
     }
 
     public HumanInTheLoopDTO(String question, HumanInTheLoopType type, List<String> options) {
-        this(question);
-        this.type = type;
-        this.options = options;
+        this(question, null, new Date(), type, options);
     }
 
     public HumanInTheLoopDTO(String question, String answer) {
-        this.question = question;
-        this.answer = answer;
-        this.timestamp = new Date();
+        this(question, answer, new Date(), HumanInTheLoopType.TEXT, null);
     }
 }

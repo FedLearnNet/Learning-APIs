@@ -32,12 +32,12 @@ public class ToolEndpointSecurityPolicy extends BaseToolEndpointSecurityPolicy {
             put(Scope.PIPELINE_RUN, "/pipeline/([^/]+)/summary")
     );
 
+    static Optional<RequestGrant> match(String method, String path, String upgrade) {
+        return BaseToolEndpointSecurityPolicy.match(RULES, method, path, upgrade);
+    }
+
     @Override
     protected List<Rule> rules() {
         return RULES;
-    }
-
-    static Optional<RequestGrant> match(String method, String path, String upgrade) {
-        return BaseToolEndpointSecurityPolicy.match(RULES, method, path, upgrade);
     }
 }

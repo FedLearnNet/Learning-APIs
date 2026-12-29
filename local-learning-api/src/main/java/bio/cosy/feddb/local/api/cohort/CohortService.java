@@ -1,8 +1,6 @@
 package bio.cosy.feddb.local.api.cohort;
 
 import bio.cosy.feddb.core.api.file.FileDTO;
-import org.jboss.resteasy.reactive.RestForm;
-import org.jboss.resteasy.reactive.multipart.FileUpload;
 import bio.cosy.feddb.local.api.cohort.member.CohortAvailableUserDTO;
 import bio.cosy.feddb.local.api.cohort.member.CohortMemberCreateDTO;
 import bio.cosy.feddb.local.api.cohort.member.CohortMemberDTO;
@@ -18,6 +16,8 @@ import org.eclipse.microprofile.openapi.annotations.enums.ParameterIn;
 import org.eclipse.microprofile.openapi.annotations.parameters.Parameter;
 import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
 import org.eclipse.microprofile.openapi.annotations.tags.Tag;
+import org.jboss.resteasy.reactive.RestForm;
+import org.jboss.resteasy.reactive.multipart.FileUpload;
 
 import java.util.List;
 

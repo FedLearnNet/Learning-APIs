@@ -1,8 +1,5 @@
 package bio.cosy.feddb.core.rest;
 
-import de.unihamburg.daibetes.api.store.rating.StoreRatingRatingService;
-import io.quarkus.test.common.http.TestHTTPEndpoint;
-import io.quarkus.test.junit.QuarkusTest;
 import jakarta.transaction.Transactional;
 
 //@QuarkusTest

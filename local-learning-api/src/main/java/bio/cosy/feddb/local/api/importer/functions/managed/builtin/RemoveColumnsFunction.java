@@ -12,6 +12,16 @@ import java.util.Map;
 @ApplicationScoped
 public class RemoveColumnsFunction extends AbstractManagedFunction {
 
+    private static List<String> columnsOf(String column) {
+        if (column == null || column.isBlank()) {
+            return List.of();
+        }
+        return Arrays.stream(column.split(","))
+                .map(String::trim)
+                .filter(name -> !name.isEmpty())
+                .toList();
+    }
+
     @Override
     public String methodName() {
         return "Remove Columns";
@@ -62,15 +72,5 @@ public class RemoveColumnsFunction extends AbstractManagedFunction {
                     transformerId, runId);
         }
         return rows;
-    }
-
-    private static List<String> columnsOf(String column) {
-        if (column == null || column.isBlank()) {
-            return List.of();
-        }
-        return Arrays.stream(column.split(","))
-                .map(String::trim)
-                .filter(name -> !name.isEmpty())
-                .toList();
     }
 }

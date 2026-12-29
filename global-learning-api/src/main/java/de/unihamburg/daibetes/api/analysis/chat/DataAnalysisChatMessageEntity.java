@@ -1,7 +1,6 @@
 package de.unihamburg.daibetes.api.analysis.chat;
 
 import bio.cosy.feddb.core.api.model.chat.ToolDTO;
-import bio.cosy.feddb.core.api.model.workflow.chat.HumanInTheLoopDTO;
 import bio.cosy.feddb.core.api.model.workflow.chat.ReasoningDTO;
 import bio.cosy.feddb.core.api.model.workflow.chat.UiActionDTO;
 import bio.cosy.feddb.core.base.BaseEntity;

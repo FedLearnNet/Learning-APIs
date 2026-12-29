@@ -13,11 +13,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
 
 @ApplicationScoped
 public class ExecutionQueueBO {
@@ -38,6 +34,20 @@ public class ExecutionQueueBO {
 
     @Inject
     ExecutionEventPublisher publisher;
+
+    private static List<Long> idsOf(List<ExecutionRunEntity> runs) {
+        return runs.stream().map(ExecutionRunEntity::getId).toList();
+    }
+
+    private static int priorityOf(ExecutionRunEntity run) {
+        if (run.getMode() == ExecutionMode.FEDERATED) {
+            return 0;
+        }
+        if (run.getMode() == ExecutionMode.TRE) {
+            return 1;
+        }
+        return 2;
+    }
 
     public boolean admits(ExecutionAttemptEntity attempt) {
         ExecutionRunEntity run = attempt.getStep().getRun();
@@ -102,20 +112,6 @@ public class ExecutionQueueBO {
 
     private Set<Long> startedOf(List<ExecutionRunEntity> open) {
         return new HashSet<>(attemptAO.listStartedRunIds(idsOf(open)));
-    }
-
-    private static List<Long> idsOf(List<ExecutionRunEntity> runs) {
-        return runs.stream().map(ExecutionRunEntity::getId).toList();
-    }
-
-    private static int priorityOf(ExecutionRunEntity run) {
-        if (run.getMode() == ExecutionMode.FEDERATED) {
-            return 0;
-        }
-        if (run.getMode() == ExecutionMode.TRE) {
-            return 1;
-        }
-        return 2;
     }
 
     private boolean enabled() {

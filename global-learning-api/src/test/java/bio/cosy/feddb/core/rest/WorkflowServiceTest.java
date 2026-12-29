@@ -2,6 +2,7 @@ package bio.cosy.feddb.core.rest;
 
 import bio.cosy.feddb.core.api.workflow.WorkflowCreateDTO;
 import bio.cosy.feddb.core.api.workflow.WorkflowDTO;
+import bio.cosy.feddb.core.rest.helper.RestAssuredConfigUtil;
 import de.unihamburg.daibetes.api.workflow.WorkflowService;
 import io.quarkus.test.common.http.TestHTTPEndpoint;
 import io.quarkus.test.junit.QuarkusTest;
@@ -9,6 +10,7 @@ import io.quarkus.test.security.TestSecurity;
 import io.restassured.http.ContentType;
 import jakarta.transaction.Transactional;
 import org.instancio.Instancio;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -23,6 +25,11 @@ import static org.instancio.Select.field;
 @Transactional
 @TestHTTPEndpoint(WorkflowService.class)
 public class WorkflowServiceTest {
+
+    @BeforeAll
+    public static void setup() {
+        RestAssuredConfigUtil.initMapper();
+    }
 
     //TODO
    /* @Test

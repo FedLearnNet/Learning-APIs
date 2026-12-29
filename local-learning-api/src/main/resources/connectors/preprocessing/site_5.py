@@ -24,30 +24,29 @@ SPEC = SiteSpec(
           "heterogeneous missing-value sentinels)",
     delimiter=",",
     columns=[
-        # Lower-cased + whitespace-padded labels -> reversed by trim+title-case.
-        ColumnPlan("gender", "Gender", [CaseMangle()]),
-        ColumnPlan("A1Cresult", "A1Cresult", [CaseMangle()]),
-        ColumnPlan("max_glu_serum", "max_glu_serum", [CaseMangle()]),
-        ColumnPlan("change", "change", [CaseMangle()]),
-        ColumnPlan("diabetesMed", "diabetesMed", [CaseMangle()]),
-        # Compact comparator tokens spaced out -> reversed by stripping whitespace.
-        ColumnPlan("readmitted", "readmitted", [InnerSpaces()]),
-        # Race keeps its (camel-case) spelling but is whitespace-padded; missing is
-        # one of several sentinels -> normalise-missing then trim.
-        ColumnPlan("race", "race", [PadWithMissing(["NULL", "N/A"])]),
-        # Distinct missing sentinels per administrative column.
-        ColumnPlan("weight", "weight", [Sentinel(["-99"])]),
-        ColumnPlan("payer_code", "payer_code", [Sentinel(["NULL"])]),
-        ColumnPlan("medical_specialty", "medical_specialty", [Sentinel(["unknown"])]),
-    ] + [
-        ColumnPlan(col, col, [CaseMangle()])
-        for col in MEDICATION_COLUMNS
-    ],
+                # Lower-cased + whitespace-padded labels -> reversed by trim+title-case.
+                ColumnPlan("gender", "Gender", [CaseMangle()]),
+                ColumnPlan("A1Cresult", "A1Cresult", [CaseMangle()]),
+                ColumnPlan("max_glu_serum", "max_glu_serum", [CaseMangle()]),
+                ColumnPlan("change", "change", [CaseMangle()]),
+                ColumnPlan("diabetesMed", "diabetesMed", [CaseMangle()]),
+                # Compact comparator tokens spaced out -> reversed by stripping whitespace.
+                ColumnPlan("readmitted", "readmitted", [InnerSpaces()]),
+                # Race keeps its (camel-case) spelling but is whitespace-padded; missing is
+                # one of several sentinels -> normalise-missing then trim.
+                ColumnPlan("race", "race", [PadWithMissing(["NULL", "N/A"])]),
+                # Distinct missing sentinels per administrative column.
+                ColumnPlan("weight", "weight", [Sentinel(["-99"])]),
+                ColumnPlan("payer_code", "payer_code", [Sentinel(["NULL"])]),
+                ColumnPlan("medical_specialty", "medical_specialty", [Sentinel(["unknown"])]),
+            ] + [
+                ColumnPlan(col, col, [CaseMangle()])
+                for col in MEDICATION_COLUMNS
+            ],
     # Row-level: split the age band into low/high boundary columns; the connector
     # rejoins them with the Merge Columns row built-in.
     row_ops=[SplitColumn("age", ["age_low", "age_high"], "-")],
 )
-
 
 if __name__ == "__main__":
     manifest = emit(SPEC)

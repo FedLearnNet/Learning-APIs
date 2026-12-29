@@ -8,6 +8,10 @@ import java.util.Optional;
 
 @ApplicationScoped
 public class CohortAO implements PanacheRepository<CohortEntity> {
+    private static String normalizeName(String name) {
+        return name == null ? "" : name.trim().toLowerCase();
+    }
+
     public Optional<CohortEntity> findByName(String name) {
         // The name is unique, so we can use findFirst and treat it as an ID
         return find("name", name).firstResultOptional();
@@ -27,9 +31,5 @@ public class CohortAO implements PanacheRepository<CohortEntity> {
 
     public Optional<CohortEntity> findByTreSourceId(String treSourceId) {
         return find("treSourceId", treSourceId).firstResultOptional();
-    }
-
-    private static String normalizeName(String name) {
-        return name == null ? "" : name.trim().toLowerCase();
     }
 }

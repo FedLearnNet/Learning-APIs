@@ -12,10 +12,6 @@ import java.util.List;
 
 public interface TransformerWriteFallbackAgent {
 
-    @ConditionalAgent(outputKey = "selectedTransformer", subAgents = {TransformerWriteLoopAgent.class})
-    ConnectorSelectedTransformer write(TableSample selectedData, LocalSchemaNodeDTO schemaNode,
-                                       List<String> selectedColumns, String instructions, String fileValues);
-
     @ActivationCondition(TransformerWriteLoopAgent.class)
     static boolean nothingFits(ConnectorSelectedTransformer selectedTransformer, ConnectorValidationResultDTO validation) {
         return writerEnabled() && (selectedTransformer == null || !selectedTransformer.isFoundTransformer()
@@ -26,4 +22,8 @@ public interface TransformerWriteFallbackAgent {
     private static boolean writerEnabled() {
         return ConfigProvider.getConfig().getOptionalValue("flnet.connector.agent.writer", Boolean.class).orElse(true);
     }
+
+    @ConditionalAgent(outputKey = "selectedTransformer", subAgents = {TransformerWriteLoopAgent.class})
+    ConnectorSelectedTransformer write(TableSample selectedData, LocalSchemaNodeDTO schemaNode,
+                                       List<String> selectedColumns, String instructions, String fileValues);
 }

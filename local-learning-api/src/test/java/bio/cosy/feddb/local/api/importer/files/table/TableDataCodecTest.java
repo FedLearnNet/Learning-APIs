@@ -11,11 +11,17 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 class TableDataCodecTest {
+
+    private static Map<String, Object> row(Object... keysAndValues) {
+        Map<String, Object> row = new LinkedHashMap<>();
+        for (int i = 0; i < keysAndValues.length; i += 2) {
+            row.put((String) keysAndValues[i], keysAndValues[i + 1]);
+        }
+        return row;
+    }
 
     @Test
     void roundTripsRowValuesThroughTheBinaryFormat() throws IOException {
@@ -155,7 +161,9 @@ class TableDataCodecTest {
         assertEquals("null", TableDataCodec.extractColumn(payload, layout, "absent"));
     }
 
-    /** A row missing a layout column keeps decoding, with that column reading as absent. */
+    /**
+     * A row missing a layout column keeps decoding, with that column reading as absent.
+     */
     @Test
     void keepsMissingLayoutColumnsReadableAsNull() throws IOException {
         List<String> layout = List.of("pid", "age");
@@ -169,13 +177,5 @@ class TableDataCodecTest {
             assertEquals("P1", decoded.get("pid"));
             assertNull(decoded.get("age"));
         }
-    }
-
-    private static Map<String, Object> row(Object... keysAndValues) {
-        Map<String, Object> row = new LinkedHashMap<>();
-        for (int i = 0; i < keysAndValues.length; i += 2) {
-            row.put((String) keysAndValues[i], keysAndValues[i + 1]);
-        }
-        return row;
     }
 }

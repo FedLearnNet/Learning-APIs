@@ -5,13 +5,19 @@ import io.vertx.core.http.HttpServerRequest;
 import io.vertx.ext.web.RoutingContext;
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 class ToolApiKeyAuthenticationMechanismTest {
+
+    private static RoutingContext contextWithApiKey(String apiKey) {
+        RoutingContext context = mock(RoutingContext.class);
+        HttpServerRequest request = mock(HttpServerRequest.class);
+        when(context.request()).thenReturn(request);
+        when(request.getHeader(ToolApiKeyService.HEADER_NAME)).thenReturn(apiKey);
+        return context;
+    }
 
     @Test
     void authenticatesAValidRunScopedApiKey() {
@@ -37,13 +43,5 @@ class ToolApiKeyAuthenticationMechanismTest {
 
         assertNull(mechanism.authenticate(contextWithApiKey("invalid"), null)
                 .await().indefinitely());
-    }
-
-    private static RoutingContext contextWithApiKey(String apiKey) {
-        RoutingContext context = mock(RoutingContext.class);
-        HttpServerRequest request = mock(HttpServerRequest.class);
-        when(context.request()).thenReturn(request);
-        when(request.getHeader(ToolApiKeyService.HEADER_NAME)).thenReturn(apiKey);
-        return context;
     }
 }

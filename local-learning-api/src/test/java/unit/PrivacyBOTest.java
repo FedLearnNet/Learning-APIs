@@ -12,23 +12,6 @@ import static org.mockito.Mockito.when;
 
 public class PrivacyBOTest {
 
-    @Test
-    void modifyQueryCountKeepsDefaultMinCountAtOneHundred() {
-        PrivacyBO bo = new PrivacyBO();
-
-        Assertions.assertEquals(0L, bo.modifyQueryCount(99L));
-        Assertions.assertEquals(100L, bo.modifyQueryCount(100L));
-    }
-
-    @Test
-    void modifyQueryCountUsesConfiguredMinCount() throws Exception {
-        PrivacyBO bo = new PrivacyBO();
-        injectField(bo, "config", config(25));
-
-        Assertions.assertEquals(0L, bo.modifyQueryCount(24L));
-        Assertions.assertEquals(25L, bo.modifyQueryCount(25L));
-    }
-
     private static FLNetClientConfig config(int minCount) {
         FLNetClientConfig config = mock(FLNetClientConfig.class);
         FLNetClientConfig.PrivacyConfig privacyConfig = mock(FLNetClientConfig.PrivacyConfig.class);
@@ -44,5 +27,22 @@ public class PrivacyBOTest {
         Field field = target.getClass().getDeclaredField(fieldName);
         field.setAccessible(true);
         field.set(target, value);
+    }
+
+    @Test
+    void modifyQueryCountKeepsDefaultMinCountAtOneHundred() {
+        PrivacyBO bo = new PrivacyBO();
+
+        Assertions.assertEquals(0L, bo.modifyQueryCount(99L));
+        Assertions.assertEquals(100L, bo.modifyQueryCount(100L));
+    }
+
+    @Test
+    void modifyQueryCountUsesConfiguredMinCount() throws Exception {
+        PrivacyBO bo = new PrivacyBO();
+        injectField(bo, "config", config(25));
+
+        Assertions.assertEquals(0L, bo.modifyQueryCount(24L));
+        Assertions.assertEquals(25L, bo.modifyQueryCount(25L));
     }
 }

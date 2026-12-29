@@ -17,6 +17,6 @@ public class PreviewResponseDTO {
     private List<PreviewStageDTO> stages;
 
     public PreviewResponseDTO(List<String> jsons) {
-        this.jsons = jsons;
+        this(jsons, null, null);
     }
 }

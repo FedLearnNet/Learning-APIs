@@ -10,7 +10,9 @@ package bio.cosy.feddb.core.api.file.analytics;
 @FunctionalInterface
 public interface RowScanListener {
 
-    /** Reports nothing. */
+    /**
+     * Reports nothing.
+     */
     RowScanListener NONE = (rows, elapsedSeconds, rowsPerSecond) -> {
     };
 

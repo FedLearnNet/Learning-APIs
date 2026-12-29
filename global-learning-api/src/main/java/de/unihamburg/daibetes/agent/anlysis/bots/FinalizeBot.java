@@ -79,7 +79,7 @@ public interface FinalizeBot {
             - Do NOT mention PlanState or its field names.
             - Explicitly state uncertainty when the underlying evidence is incomplete.
             - End the response when the answer is complete.
-
+            
             Answer-shape rules:
             - If the user asks for the first, best, primary, or next recommendation, state exactly one primary choice in the first sentence.
             - If the user asks for recommendation + alternative + uncertainty, include those three elements explicitly and avoid extra roadmap sections.

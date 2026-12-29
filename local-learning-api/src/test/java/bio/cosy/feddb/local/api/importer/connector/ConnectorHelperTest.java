@@ -1,7 +1,7 @@
 package bio.cosy.feddb.local.api.importer.connector;
 
-import bio.cosy.feddb.local.api.importer.files.ConnectorFileUploadInfoDTO;
 import bio.cosy.feddb.local.api.importer.extract.SheetMergeResultDTO;
+import bio.cosy.feddb.local.api.importer.files.ConnectorFileUploadInfoDTO;
 import bio.cosy.feddb.local.api.importer.mapping.ConnectorMappingDTO;
 import bio.cosy.feddb.local.api.importer.mapping.ConnectorValueMappingConfigDTO;
 import bio.cosy.feddb.local.api.importer.transformer.ConnectorTransformerEntity;
@@ -16,6 +16,38 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
 class ConnectorHelperTest {
+
+    private static ConnectorEntity connector(ConnectorMappingDTO... mappings) {
+        ConnectorEntity connector = new ConnectorEntity();
+        connector.setSchemaMapping(new ArrayList<>(List.of(mappings)));
+        connector.setTransformers(new ArrayList<>());
+        return connector;
+    }
+
+    private static ConnectorMappingDTO mapping(String column) {
+        ConnectorMappingDTO mapping = new ConnectorMappingDTO();
+        mapping.setColumn(column);
+        return mapping;
+    }
+
+    private static ConnectorTransformerEntity transformer(
+            int position,
+            Map<String, Object> inputs,
+            Map<String, Object> outputs
+    ) {
+        ConnectorTransformerEntity transformer = new ConnectorTransformerEntity();
+        transformer.setPosition(position);
+        transformer.setInputMapping(inputs);
+        transformer.setReturnMapping(outputs);
+        return transformer;
+    }
+
+    private static ConnectorFileUploadInfoDTO table(String sheet, String... columns) {
+        ConnectorFileUploadInfoDTO info = new ConnectorFileUploadInfoDTO();
+        info.setSheet(sheet);
+        info.setColumns(new ArrayList<>(List.of(columns)));
+        return info;
+    }
 
     @Test
     void includesEveryColumnReadByMapping() {
@@ -123,37 +155,5 @@ class ConnectorHelperTest {
                 List.of("onlytable::value"),
                 ConnectorHelper.filterOurUnsuedColumns(
                         connector, List.of(table("only_table", "value"))));
-    }
-
-    private static ConnectorEntity connector(ConnectorMappingDTO... mappings) {
-        ConnectorEntity connector = new ConnectorEntity();
-        connector.setSchemaMapping(new ArrayList<>(List.of(mappings)));
-        connector.setTransformers(new ArrayList<>());
-        return connector;
-    }
-
-    private static ConnectorMappingDTO mapping(String column) {
-        ConnectorMappingDTO mapping = new ConnectorMappingDTO();
-        mapping.setColumn(column);
-        return mapping;
-    }
-
-    private static ConnectorTransformerEntity transformer(
-            int position,
-            Map<String, Object> inputs,
-            Map<String, Object> outputs
-    ) {
-        ConnectorTransformerEntity transformer = new ConnectorTransformerEntity();
-        transformer.setPosition(position);
-        transformer.setInputMapping(inputs);
-        transformer.setReturnMapping(outputs);
-        return transformer;
-    }
-
-    private static ConnectorFileUploadInfoDTO table(String sheet, String... columns) {
-        ConnectorFileUploadInfoDTO info = new ConnectorFileUploadInfoDTO();
-        info.setSheet(sheet);
-        info.setColumns(new ArrayList<>(List.of(columns)));
-        return info;
     }
 }

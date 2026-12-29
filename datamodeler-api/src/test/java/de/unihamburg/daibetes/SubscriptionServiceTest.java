@@ -1,10 +1,10 @@
 package de.unihamburg.daibetes;
 
-import bio.cosy.feddb.core.security.Roles;
-import io.quarkus.test.security.TestSecurity;
 import bio.cosy.feddb.core.api.datamodler.schema.SchemaNodeDTO;
 import bio.cosy.feddb.core.api.datamodler.schema.SchemaNodeType;
+import bio.cosy.feddb.core.security.Roles;
 import io.quarkus.test.junit.QuarkusTest;
+import io.quarkus.test.security.TestSecurity;
 import io.restassured.http.ContentType;
 import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Order;
@@ -14,11 +14,7 @@ import org.junit.jupiter.api.TestMethodOrder;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
-import java.util.concurrent.TimeUnit;
+import java.util.concurrent.*;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;

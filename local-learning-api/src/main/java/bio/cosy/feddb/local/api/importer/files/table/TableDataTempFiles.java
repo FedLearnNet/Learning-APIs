@@ -20,7 +20,9 @@ public final class TableDataTempFiles {
     private TableDataTempFiles() {
     }
 
-    /** The configured base directory, or {@code null} to use the JVM's temp directory. */
+    /**
+     * The configured base directory, or {@code null} to use the JVM's temp directory.
+     */
     public static Path baseDirectory(FLNetClientConfig config) {
         return config == null ? null : config.connector().etlWorkDirectory()
                 .filter(directory -> !directory.isBlank())
@@ -28,7 +30,9 @@ public final class TableDataTempFiles {
                 .orElse(null);
     }
 
-    /** A fresh directory for one step's temporary files. */
+    /**
+     * A fresh directory for one step's temporary files.
+     */
     public static Path createWorkDirectory(FLNetClientConfig config, String prefix) throws IOException {
         Path base = baseDirectory(config);
         if (base == null) {

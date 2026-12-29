@@ -46,7 +46,9 @@ public class ReuploadValidationBO {
                 tables);
     }
 
-    /** Validates the already-filtered source columns on which the connector depends. */
+    /**
+     * Validates the already-filtered source columns on which the connector depends.
+     */
     public ConnectorFilesReuploadErrorDTO validateUsedColumns(
             List<String> storedColumns,
             List<String> newColumns

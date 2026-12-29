@@ -16,12 +16,7 @@ import jakarta.inject.Inject;
 import jakarta.ws.rs.NotFoundException;
 
 import java.io.File;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 
 @ApplicationScoped
 public class FileAnalysisBO {
@@ -39,6 +34,69 @@ public class FileAnalysisBO {
     public FileAnalysisBO(TabularFileReaderBO fileHandlerBO) {
         this();
         this.fileHandlerBO = fileHandlerBO;
+    }
+
+    /**
+     * File name and size for the phase logs, so every line names the file it belongs to.
+     */
+    private static String fileLabel(File file) {
+        return file == null
+                ? "unknown file"
+                : String.format("%s (%d bytes)", file.getName(), file.length());
+    }
+
+    private static Set<String> findDuplicateColumnNamesAcrossSheets(Map<String, TableData> sheets) {
+        Map<String, List<String>> columnsBySheet = new LinkedHashMap<>();
+        sheets.forEach((sheet, tableData) -> columnsBySheet.put(
+                sheet, tableData == null ? List.of() : tableData.getColumns()));
+        return ColumnNames.duplicatesAcross(columnsBySheet);
+    }
+
+    /**
+     * Qualifies the columns a table shares with another one, so the file's columns stay distinct.
+     */
+    private static TableData renameDuplicateColumns(
+            TableData tableData,
+            String sheetName,
+            Set<String> duplicateColumns
+    ) {
+        if (tableData == null || tableData.getColumns() == null
+                || tableData.getColumns().stream().noneMatch(duplicateColumns::contains)) {
+            return tableData;
+        }
+        List<String> columns = tableData.getColumns();
+        List<String> renamedColumns = columns.stream()
+                .map(column -> rename(column, sheetName, duplicateColumns))
+                .toList();
+        List<Map<String, Object>> renamedRows;
+        try (var rows = tableData.streamRows()) {
+            renamedRows = rows.map(row -> renameRow(row, columns, renamedColumns)).toList();
+        }
+        List<ColumnProfile> profiles = tableData.getColumnProfiles() == null
+                ? null
+                : tableData.getColumnProfiles().stream()
+                .map(profile -> profile.withName(rename(profile.getName(), sheetName, duplicateColumns)))
+                .toList();
+        return new TableData(renamedColumns, renamedRows, profiles);
+    }
+
+    private static String rename(String column, String sheetName, Set<String> duplicateColumns) {
+        return duplicateColumns.contains(column) ? ColumnNames.qualify(sheetName, column) : column;
+    }
+
+    private static Map<String, Object> renameRow(
+            Map<String, Object> row,
+            List<String> columns,
+            List<String> renamedColumns
+    ) {
+        if (row == null) {
+            return null;
+        }
+        Map<String, Object> result = new LinkedHashMap<>();
+        for (int index = 0; index < columns.size(); index++) {
+            result.put(renamedColumns.get(index), row.get(columns.get(index)));
+        }
+        return result;
     }
 
     /**
@@ -85,8 +143,8 @@ public class FileAnalysisBO {
                             + "and for archives that the entries are delimited text files.",
                     file == null ? "unknown" : file.getName(),
                     file == null ? 0L : file.length(),
-                    spec.settings() == null || spec.settings().getFileType() == null
-                            ? "unknown" : spec.settings().getFileType()));
+                    spec.getSettings() == null || spec.getSettings().getFileType() == null
+                            ? "unknown" : spec.getSettings().getFileType()));
         }
 
         // Each table reported itself as it was read, statistics and all; what is left is the sample.
@@ -160,64 +218,5 @@ public class FileAnalysisBO {
             }
         });
         return List.copyOf(result);
-    }
-
-    /** File name and size for the phase logs, so every line names the file it belongs to. */
-    private static String fileLabel(File file) {
-        return file == null
-                ? "unknown file"
-                : String.format("%s (%d bytes)", file.getName(), file.length());
-    }
-
-    private static Set<String> findDuplicateColumnNamesAcrossSheets(Map<String, TableData> sheets) {
-        Map<String, List<String>> columnsBySheet = new LinkedHashMap<>();
-        sheets.forEach((sheet, tableData) -> columnsBySheet.put(
-                sheet, tableData == null ? List.of() : tableData.getColumns()));
-        return ColumnNames.duplicatesAcross(columnsBySheet);
-    }
-
-    /** Qualifies the columns a table shares with another one, so the file's columns stay distinct. */
-    private static TableData renameDuplicateColumns(
-            TableData tableData,
-            String sheetName,
-            Set<String> duplicateColumns
-    ) {
-        if (tableData == null || tableData.getColumns() == null
-                || tableData.getColumns().stream().noneMatch(duplicateColumns::contains)) {
-            return tableData;
-        }
-        List<String> columns = tableData.getColumns();
-        List<String> renamedColumns = columns.stream()
-                .map(column -> rename(column, sheetName, duplicateColumns))
-                .toList();
-        List<Map<String, Object>> renamedRows;
-        try (var rows = tableData.streamRows()) {
-            renamedRows = rows.map(row -> renameRow(row, columns, renamedColumns)).toList();
-        }
-        List<ColumnProfile> profiles = tableData.getColumnProfiles() == null
-                ? null
-                : tableData.getColumnProfiles().stream()
-                .map(profile -> profile.withName(rename(profile.name(), sheetName, duplicateColumns)))
-                .toList();
-        return new TableData(renamedColumns, renamedRows, profiles);
-    }
-
-    private static String rename(String column, String sheetName, Set<String> duplicateColumns) {
-        return duplicateColumns.contains(column) ? ColumnNames.qualify(sheetName, column) : column;
-    }
-
-    private static Map<String, Object> renameRow(
-            Map<String, Object> row,
-            List<String> columns,
-            List<String> renamedColumns
-    ) {
-        if (row == null) {
-            return null;
-        }
-        Map<String, Object> result = new LinkedHashMap<>();
-        for (int index = 0; index < columns.size(); index++) {
-            result.put(renamedColumns.get(index), row.get(columns.get(index)));
-        }
-        return result;
     }
 }

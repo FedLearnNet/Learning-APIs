@@ -8,14 +8,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 
 /**
  * Condenses a long, event-shaped source table into the single value a shared
@@ -170,13 +163,15 @@ public class PatientValueAggregateFunction extends AbstractPatientDerivedValueFu
         return format(result, decimals);
     }
 
-    /** Sorts by the optional order column, keeping the source order for equal or missing keys. */
+    /**
+     * Sorts by the optional order column, keeping the source order for equal or missing keys.
+     */
     private List<Match> ordered(List<Match> matches) {
         List<Match> sorted = new ArrayList<>(matches);
         sorted.sort(Comparator
                 .comparing((Match match) -> BuiltInFunctionSupport.isBlank(match.order())
-                        ? null
-                        : BuiltInFunctionSupport.normalizeCodeKey(match.order()).strip(),
+                                ? null
+                                : BuiltInFunctionSupport.normalizeCodeKey(match.order()).strip(),
                         Comparator.nullsLast(Comparator.naturalOrder()))
                 .thenComparingInt(Match::index));
         return sorted;

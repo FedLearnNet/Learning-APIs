@@ -30,29 +30,11 @@ class SheetStatisticsTest {
     private static final int ROWS_PER_SHEET = 250;
     private static final int PREVIEW_ROWS = 10;
 
-    @Test
-    void profilesCoverTheWholeFileRatherThanThePreview() throws Exception {
-        Path archive = archiveWithTwoTables();
-        FileAnalysisBO analysisBO = createAnalysisBO();
-
-        FileAnalysis analysis = analysisBO.analyze(archive.toFile(),
-                TableReadSpec.forAnalysis(zipSettings(), PREVIEW_ROWS, true, true), null, PREVIEW_ROWS);
-
-        assertEquals(2, analysis.uploadInfo().size());
-
-        for (ConnectorFileUploadInfoDTO info : analysis.uploadInfo()) {
-            assertTrue(info.getColumnProfiles().stream()
-                            .allMatch(profile -> profile.count() == ROWS_PER_SHEET),
-                    "statistics for " + info.getSheet() + " should cover all " + ROWS_PER_SHEET
-                            + " rows, got " + profileText(info));
-        }
-    }
-
     private static List<String> profileText(ConnectorFileUploadInfoDTO info) {
         List<String> text = new ArrayList<>();
         for (ColumnProfile profile : info.getColumnProfiles()) {
-            text.add(profile.name() + ":" + profile.type() + ":" + profile.count()
-                    + ":" + profile.missing() + ":" + profile.uniqueValues());
+            text.add(profile.getName() + ":" + profile.getType() + ":" + profile.getCount()
+                    + ":" + profile.getMissing() + ":" + profile.getUniqueValues());
         }
         return text;
     }
@@ -97,5 +79,23 @@ class SheetStatisticsTest {
 
     private static FileAnalysisBO createAnalysisBO() {
         return new FileAnalysisBO(TestReaders.reader());
+    }
+
+    @Test
+    void profilesCoverTheWholeFileRatherThanThePreview() throws Exception {
+        Path archive = archiveWithTwoTables();
+        FileAnalysisBO analysisBO = createAnalysisBO();
+
+        FileAnalysis analysis = analysisBO.analyze(archive.toFile(),
+                TableReadSpec.forAnalysis(zipSettings(), PREVIEW_ROWS, true, true), null, PREVIEW_ROWS);
+
+        assertEquals(2, analysis.getUploadInfo().size());
+
+        for (ConnectorFileUploadInfoDTO info : analysis.getUploadInfo()) {
+            assertTrue(info.getColumnProfiles().stream()
+                            .allMatch(profile -> profile.getCount() == ROWS_PER_SHEET),
+                    "statistics for " + info.getSheet() + " should cover all " + ROWS_PER_SHEET
+                            + " rows, got " + profileText(info));
+        }
     }
 }
