@@ -79,13 +79,4 @@ class FlowerRunEndBOTest {
 
         verify(bo.executionRunBO, never()).sendToApp(anyLong(), any());
     }
-
-    @Test
-    void ignoresAnIncompleteMessage() {
-        attempt(NODE, 11L, RunStatusTypes.RUNNING);
-
-        bo.forwardEndTransactional(new FlowerRunEndedDTO(EXPERIMENT, null));
-
-        verify(bo.executionRunBO, never()).sendToApp(anyLong(), any());
-    }
 }

@@ -14,7 +14,7 @@ public class FlowerRunTimeoutScheduler {
     FlowerRunTimeoutBO timeoutBO;
 
     // Not at once after a start: the clinics reconnect first, or they would miss the stop of a training.
-    @Scheduled(every = "${flnet.federated-learning.flower.max-run-duration-check-every:10m}", delayed = "2m",
+    @Scheduled(every = "${flnet.federated-learning.flower.max-training-duration-check-every:10m}", delayed = "2m",
             concurrentExecution = Scheduled.ConcurrentExecution.SKIP)
     void stopOverdueTrainings() {
         try {

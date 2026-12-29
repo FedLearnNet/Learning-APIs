@@ -46,7 +46,7 @@ public class FederatedLearningCleanupBO extends LearningCleanupBO {
         if (federation == null || federation.getConfig() == null || Boolean.TRUE.equals(federation.getRelayStopped())) {
             return;
         }
-        if (federation.getConfig().getFlowerRunId() != null) {
+        if (federation.getConfig().getFlower().getRunId() != null) {
             closeFlowerRun(federation);
             return;
         }
@@ -72,7 +72,7 @@ public class FederatedLearningCleanupBO extends LearningCleanupBO {
     }
 
     private void closeFlowerRun(final ExecutionFederationEntity federation) {
-        String runId = federation.getConfig().getFlowerRunId();
+        String runId = federation.getConfig().getFlower().getRunId();
         try (Response response = controllerFlowerService.close(runId)) {
             federation.setRelayStopped(true);
             Log.infof("Closed Flower run %s on the controller (%d)", runId, response.getStatus());

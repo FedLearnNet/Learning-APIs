@@ -1,8 +1,8 @@
 package bio.cosy.feddb.core.execution.run.dto;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import lombok.Data;
-import lombok.ToString;
 
 import java.util.List;
 
@@ -33,19 +33,7 @@ public class FederatedRunConfigDTO {
     private Integer maxPolls;
     private Boolean useContainerizedController;
 
-    // Flower, a clinic only: the step's Flower run at the relay. The clinic's controller passes the run's requests on to
-    // the relay's Flower address of its own configuration.
-    private String flowerRunId;
-
-    // Flower, a clinic only: what its SuperNode connects to, the run's listener on the clinic's controller (host:port).
-    private String superlinkAddress;
-
-    // Flower: the certificate (PEM) the SuperNode trusts, the controller's for the run; for the platform's
-    // aggregator the CA generated for the step.
-    private String caCertificate;
-
-    // Flower, the platform's aggregator only: the SuperLink's certificate, signed by the CA, and its private key (PEM).
-    private String superlinkCertificate;
-    @ToString.Exclude
-    private String superlinkPrivateKey;
+    // Flower only; its fields are top-level in the JSON.
+    @JsonUnwrapped
+    private FlowerRunConfigDTO flower = new FlowerRunConfigDTO();
 }

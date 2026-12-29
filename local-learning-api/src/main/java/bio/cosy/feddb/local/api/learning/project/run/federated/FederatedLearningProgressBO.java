@@ -147,7 +147,7 @@ public class FederatedLearningProgressBO extends LearningProgressBO {
         if (federation == null || federation.getConfig() == null) {
             throw new IllegalStateException("Step " + step.getId() + " has no relay to learn through");
         }
-        if (federation.getConfig().getFlowerRunId() != null) {
+        if (federation.getConfig().getFlower().getRunId() != null) {
             openFlowerRun(federation);
             return;
         }
@@ -170,15 +170,15 @@ public class FederatedLearningProgressBO extends LearningProgressBO {
     private void openFlowerRun(final ExecutionFederationEntity federation) {
         FederatedRunConfigDTO runConfig = federation.getConfig();
         LocalControllerFlowerService.FlowerRunOpenedDTO opened = controllerFlowerService.open(
-                new LocalControllerFlowerService.FlowerRunOpenDTO(runConfig.getFlowerRunId()));
+                new LocalControllerFlowerService.FlowerRunOpenDTO(runConfig.getFlower().getRunId()));
         if (opened == null || opened.host() == null || opened.port() == null || opened.certificate() == null) {
-            throw new IllegalStateException("controller opened no listener for Flower run " + runConfig.getFlowerRunId());
+            throw new IllegalStateException("controller opened no listener for Flower run " + runConfig.getFlower().getRunId());
         }
-        runConfig.setSuperlinkAddress(opened.host() + ":" + opened.port());
-        runConfig.setCaCertificate(opened.certificate());
+        runConfig.getFlower().setSuperlinkAddress(opened.host() + ":" + opened.port());
+        runConfig.getFlower().setCaCertificate(opened.certificate());
         federation.setConfig(runConfig);
-        Log.infof("Flower run %s of step %d listens on the controller at %s", runConfig.getFlowerRunId(),
-                federation.getStep().getId(), runConfig.getSuperlinkAddress());
+        Log.infof("Flower run %s of step %d listens on the controller at %s", runConfig.getFlower().getRunId(),
+                federation.getStep().getId(), runConfig.getFlower().getSuperlinkAddress());
     }
 
     private void sendCertRequest(ExecutionFederationEntity federation) {

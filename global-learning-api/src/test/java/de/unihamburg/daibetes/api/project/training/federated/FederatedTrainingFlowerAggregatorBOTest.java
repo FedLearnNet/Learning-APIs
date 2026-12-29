@@ -17,6 +17,9 @@ import de.unihamburg.daibetes.execution.attempt.ExecutionAttemptAO;
 import de.unihamburg.daibetes.execution.attempt.ExecutionAttemptEntity;
 import de.unihamburg.daibetes.execution.step.ExecutionRunStepEntity;
 import de.unihamburg.daibetes.services.GlobalRelayFlowerService;
+import jakarta.transaction.Status;
+import jakarta.transaction.Synchronization;
+import jakarta.transaction.TransactionSynchronizationRegistry;
 import jakarta.ws.rs.core.Response;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -48,6 +51,8 @@ class FederatedTrainingFlowerAggregatorBOTest {
         bo.attemptAO = mock(ExecutionAttemptAO.class);
         bo.events = mock(ExecutionEventPublisher.class);
         bo.relayFlowerService = mock(GlobalRelayFlowerService.class);
+        bo.transactions = mock(TransactionSynchronizationRegistry.class);
+        when(bo.transactions.getTransactionStatus()).thenReturn(Status.STATUS_NO_TRANSACTION);
         return bo;
     }
 
@@ -73,24 +78,24 @@ class FederatedTrainingFlowerAggregatorBOTest {
         return attempt;
     }
 
-    /**
-     * The platform's own attempt runs the SuperLink directly and never joins an FL-Net relay. A
-     * step without stored certificates gets no TLS material, so its SuperLink runs without TLS.
-     */
+    /** A Flower step without certificates cannot start its aggregator: the SuperLink only runs with TLS. */
     @Test
-    void customizeStartupTagsTheStartAsFlowerAggregatorWithoutCertificatesWhenTheStepHasNone() {
+    void customizeStartupRefusesAStepWithoutCertificates() {
+        assertThrows(IllegalStateException.class, () -> flowerAggregatorBO().customizeStartup(
+                attemptOfStep(new ExecutionRunStepEntity()), new StartRunDTO()));
+    }
+
+    /** The aggregator's start is tagged as Flower, one AGGREGATOR participant without inputs. */
+    @Test
+    void customizeStartupTagsTheStartAsFlowerAggregator() {
         StartRunDTO start = new StartRunDTO();
 
-        flowerAggregatorBO().customizeStartup(attemptOfStep(new ExecutionRunStepEntity()), start);
+        flowerAggregatorBO().customizeStartup(attemptOfStep(flowerStep()), start);
 
         assertEquals(CommunicationEngine.FLOWER, start.getCommunicationEngine());
         assertTrue(start.getInputFilePaths().isEmpty());
         assertEquals(1, start.getParticipants().size());
         assertEquals("AGGREGATOR", start.getParticipants().get(0).getRole());
-        assertNull(start.getConfig().getSuperlinkAddress());
-        assertNull(start.getConfig().getCaCertificate());
-        assertNull(start.getConfig().getSuperlinkCertificate());
-        assertNull(start.getConfig().getSuperlinkPrivateKey());
     }
 
     /** The aggregator gets the step's CA certificate, the SuperLink leaf signed by it and the leaf's key. */
@@ -100,17 +105,17 @@ class FederatedTrainingFlowerAggregatorBOTest {
 
         flowerAggregatorBO().customizeStartup(attemptOfStep(flowerStep()), start);
 
-        assertNull(start.getConfig().getSuperlinkAddress());
-        assertEquals("ca-cert-pem", start.getConfig().getCaCertificate());
-        assertEquals("leaf-cert-pem", start.getConfig().getSuperlinkCertificate());
-        assertEquals("leaf-key-pem", start.getConfig().getSuperlinkPrivateKey());
+        assertNull(start.getConfig().getFlower().getSuperlinkAddress());
+        assertEquals("ca-cert-pem", start.getConfig().getFlower().getCaCertificate());
+        assertEquals("leaf-cert-pem", start.getConfig().getFlower().getSuperlinkCertificate());
+        assertEquals("leaf-key-pem", start.getConfig().getFlower().getSuperlinkPrivateKey());
     }
 
     /** The SuperLink's private key must never show up in logs, even when the whole config is logged. */
     @Test
     void theSuperlinkPrivateKeyIsLeftOutOfToString() {
         FederatedRunConfigDTO dto = new FederatedRunConfigDTO();
-        dto.setSuperlinkPrivateKey("leaf-key-pem");
+        dto.getFlower().setSuperlinkPrivateKey("leaf-key-pem");
 
         assertFalse(dto.toString().contains("leaf-key-pem"));
         assertFalse(new FlowerRunCertificates.Material("a", "b", "leaf-key-pem").toString().contains("leaf-key-pem"));
@@ -163,6 +168,22 @@ class FederatedTrainingFlowerAggregatorBOTest {
 
         assertDoesNotThrow(() -> bo.removeRoute(step.getFederation()));
 
+        verify(bo.relayFlowerService).remove("00000000-0000-0000-0000-000000000007");
+    }
+
+    /** Inside a transaction the relay is called once it committed, not while it holds the training's lock. */
+    @Test
+    void removeRouteInATransactionWaitsForTheCommit() {
+        FederatedTrainingFlowerAggregatorBO bo = flowerAggregatorBO();
+        when(bo.transactions.getTransactionStatus()).thenReturn(Status.STATUS_ACTIVE);
+        when(bo.relayFlowerService.remove(anyString())).thenReturn(Response.noContent().build());
+
+        bo.removeRoute(flowerStep().getFederation());
+
+        verify(bo.relayFlowerService, never()).remove(anyString());
+        ArgumentCaptor<Synchronization> afterCommit = ArgumentCaptor.forClass(Synchronization.class);
+        verify(bo.transactions).registerInterposedSynchronization(afterCommit.capture());
+        afterCommit.getValue().afterCompletion(Status.STATUS_COMMITTED);
         verify(bo.relayFlowerService).remove("00000000-0000-0000-0000-000000000007");
     }
 

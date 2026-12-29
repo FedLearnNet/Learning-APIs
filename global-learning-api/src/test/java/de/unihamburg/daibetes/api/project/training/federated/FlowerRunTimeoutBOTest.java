@@ -47,7 +47,7 @@ class FlowerRunTimeoutBOTest {
         bo.experimentAO = mock(ExecutionExperimentAO.class);
         bo.cleanupBO = mock(FederatedTrainingCleanupBO.class);
         bo.events = mock(ExecutionEventPublisher.class);
-        when(bo.config.federatedLearning().flower().maxRunDuration()).thenReturn(Duration.ofDays(7));
+        when(bo.config.federatedLearning().flower().maxTrainingDuration()).thenReturn(Duration.ofDays(7));
         when(bo.runAO.findExperimentIdOptional(RUN_ID)).thenReturn(Optional.of(EXPERIMENT_ID));
         when(bo.experimentAO.findByIdOptional(EXPERIMENT_ID, LockModeType.PESSIMISTIC_WRITE)).thenReturn(Optional.of(experiment));
         when(bo.runAO.findById(RUN_ID)).thenReturn(run);
@@ -69,12 +69,12 @@ class FlowerRunTimeoutBOTest {
         ArgumentCaptor<ExecutionFailure> failure = ArgumentCaptor.forClass(ExecutionFailure.class);
         verify(bo.cleanupBO).stopTraining(eq(experiment), eq(run), eq(ProjectStatus.ERROR), failure.capture());
         assertEquals(FailureCategory.INFRASTRUCTURE, failure.getValue().getCategory());
-        assertEquals("The training took longer than the maximum of 7 days for a training with a Flower tool",
+        assertEquals("The training took longer than the maximum of 10080 minutes for a training with a Flower tool",
                 failure.getValue().getMessage());
     }
 
     @Test
-    void theMaximumIsNamedInHoursOrMinutesWhenItIsNoWholeDay() {
+    void theMaximumIsNamedInMinutes() {
         bo.stopOverdueTransactional(RUN_ID, Duration.ofMinutes(90));
 
         ArgumentCaptor<ExecutionFailure> failure = ArgumentCaptor.forClass(ExecutionFailure.class);

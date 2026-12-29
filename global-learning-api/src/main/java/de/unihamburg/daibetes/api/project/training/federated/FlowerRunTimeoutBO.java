@@ -22,8 +22,8 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Fails a training with a Flower step that runs longer than flnet.federated-learning.flower.max-run-duration, e.g.
- * because a clinic hangs. Such a training keeps every other one with a Flower step from starting.
+ * Fails a training with a Flower step that runs longer than flnet.federated-learning.flower.max-training-duration since
+ * its start, e.g. because a clinic hangs and the aggregator waits for it for ever.
  */
 @ApplicationScoped
 public class FlowerRunTimeoutBO {
@@ -48,7 +48,7 @@ public class FlowerRunTimeoutBO {
 
     /** Stops every training with a Flower step that started more than the maximum duration ago, each on its own. */
     public void stopOverdueTrainings() {
-        Duration maxDuration = config.federatedLearning().flower().maxRunDuration();
+        Duration maxDuration = config.federatedLearning().flower().maxTrainingDuration();
         for (Long runId : listOverdueRunIdsTransactional(Instant.now().minus(maxDuration))) {
             try {
                 stopOverdueTransactional(runId, maxDuration);
@@ -87,21 +87,11 @@ public class FlowerRunTimeoutBO {
         if (run.hasEnded()) {
             return;
         }
-        String message = "The training took longer than the maximum of " + describe(maxDuration)
-                + " for a training with a Flower tool";
+        String message = "The training took longer than the maximum of " + maxDuration.toMinutes()
+                + " minutes for a training with a Flower tool";
         Log.errorf("Training %d: %s, stopping it", runId, message);
         cleanupBO.stopTraining(locked.get(), run, ProjectStatus.ERROR,
                 new ExecutionFailure(FailureCategory.INFRASTRUCTURE, message));
-        run.getSteps().stream().findFirst().ifPresent(step -> events.stepChanged(step.getId()));
-    }
-
-    private static String describe(final Duration duration) {
-        if (duration.toDays() > 0 && duration.equals(Duration.ofDays(duration.toDays()))) {
-            return duration.toDays() + " days";
-        }
-        if (duration.toHours() > 0 && duration.equals(Duration.ofHours(duration.toHours()))) {
-            return duration.toHours() + " hours";
-        }
-        return duration.toMinutes() + " minutes";
+        FederatedTrainingBO.announceChanged(events, run);
     }
 }

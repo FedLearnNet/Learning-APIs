@@ -21,8 +21,8 @@ import java.util.UUID;
 import static org.hamcrest.Matchers.containsString;
 
 /**
- * A workflow with a Flower tool requires the platform as aggregator: only the platform publishes the SuperLink's
- * port for the clinics' SuperNodes.
+ * A workflow with a Flower tool requires the platform as aggregator: the SuperLink runs on the platform, which the
+ * clinics' controllers reach through the relay.
  */
 // Pins platform-aggregator.enabled explicitly: the "platform coordinates a Flower workflow" case needs it, and
 // enabling it does not change the other two cases (checkPlatformIsCoordinatorAllowed only guards the true branch).

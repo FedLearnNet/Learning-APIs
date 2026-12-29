@@ -2,7 +2,8 @@ package de.unihamburg.daibetes.api.project.training.federated;
 
 import bio.cosy.feddb.core.api.socket.FlowerRunEndedDTO;
 import bio.cosy.feddb.core.execution.event.ExecutionEventPublisher;
-import bio.cosy.feddb.core.execution.run.dto.FederatedRunConfigDTO;
+import bio.cosy.feddb.core.execution.helper.AfterCommitTask;
+import bio.cosy.feddb.core.execution.run.dto.FlowerRunConfigDTO;
 import bio.cosy.feddb.core.execution.run.dto.FederatedRunEnricher;
 import bio.cosy.feddb.core.execution.run.dto.StartRunDTO;
 import bio.cosy.feddb.core.execution.run.types.RunStatusTypes;
@@ -14,6 +15,8 @@ import de.unihamburg.daibetes.services.GlobalRelayFlowerService;
 import io.quarkus.logging.Log;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import jakarta.transaction.Status;
+import jakarta.transaction.TransactionSynchronizationRegistry;
 import jakarta.transaction.Transactional;
 import jakarta.ws.rs.core.Response;
 import org.eclipse.microprofile.rest.client.inject.RestClient;
@@ -42,6 +45,9 @@ public class FederatedTrainingFlowerAggregatorBO {
 
     @Inject
     ExecutionEventPublisher events;
+
+    @Inject
+    TransactionSynchronizationRegistry transactions;
 
     @Inject
     @RestClient
@@ -186,6 +192,16 @@ public class FederatedTrainingFlowerAggregatorBO {
             return;
         }
         String runId = flowerRunId(federation.getStep());
+        // Not while the transaction holds the training's lock: the relay call waits for the network.
+        if (transactions.getTransactionStatus() == Status.STATUS_ACTIVE) {
+            transactions.registerInterposedSynchronization(new AfterCommitTask(
+                    "Removal of the relay route of Flower run " + runId, () -> removeRouteNow(runId)));
+        } else {
+            removeRouteNow(runId);
+        }
+    }
+
+    private void removeRouteNow(final String runId) {
         try (Response response = relayFlowerService.remove(runId)) {
             Log.infof("Removed the relay route of Flower run %s (%d)", runId, response.getStatus());
         } catch (RuntimeException e) {
@@ -208,19 +224,19 @@ public class FederatedTrainingFlowerAggregatorBO {
 
     /**
      * The aggregator's run config: the step's certificates generated at step start
-     * (FederatedTrainingSetupBO#flowerClinicSlots): the CA certificate, and the SuperLink's certificate and key.
+     * (FederatedTrainingSetupBO#flowerClinicSlots): the CA certificate, and the SuperLink's certificate and key. The
+     * SuperLink only runs with them.
      */
     public void customizeStartup(ExecutionAttemptEntity attempt, StartRunDTO start) {
-        start.setInputFilePaths(new LinkedHashMap<>());
-        FederatedRunConfigDTO flowerConfig = new FederatedRunConfigDTO();
         ExecutionFederationEntity federation = attempt.getStep().getFederation();
-        if (federation != null && federation.getFlowerCaCertificate() != null) {
-            flowerConfig.setCaCertificate(federation.getFlowerCaCertificate());
-            flowerConfig.setSuperlinkCertificate(federation.getFlowerSuperlinkCertificate());
-            flowerConfig.setSuperlinkPrivateKey(federation.getFlowerSuperlinkPrivateKey());
-        } else {
-            Log.warnf("Step %d has no Flower certificates, its SuperLink runs without TLS", attempt.getStep().getId());
+        if (federation == null || federation.getFlowerCaCertificate() == null) {
+            throw new IllegalStateException("Flower step " + attempt.getStep().getId() + " has no certificates");
         }
+        start.setInputFilePaths(new LinkedHashMap<>());
+        FlowerRunConfigDTO flowerConfig = new FlowerRunConfigDTO();
+        flowerConfig.setCaCertificate(federation.getFlowerCaCertificate());
+        flowerConfig.setSuperlinkCertificate(federation.getFlowerSuperlinkCertificate());
+        flowerConfig.setSuperlinkPrivateKey(federation.getFlowerSuperlinkPrivateKey());
         FederatedRunEnricher.enrichWithFlower(start, true, flowerConfig);
     }
 }

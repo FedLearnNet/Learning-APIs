@@ -163,6 +163,9 @@ services:
     ports:
       - '9160:9140'
       - '9161:9141'
+      # Flower: the proxy the clinics' controllers send to, and the API the Global Learning API routes runs on
+      - '9162:9142'
+      - '9163:9143'
     environment:
       RELAY_TLS_MODE: "off"
       RELAY_MODE: "dev"

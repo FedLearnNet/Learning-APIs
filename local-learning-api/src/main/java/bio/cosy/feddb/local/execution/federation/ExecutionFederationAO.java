@@ -25,7 +25,7 @@ public class ExecutionFederationAO implements PanacheRepository<ExecutionFederat
         // A Flower run has no CSR; its id is in the JSON config.
         return list("step.run.id = ?1 and (relayStopped is null or relayStopped = false)", runId).stream()
                 .filter(federation -> federation.getRelayCsr() != null
-                        || federation.getConfig() != null && federation.getConfig().getFlowerRunId() != null)
+                        || federation.getConfig() != null && federation.getConfig().getFlower().getRunId() != null)
                 .toList();
     }
 

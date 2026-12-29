@@ -9,8 +9,8 @@ import bio.cosy.feddb.core.execution.event.ExecutionEventPublisher;
 import bio.cosy.feddb.core.execution.executor.ExecutionStartDTO;
 import bio.cosy.feddb.core.execution.file.ExecutionFileDirection;
 import bio.cosy.feddb.core.execution.orchestrator.WorkflowOrchestrator;
-import bio.cosy.feddb.core.execution.run.dto.FederatedRunConfigDTO;
 import bio.cosy.feddb.core.execution.run.dto.FederatedRunEnricher;
+import bio.cosy.feddb.core.execution.run.dto.FlowerRunConfigDTO;
 import bio.cosy.feddb.core.execution.run.dto.StartRunDTO;
 import bio.cosy.feddb.core.execution.run.types.RunStatusTypes;
 import bio.cosy.feddb.core.services.orch.dto.StartWorkflowNodeDTO;
@@ -132,12 +132,12 @@ public class LearningSetupBO {
         if (federation == null || federation.getConfig() == null) {
             return;
         }
-        if (federation.getConfig().getFlowerRunId() != null) {
+        if (federation.getConfig().getFlower().getRunId() != null) {
             // Flower: this clinic is always a CLIENT, the platform runs the aggregator. Its SuperNode connects to the
             // run's listener on the controller, opened when the step started (FederatedLearningProgressBO).
-            FederatedRunConfigDTO flower = new FederatedRunConfigDTO();
-            flower.setSuperlinkAddress(federation.getConfig().getSuperlinkAddress());
-            flower.setCaCertificate(federation.getConfig().getCaCertificate());
+            FlowerRunConfigDTO flower = new FlowerRunConfigDTO();
+            flower.setSuperlinkAddress(federation.getConfig().getFlower().getSuperlinkAddress());
+            flower.setCaCertificate(federation.getConfig().getFlower().getCaCertificate());
             if (flower.getSuperlinkAddress() == null) {
                 throw new IllegalStateException("Flower run of step " + step.getId() + " is not open on the controller");
             }

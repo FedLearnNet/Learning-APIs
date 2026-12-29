@@ -46,7 +46,7 @@ public class FederatedLearningRelayInfoDTO {
         config.setMaxNumClients(maxNumClients);
         config.setOrderClientIds(orderClientIds != null ? new ArrayList<>(orderClientIds) : null);
         config.setAppVersion(appVersion != null ? appVersion.name() : null);
-        config.setFlowerRunId(flowerRunId);
+        config.getFlower().setRunId(flowerRunId);
         return config;
     }
 }

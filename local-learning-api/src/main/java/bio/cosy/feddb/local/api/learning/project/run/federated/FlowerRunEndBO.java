@@ -28,10 +28,6 @@ public class FlowerRunEndBO {
     /** Sends the end to the apps of the attempts still running in the Flower run's step. */
     @Transactional
     public void forwardEndTransactional(final FlowerRunEndedDTO ended) {
-        if (ended == null || ended.getGlobalUniqueExperimentId() == null || ended.getCurrentNodeId() == null) {
-            Log.warnf("Ignoring an incomplete end of a Flower run");
-            return;
-        }
         List<Long> attemptIds = runningAttemptIds(ended);
         if (attemptIds.isEmpty()) {
             Log.infof("No running attempt of node %s of training %s to end", ended.getCurrentNodeId(), ended.getGlobalUniqueExperimentId());

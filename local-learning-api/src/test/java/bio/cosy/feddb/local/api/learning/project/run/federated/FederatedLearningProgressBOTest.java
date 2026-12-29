@@ -140,15 +140,15 @@ class FederatedLearningProgressBOTest {
     void flowerStepOpensItsRunOnTheControllerAndRequestsNoCertificate() {
         FederatedLearningProgressBO bo = progressBO();
         FederatedRunConfigDTO flower = new FederatedRunConfigDTO();
-        flower.setFlowerRunId("run-1");
+        flower.getFlower().setRunId("run-1");
         federation.setConfig(flower);
         when(bo.controllerFlowerService.open(new LocalControllerFlowerService.FlowerRunOpenDTO("run-1")))
                 .thenReturn(new LocalControllerFlowerService.FlowerRunOpenedDTO("0123456789ab", 8100, "controller-cert"));
 
         bo.startController(step, step.getAttempts().iterator().next());
 
-        assertEquals("0123456789ab:8100", federation.getConfig().getSuperlinkAddress());
-        assertEquals("controller-cert", federation.getConfig().getCaCertificate());
+        assertEquals("0123456789ab:8100", federation.getConfig().getFlower().getSuperlinkAddress());
+        assertEquals("controller-cert", federation.getConfig().getFlower().getCaCertificate());
         verifyNoInteractions(bo.controllerService);
         verify(bo.websocketSender, never()).sendRelayCertRequest(any());
     }
@@ -157,7 +157,7 @@ class FederatedLearningProgressBOTest {
     void flowerStepFailsWhenTheControllerOpensNoListener() {
         FederatedLearningProgressBO bo = progressBO();
         FederatedRunConfigDTO flower = new FederatedRunConfigDTO();
-        flower.setFlowerRunId("run-1");
+        flower.getFlower().setRunId("run-1");
         federation.setConfig(flower);
         when(bo.controllerFlowerService.open(any())).thenReturn(null);
         ExecutionAttemptEntity attempt = step.getAttempts().iterator().next();

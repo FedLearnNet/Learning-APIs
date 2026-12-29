@@ -29,7 +29,7 @@ class FederatedLearningCleanupBOFlowerTest {
 
     private static ExecutionFederationEntity flowerFederation() {
         FederatedRunConfigDTO config = new FederatedRunConfigDTO();
-        config.setFlowerRunId("run-1");
+        config.getFlower().setRunId("run-1");
         ExecutionFederationEntity federation = new ExecutionFederationEntity();
         federation.setConfig(config);
         return federation;

@@ -37,12 +37,14 @@ public final class FederatedRunEnricher {
      *
      * @param start       the start to tag
      * @param coordinator whether this is the platform's aggregator
-     * @param config      the Flower part of the run config
+     * @param flower      the Flower part of the run config
      */
-    public static void enrichWithFlower(final StartRunDTO start, final boolean coordinator, final FederatedRunConfigDTO config) {
+    public static void enrichWithFlower(final StartRunDTO start, final boolean coordinator, final FlowerRunConfigDTO flower) {
         start.setCommunicationEngine(CommunicationEngine.FLOWER);
         start.setParticipants(List.of(new FederatedRunParticipantDTO(coordinator ? "aggregator" : "clinic",
                 coordinator ? "AGGREGATOR" : "CLIENT", start.getHyperParams(), start.getInputFilePaths())));
+        FederatedRunConfigDTO config = new FederatedRunConfigDTO();
+        config.setFlower(flower);
         start.setConfig(config);
     }
 }

@@ -230,8 +230,12 @@ public class FederatedTrainingBO {
                 () -> cleanupBO.finishTraining(experiment, run));
     }
 
-    // The step coordinator leaves federated runs alone, so a changed step only announces the run.
     private void announceChanged(ExecutionRunEntity run) {
+        announceChanged(events, run);
+    }
+
+    // The step coordinator leaves federated runs alone, so a changed step only announces the run.
+    static void announceChanged(final ExecutionEventPublisher events, final ExecutionRunEntity run) {
         run.getSteps().stream().findFirst().ifPresent(step -> events.stepChanged(step.getId()));
     }
 
