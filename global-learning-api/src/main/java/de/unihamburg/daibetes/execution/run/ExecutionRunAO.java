@@ -105,4 +105,15 @@ public class ExecutionRunAO extends BaseExecutionRunAO<ExecutionRunEntity> {
         return find("id = ?1 and location = ?2 and experiment.project.id = ?3", runId, ExecutionLocation.PLATFORM, projectId)
                 .firstResultOptional();
     }
+
+    /**
+     * The id of the experiment of a run, read without loading the run.
+     *
+     * @param runId the run
+     * @return its experiment's id
+     */
+    public Optional<Long> findExperimentIdOptional(final Long runId) {
+        return find("select experiment.id from ExecutionRunEntity where id = ?1", runId)
+                .project(Long.class).firstResultOptional();
+    }
 }

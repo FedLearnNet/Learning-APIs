@@ -270,6 +270,21 @@ public interface FLNetConfig {
         @WithDefault("false")
         @WithName("platform-aggregator.enabled")
         boolean platformAggregatorEnabled();
+
+        FlowerConfig flower();
+    }
+
+    interface FlowerConfig {
+
+        // A training with a Flower step fails once it runs longer than this since its start, all its steps together,
+        // so one whose clinics or aggregator hang ends. Federated learning can take long, so it is generous.
+        @WithDefault("P7D")
+        Duration maxTrainingDuration();
+
+        // How often trainings are checked against maxTrainingDuration. Only FlowerRunTimeoutScheduler's @Scheduled
+        // expression reads it, but it must stay mapped: a property under flnet without a mapping fails the startup.
+        @WithDefault("10m")
+        String maxTrainingDurationCheckEvery();
     }
 
     interface ObserverConfig {

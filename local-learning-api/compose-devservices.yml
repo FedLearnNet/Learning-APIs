@@ -68,8 +68,13 @@ services:
     container_name: ${NODE_CONTROLLER_NAME:-local-learning-controller}
     ports:
       - '${NODE_CONTROLLER_PORT:-8092}:8000'
+      # The Flower API (FLOWER_API_PORT 8004), published on 8093 next to 8092 so dev ports do not clash with the
+      # other services'; quarkus.rest-client.controller-flower-api.url uses the published port.
+      - '${NODE_CONTROLLER_FLOWER_PORT:-8093}:8004'
     environment:
       RELAY_ADDRESS_TCP: "host.docker.internal:9161"
+      # The global dev relay's Flower proxy
+      RELAY_ADDRESS_FLOWER: "host.docker.internal:9162"
       RELAY_TRUST_CERTIFICATE: "true"
       RELAY_TLS_MODE: "off"
       RELAY_MODE: "dev"

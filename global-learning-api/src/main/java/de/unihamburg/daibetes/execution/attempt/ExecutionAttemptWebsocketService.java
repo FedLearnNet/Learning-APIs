@@ -4,6 +4,7 @@ import bio.cosy.feddb.core.execution.attempt.BaseAttemptLifecycle;
 import bio.cosy.feddb.core.execution.message.ExecutionMessageLogDTO;
 import bio.cosy.feddb.core.execution.message.ExecutionMessageMetricDTO;
 import bio.cosy.feddb.core.execution.run.dto.AppMessageWrapperDTO;
+import bio.cosy.feddb.core.execution.run.dto.FlowerSupernodeRegisteredDTO;
 import bio.cosy.feddb.core.execution.run.dto.StartRunDTO;
 import bio.cosy.feddb.core.execution.run.types.AppMessageTypeEnum;
 import bio.cosy.feddb.core.execution.run.types.AppRunTypeEnum;
@@ -14,6 +15,7 @@ import bio.cosy.feddb.core.security.ToolAuthenticated;
 import de.unihamburg.daibetes.api.development.run.federated.FederatedParticipantUpdateDTO;
 import de.unihamburg.daibetes.api.development.run.federated.FederatedRoundMessageCreateDTO;
 import de.unihamburg.daibetes.api.development.run.federated.HostedFederatedTestBO;
+import de.unihamburg.daibetes.api.feddbclient.FlowerSupernodeRegistrationBO;
 import io.quarkus.websockets.next.*;
 import io.smallrye.common.annotation.Blocking;
 import io.smallrye.mutiny.Uni;
@@ -34,6 +36,9 @@ public class ExecutionAttemptWebsocketService extends BaseAttemptAppServer {
 
     @Inject
     HostedFederatedTestBO hostedTests;
+
+    @Inject
+    FlowerSupernodeRegistrationBO flowerSupernodeRegistrationBO;
 
     @OnOpen
     @Blocking
@@ -103,5 +108,11 @@ public class ExecutionAttemptWebsocketService extends BaseAttemptAppServer {
     @Override
     protected WebSocketConnection connection() {
         return connection;
+    }
+
+    /** The platform's Flower aggregator answered a clinic's SuperNode registration; pass it back to the clinic. */
+    @Override
+    protected void onFlowerSupernodeRegistered(Long attemptId, FlowerSupernodeRegisteredDTO registered) {
+        flowerSupernodeRegistrationBO.answer(attemptId, registered);
     }
 }

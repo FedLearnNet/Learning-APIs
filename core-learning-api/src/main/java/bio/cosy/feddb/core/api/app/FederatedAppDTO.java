@@ -62,6 +62,8 @@ public class FederatedAppDTO extends BaseDTO {
     // PENDING or RUNNING build of the latest version, only set while a published version has no image
     private PipelineStatus buildStatus;
 
+    private CommunicationEngine communicationEngine;
+
     //rating
     private int count;
     private float average;

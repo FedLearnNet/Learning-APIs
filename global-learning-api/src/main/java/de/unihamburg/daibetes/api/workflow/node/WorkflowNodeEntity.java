@@ -1,5 +1,6 @@
 package de.unihamburg.daibetes.api.workflow.node;
 
+import bio.cosy.feddb.core.api.app.CommunicationEngine;
 import bio.cosy.feddb.core.api.workflow.node.BaseWorkflowNodeEntity;
 import de.unihamburg.daibetes.api.app.version.FederatedAppVersionEntity;
 import de.unihamburg.daibetes.api.model.sub.ModelSubEntity;
@@ -48,5 +49,15 @@ public class WorkflowNodeEntity extends BaseWorkflowNodeEntity {
             return subModel.getModelVersion().getModel().getFederatedAppVersion();
         }
         return null;
+    }
+
+    /**
+     * True for a node of a Flower tool.
+     *
+     * @return whether the node's tool uses Flower
+     */
+    public boolean usesFlower() {
+        FederatedAppVersionEntity toolVersion = getToolVersion();
+        return toolVersion != null && toolVersion.getFederatedApp().getCommunicationEngine() == CommunicationEngine.FLOWER;
     }
 }

@@ -8,6 +8,7 @@ import bio.cosy.feddb.core.execution.run.types.RunStatusTypes;
 import bio.cosy.feddb.core.services.controller.*;
 import de.unihamburg.daibetes.execution.attempt.ExecutionAttemptAO;
 import de.unihamburg.daibetes.execution.attempt.ExecutionAttemptEntity;
+import de.unihamburg.daibetes.execution.federation.ExecutionParticipantEntity;
 import de.unihamburg.daibetes.execution.step.ExecutionRunStepEntity;
 import de.unihamburg.daibetes.services.GlobalRelayService;
 import de.unihamburg.daibetes.services.LocalControllerLearningService;
@@ -92,7 +93,9 @@ class FederatedTrainingAggregatorBOTest {
     @Test
     void clinicAttemptIsNoAggregator() {
         ExecutionAttemptEntity clinic = new ExecutionAttemptEntity();
-        clinic.federationOrNew();
+        // isAggregator() now means "no participant" (see its Javadoc), not "has a relay config" - a clinic
+        // attempt is told apart by having a participant, same as a real one gets from addAttempts().
+        clinic.federationOrNew().setParticipant(new ExecutionParticipantEntity());
 
         assertFalse(FederatedTrainingAggregatorBO.isAggregator(clinic));
     }

@@ -6,6 +6,7 @@ import bio.cosy.feddb.core.api.socket.*;
 import bio.cosy.feddb.core.api.tre.TreSourceDTO;
 import bio.cosy.feddb.core.services.orch.dto.SystemComputingInfoDTO;
 import de.unihamburg.daibetes.api.project.training.federated.FederatedTrainingBO;
+import de.unihamburg.daibetes.api.project.training.federated.FederatedTrainingFlowerAggregatorBO;
 import de.unihamburg.daibetes.api.project.training.result.RunResultRequestBO;
 import de.unihamburg.daibetes.api.query.response.QueryResponseBO;
 import de.unihamburg.daibetes.api.query.statistics.DataStatisticsResponseBO;
@@ -35,9 +36,15 @@ public class FLNetClientWebsocketHandlerBO {
     @Inject
     FederatedTrainingBO federatedTrainingBO;
     @Inject
+    FederatedTrainingFlowerAggregatorBO flowerAggregatorBO;
+
+    @Inject
     FLNetClientBroadcastBO broadcastBO;
     @Inject
     RelayCertSignBO relayCertSignBO;
+    @Inject
+    FlowerSupernodeRegistrationBO flowerSupernodeRegistrationBO;
+
     @LoggerName("FLNetClientWebsocketHandler")
     Logger logger;
 
@@ -61,6 +68,15 @@ public class FLNetClientWebsocketHandlerBO {
     public <T> void handleRelayCert(final FedDBClientDataDTO<T> m, final String connectionId) {
         RelayCertSignRequestDTO request = JacksonHelper.newJsonMapper().convertValue(m.getMessage(), RelayCertSignRequestDTO.class);
         broadcastBO.sendRelayCertResponse(connectionId, relayCertSignBO.sign(request, connectionId));
+    }
+
+    /**
+     * Forwards a clinic's Flower SuperNode key to the step's aggregator; the answer comes back asynchronously.
+     * Not transactional on purpose: it talks to the aggregator's connection.
+     */
+    public <T> void handleFlowerSupernodeKey(final FedDBClientDataDTO<T> m, final String connectionId) {
+        FlowerSupernodeKeyRequestDTO request = new ObjectMapper().convertValue(m.getMessage(), FlowerSupernodeKeyRequestDTO.class);
+        flowerSupernodeRegistrationBO.forward(request, connectionId);
     }
 
     @Transactional
@@ -104,6 +120,9 @@ public class FLNetClientWebsocketHandlerBO {
         if (m.getMessageType().equals(FedDBClientTypeEnum.CURRENT_LEARNINGS)) {
             CurrentLearningClientSyncResponseDTO response = objectMapper.convertValue(m.getMessage(), CurrentLearningClientSyncResponseDTO.class);
             broadcastBO.syncLearningConnection(connectionId, response);
+            // FLOWER_RUN_ENDED is sent once; a clinic that was disconnected then gets it now.
+            flowerAggregatorBO.findEndedFlowerRunsTransactional(response.getCurrentGlobalUqLearningIds())
+                    .forEach(ended -> broadcastBO.sendFlowerRunEnded(connectionId, ended));
         }
 
         if (m.getMessageType().equals(FedDBClientTypeEnum.RUN_METRICS)) {
