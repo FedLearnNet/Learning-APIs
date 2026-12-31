@@ -158,18 +158,6 @@ class PreviewValidationBOTest {
         public List<ColumnProfile> getTransformedStatistics(
                 Long cohortId,
                 bio.cosy.feddb.local.api.importer.connector.input.ConnectorInputConfigDTO inputConfig,
-                bio.cosy.feddb.local.api.importer.extract.SheetMergeResultDTO mergeConfig,
-                bio.cosy.feddb.local.api.importer.extract.PivotConfigDTO pivotConfig,
-                List<ConnectorTransformerDTO> transformers,
-                List<ConnectorMappingDTO> schemaMapping
-        ) {
-            return transformedProfiles;
-        }
-
-        @Override
-        public List<ColumnProfile> getTransformedStatistics(
-                Long cohortId,
-                bio.cosy.feddb.local.api.importer.connector.input.ConnectorInputConfigDTO inputConfig,
                 Map<String, bio.cosy.feddb.local.api.importer.extract.UploadInfoDTO> uploadInfo,
                 bio.cosy.feddb.local.api.importer.extract.SheetMergeResultDTO mergeConfig,
                 bio.cosy.feddb.local.api.importer.extract.PivotConfigDTO pivotConfig,

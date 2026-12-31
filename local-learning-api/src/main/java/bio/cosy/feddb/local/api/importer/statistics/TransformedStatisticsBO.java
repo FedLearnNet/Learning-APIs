@@ -124,26 +124,6 @@ public class TransformedStatisticsBO {
     public List<ColumnProfile> getTransformedStatistics(
             Long cohortId,
             ConnectorInputConfigDTO inputConfig,
-            SheetMergeResultDTO mergeConfig,
-            PivotConfigDTO pivotConfig,
-            List<ConnectorTransformerDTO> transformers,
-            List<ConnectorMappingDTO> schemaMapping) {
-        return getTransformedStatistics(
-                cohortId,
-                inputConfig,
-                null,
-                mergeConfig,
-                pivotConfig,
-                transformers,
-                schemaMapping
-        );
-    }
-
-    @Transactional
-    @TransactionConfiguration(timeout = STATISTICS_TIMEOUT_SECONDS)
-    public List<ColumnProfile> getTransformedStatistics(
-            Long cohortId,
-            ConnectorInputConfigDTO inputConfig,
             Map<String, UploadInfoDTO> uploadInfo,
             SheetMergeResultDTO mergeConfig,
             PivotConfigDTO pivotConfig,
@@ -203,8 +183,6 @@ public class TransformedStatisticsBO {
         }
     }
 
-    @Transactional
-    @TransactionConfiguration(timeout = STATISTICS_TIMEOUT_SECONDS)
     public List<ColumnProfile> getFileStatistics(
             Long cohortId,
             ConnectorInputConfigDTO inputConfig,
