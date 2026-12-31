@@ -15,6 +15,8 @@ public class AcetlEvaluationProfile implements QuarkusTestProfile {
         Map<String, String> overrides = new HashMap<>(Map.of(
                 "quarkus.oidc.enabled", "false",
                 "flnet.global.socket.enabled", "false",
+                // A harmonization sends the whole table in one message, over the default 1 MB with many added columns
+                "flnet.connector.app-transform-max-message-bytes", "16777216",
                 "quarkus.test.hang-detection-timeout", "60m"));
         // The step log of the agent per node only with -Deval.agent-log=true; AcetlProgress logs the progress
         if (!Boolean.getBoolean("eval.agent-log")) {

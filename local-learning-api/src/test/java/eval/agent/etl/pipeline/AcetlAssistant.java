@@ -125,10 +125,12 @@ public class AcetlAssistant {
     /**
      * The column profiles of the uploaded table, the tables of a zip merged.
      */
-    // Not wrapped in a transaction: getFileStatistics starts its own, with a longer timeout for merged files
     public Map<String, ColumnProfile> fileProfiles(ConnectorDTO connector) {
-        return statisticsBO.getFileStatistics(connector.getCohortId(), connector.getInputConfig(), connector.getUploadInfo(),
-                        connector.getMergeConfig(), connector.getPivotConfig()).stream()
+        List<ColumnProfile> profiles = connector.getMergeConfig() == null
+                ? statisticsBO.getSourceStatistics(connector.getCohortId(), connector.getInputConfig(), connector.getUploadInfo())
+                : statisticsBO.getTransformedStatistics(connector.getCohortId(), connector.getInputConfig(), connector.getUploadInfo(),
+                connector.getMergeConfig(), connector.getPivotConfig(), List.of(), List.of());
+        return profiles.stream()
                 .collect(Collectors.toMap(ColumnProfile::getName, Function.identity(), (first, second) -> first));
     }
 
